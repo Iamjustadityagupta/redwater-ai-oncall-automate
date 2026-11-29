@@ -1,0 +1,295 @@
+{
+  "id": "9bbd8be529ae",
+  "status": "RESOLVED",
+  "started_at": "2026-11-23T12:57:15.738516+00:00",
+  "mode": "deterministic fixture repair; no AI calls",
+  "execution": "Only bundled trusted fixture code runs locally. Imported evidence is never executed.",
+  "timeline": [
+    {
+      "time": "2026-11-23T12:57:16.843937+00:00",
+      "stage": "BASELINE",
+      "detail": "10 valid checkout requests passed"
+    },
+    {
+      "time": "2026-11-23T12:57:17.496846+00:00",
+      "stage": "FAULT_INJECTED",
+      "detail": "Deployed bundled missing-quantity regression"
+    },
+    {
+      "time": "2026-11-23T12:57:18.387298+00:00",
+      "stage": "DETECTED",
+      "detail": "Error rate >=20% in two consecutive 10-request windows; opened one incident"
+    },
+    {
+      "time": "2026-11-23T12:57:18.438606+00:00",
+      "stage": "DIAGNOSED",
+      "detail": "Known fixture rule matched real KeyError stack traces"
+    },
+    {
+      "time": "2026-11-23T12:57:18.997920+00:00",
+      "stage": "REPRODUCED",
+      "detail": "Protected contract failed on missing quantity before patch"
+    },
+    {
+      "time": "2026-11-23T12:57:19.373474+00:00",
+      "stage": "VERIFIED",
+      "detail": "All eight protected contract cases passed"
+    },
+    {
+      "time": "2026-11-23T12:57:19.398964+00:00",
+      "stage": "POLICY_ALLOWED",
+      "detail": "Approved exact fixture change for local staging; candidate digest checked"
+    },
+    {
+      "time": "2026-11-23T12:57:20.643264+00:00",
+      "stage": "CANARY_STARTED",
+      "detail": "Authorized local candidate receives 20% of synthetic traffic; reference receives 80%"
+    },
+    {
+      "time": "2026-11-23T12:57:24.414370+00:00",
+      "stage": "RECOVERY_DECISION",
+      "detail": "PASS: Declare verified in local staging"
+    },
+    {
+      "time": "2026-11-23T12:57:24.433997+00:00",
+      "stage": "RESOLVED",
+      "detail": "Tests, correctness, error, latency and traffic gates passed in the local observation window"
+    },
+    {
+      "time": "2026-11-23T12:57:24.480865+00:00",
+      "stage": "FINISHED",
+      "detail": "Demo processes stopped; evidence and report retained"
+    }
+  ],
+  "baseline": {
+    "requests": 10,
+    "server_errors": 0,
+    "correct_responses": 10,
+    "error_rate": 0.0,
+    "observation_seconds": 0.429,
+    "p95_latency_ms": 30.171,
+    "latency_samples": 10,
+    "throughput_rps": 23.32
+  },
+  "alert_windows": [
+    {
+      "requests": 10,
+      "server_errors": 5,
+      "correct_responses": 5,
+      "error_rate": 0.5,
+      "observation_seconds": 0.408,
+      "p95_latency_ms": 29.842,
+      "latency_samples": 10,
+      "throughput_rps": 24.52
+    },
+    {
+      "requests": 10,
+      "server_errors": 5,
+      "correct_responses": 5,
+      "error_rate": 0.5,
+      "observation_seconds": 0.45,
+      "p95_latency_ms": 29.195,
+      "latency_samples": 10,
+      "throughput_rps": 22.25
+    }
+  ],
+  "failure_metrics": "# TYPE checkout_requests_total counter\ncheckout_requests_total 20\n# TYPE checkout_errors_total counter\ncheckout_errors_total 10\n",
+  "evidence": [
+    {
+      "id": "E1",
+      "path": "failure.jsonl",
+      "sha256": "c6dd18da8d12178ccd9dd87627cad1dff21d33fd3b9ec4e1ca355dd7edfd9b60"
+    },
+    {
+      "id": "E2",
+      "path": "broken\\app.py",
+      "sha256": "557323f58d9c83c80f5bd65ffcc74baf46660064b414838e9344eeb92028e952"
+    },
+    {
+      "id": "E3",
+      "path": "recent-change.txt",
+      "sha256": "2228666fe6c3af3eb44c978381e5286d9e4caf8ddb7ee805a388ba20b1ab1782"
+    }
+  ],
+  "diagnosis": {
+    "provider": "explicit deterministic demo rule",
+    "evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "suspected_cause": "Bad deployment replaced optional quantity default with required dictionary lookup",
+    "next_check": "Run protected checkout contract against affected version"
+  },
+  "verification_contract_sha256": "4bd3169727a1d8bcdb206650fe37a6648a5a4278fe38d3dfc2ef0dc9a1e7e0e3",
+  "before_tests": {
+    "passed": false,
+    "exit_code": 1,
+    "stdout": "{\"passed\": false, \"error\": \"KeyError: 'quantity'\"}\n",
+    "stderr": "",
+    "runner": "local trusted fixture (NOT a sandbox)"
+  },
+  "repair": {
+    "kind": "predefined one-line fixture patch",
+    "sha256": "832ddc697b060de0fd95eeea0869a5f39ef1a60d1028aba13e88c2fca01e9ed6",
+    "diff": "--- a/app.py\n+++ b/app.py\n@@ -17,7 +17,7 @@\n     total = 0\n     for item in items:\n         price = item[\"unit_price_cents\"]\n-        quantity = item[\"quantity\"]  # INCIDENT: optional quantity should default to 1\n+        quantity = item.get(\"quantity\", 1)  # Missing quantity means one item\n         if type(price) is not int or price < 0:\n             raise ValueError(\"unit_price_cents must be a nonnegative integer\")\n         if type(quantity) is not int or quantity < 1:\n",
+    "model_generated": false
+  },
+  "after_tests": {
+    "passed": true,
+    "exit_code": 0,
+    "stdout": "{\"passed\": true, \"cases\": 8}\n",
+    "stderr": "",
+    "runner": "local trusted fixture (NOT a sandbox)"
+  },
+  "policy_decision": {
+    "allowed": true,
+    "reason": "Exact approved fixture repair; local staging only",
+    "policy": "controlled-checkout-v1",
+    "environment": "local-staging"
+  },
+  "canary": {
+    "candidate": {
+      "requests": 30,
+      "server_errors": 0,
+      "correct_responses": 30,
+      "error_rate": 0.0,
+      "observation_seconds": 3.71,
+      "p95_latency_ms": 43.901,
+      "latency_samples": 30,
+      "throughput_rps": 8.09
+    },
+    "reference": {
+      "requests": 120,
+      "server_errors": 0,
+      "correct_responses": 120,
+      "error_rate": 0.0,
+      "observation_seconds": 3.71,
+      "p95_latency_ms": 31.29,
+      "latency_samples": 120,
+      "throughput_rps": 32.35
+    },
+    "candidate_share": 0.2,
+    "routing": "Local sequential synthetic traffic driver"
+  },
+  "recovery": {
+    "requests": 30,
+    "server_errors": 0,
+    "correct_responses": 30,
+    "error_rate": 0.0,
+    "observation_seconds": 3.71,
+    "p95_latency_ms": 43.901,
+    "latency_samples": 30,
+    "throughput_rps": 8.09
+  },
+  "recovery_metrics": "# TYPE checkout_requests_total counter\ncheckout_requests_total 30\n# TYPE checkout_errors_total counter\ncheckout_errors_total 0\n",
+  "postdeploy_fault_injected": false,
+  "latency_fault_injected": false,
+  "recovery_proof": {
+    "decision": "PASS",
+    "passed": true,
+    "gates": [
+      {
+        "name": "Protected tests",
+        "state": "PASS",
+        "observed": true,
+        "required": true
+      },
+      {
+        "name": "Request sample",
+        "state": "PASS",
+        "observed": 30,
+        "required": 30
+      },
+      {
+        "name": "Observation window",
+        "state": "PASS",
+        "observed": 3.71,
+        "required": ">= 1.0s"
+      },
+      {
+        "name": "Correct results",
+        "state": "PASS",
+        "observed": 30,
+        "required": 30
+      },
+      {
+        "name": "Server errors",
+        "state": "PASS",
+        "observed": 0,
+        "required": 0
+      },
+      {
+        "name": "p95 latency",
+        "state": "PASS",
+        "observed": 43.901,
+        "required": "<= 200.0ms"
+      }
+    ],
+    "checks": {
+      "Protected tests": true,
+      "Request sample": true,
+      "Observation window": true,
+      "Correct results": true,
+      "Server errors": true,
+      "p95 latency": true
+    },
+    "action": "Declare verified in local staging",
+    "scope": "Local synthetic canary; thresholds are demo policy, not a production SLO or statistical guarantee"
+  },
+  "reference_proof": {
+    "decision": "PASS",
+    "passed": true,
+    "gates": [
+      {
+        "name": "Protected tests",
+        "state": "PASS",
+        "observed": true,
+        "required": true
+      },
+      {
+        "name": "Request sample",
+        "state": "PASS",
+        "observed": 120,
+        "required": 30
+      },
+      {
+        "name": "Observation window",
+        "state": "PASS",
+        "observed": 3.71,
+        "required": ">= 1.0s"
+      },
+      {
+        "name": "Correct results",
+        "state": "PASS",
+        "observed": 120,
+        "required": 120
+      },
+      {
+        "name": "Server errors",
+        "state": "PASS",
+        "observed": 0,
+        "required": 0
+      },
+      {
+        "name": "p95 latency",
+        "state": "PASS",
+        "observed": 31.29,
+        "required": "<= 200.0ms"
+      }
+    ],
+    "checks": {
+      "Protected tests": true,
+      "Request sample": true,
+      "Observation window": true,
+      "Correct results": true,
+      "Server errors": true,
+      "p95 latency": true
+    },
+    "action": "Declare verified in local staging",
+    "scope": "Local synthetic canary; thresholds are demo policy, not a production SLO or statistical guarantee"
+  },
+  "elapsed_seconds": 8.729,
+  "finished_at": "2026-11-23T12:57:24.480079+00:00",
+  "service_stopped_after_demo": true
+}

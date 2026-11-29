@@ -1,0 +1,44 @@
+{
+  "original_suite": {
+    "passed": 32,
+    "failed": 0,
+    "command": "python -m unittest discover -s tests (before new tests were added)"
+  },
+  "new_suite": {
+    "passed": 18,
+    "failed": 0,
+    "command": "python -m unittest discover -s tests -p 'test_omega*.py'"
+  },
+  "live_smoke": {
+    "status": "RESOLVED",
+    "recomputed_gate": "PASS",
+    "sample_path": "demo/incident-replay-data/omega-validated-run"
+  },
+  "module_imports": {
+    "passed": 98,
+    "failed": 0,
+    "excluded": [
+      "optional temporal_worker.py (SDK unavailable)"
+    ]
+  },
+  "python_compile": "passed",
+  "typescript_syntax": {
+    "files": 13,
+    "errors": 0,
+    "method": "TypeScript transpileModule syntax diagnostics only"
+  },
+  "not_validated": [
+    "Full Next.js dependency installation, typecheck, production build or browser UI",
+    "Docker verification or image build",
+    "Gemini live call",
+    "Temporal worker, OPA evaluation, Kubernetes/Helm/Terraform provisioning",
+    "External platform services and live integrations"
+  ],
+  "environment": {
+    "python": "3.13.5",
+    "node": "22.16.0",
+    "docker_available": false,
+    "gemini_configured": false
+  },
+  "scope": "Local synthetic fixture only; no enterprise or production-readiness claim"
+}

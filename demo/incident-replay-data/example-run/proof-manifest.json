@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "algorithm": "sha256",
+  "files": {
+    "incident.json": "f9a65cabfdc7a17075ac8ab24e42adcba643fbba0a9888275b7159fec92b431a",
+    "audit.jsonl": "f1bc0b4fafd19186e4adee2ffc00f94b0324b11b86821db20fadfa44531aaa25",
+    "evidence.json": "0f41cc60be581e9265bd32de1276c3a761f7597662385224fc575d8a5601046f",
+    "repair.diff": "8fb70b1c97feea05ac73b7256c4787d85f1ec79872c781e0cad24659514816ef",
+    "baseline.jsonl": "37c7259b5a5e6aafb5f561621db3124ff4d7330dc6f0684c74996b33fc442c4e",
+    "failure.jsonl": "c6dd18da8d12178ccd9dd87627cad1dff21d33fd3b9ec4e1ca355dd7edfd9b60",
+    "recovery.jsonl": "c7e0aa070c6ef69600b97a9840a908c2976ac4c4f83c649556306a741b774a81",
+    "reference.jsonl": "17df69b33df7a0b8c13af2c4416e6bc0d02cbfdfea1bf1b2d88f2de4ec081486",
+    "canary-samples.json": "79d9d6bf29a25517577be0edc44bea27939d7f35a6b632a1b46c739ca238ecaa",
+    "verification-contract.py": "4bd3169727a1d8bcdb206650fe37a6648a5a4278fe38d3dfc2ef0dc9a1e7e0e3",
+    "candidate/app.py": "e8849e99524f243ae014b1c083002c8623aa4ac6d35a5d7cabc2b65673d99192",
+    "broken/app.py": "557323f58d9c83c80f5bd65ffcc74baf46660064b414838e9344eeb92028e952",
+    "healthy/app.py": "e8849e99524f243ae014b1c083002c8623aa4ac6d35a5d7cabc2b65673d99192"
+  },
+  "notice": "Integrity relative to this manifest; unsigned, not a tamper-proof or authenticity guarantee."
+}

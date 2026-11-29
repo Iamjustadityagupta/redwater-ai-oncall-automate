@@ -1,0 +1,4 @@
+address: localhost:7233
+namespace: default
+task_queue: aegis-local
+worker_enabled: false

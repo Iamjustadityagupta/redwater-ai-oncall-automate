@@ -1,0 +1,2 @@
+image: aegis-omega:local
+secretName: aegis-local

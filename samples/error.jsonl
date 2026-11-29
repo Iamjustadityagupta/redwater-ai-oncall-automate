@@ -1,0 +1,1 @@
+{"synthetic":true,"timestamp":"2026-11-22T10:00:01Z","service":"checkout","level":"ERROR","request_id":"req-101","dependency":"inventory","message":"connect ECONNREFUSED 127.0.0.1:9001"}

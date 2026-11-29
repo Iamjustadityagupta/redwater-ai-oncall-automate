@@ -1,0 +1,1 @@
+# All inference adapters use Python standard-library HTTP; no SDK required.

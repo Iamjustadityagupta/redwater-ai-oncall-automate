@@ -1,0 +1,1 @@
+{"servers":{"bitsbee-ops":{"type":"http","url":"https://api.homingo.co.in/ops/mcp"},"aegis-readonly":{"type":"stdio","command":"python","args":["-m","oncall.hackdays_mcp"],"cwd":"${workspaceFolder}"}}}

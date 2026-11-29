@@ -1,0 +1,63 @@
+................................
+----------------------------------------------------------------------
+Ran 32 tests in 53.086s
+
+OK
+[BASELINE] 10 valid checkout requests passed
+[FAULT_INJECTED] Deployed bundled missing-quantity regression
+[DETECTED] Error rate >=20% in two consecutive 10-request windows; opened one incident
+[DIAGNOSED] Evidence-linked investigation completed; only approved fixture repair is executable
+[REPRODUCED] Protected contract failed on missing quantity before patch
+[ESCALATED] Candidate failed verification; deployment blocked
+[FINISHED] Demo processes stopped; evidence and report retained
+[BASELINE] 10 valid checkout requests passed
+[FAULT_INJECTED] Deployed bundled missing-quantity regression
+[DETECTED] Error rate >=20% in two consecutive 10-request windows; opened one incident
+[DIAGNOSED] Evidence-linked investigation completed; only approved fixture repair is executable
+[REPRODUCED] Protected contract failed on missing quantity before patch
+[VERIFIED] All eight protected contract cases passed
+[POLICY_ALLOWED] Approved exact fixture change for local staging; candidate digest checked
+[CANARY_STARTED] Authorized local candidate receives 20% of synthetic traffic; reference receives 80%
+[RECOVERY_DECISION] INCONCLUSIVE: Do not promote; escalate for a longer observation
+[INCONCLUSIVE] Not enough reliable evidence to promote; local trial ends and human review is required
+[FINISHED] Demo processes stopped; evidence and report retained
+[BASELINE] 10 valid checkout requests passed
+[FAULT_INJECTED] Deployed bundled missing-quantity regression
+[DETECTED] Error rate >=20% in two consecutive 10-request windows; opened one incident
+[DIAGNOSED] Evidence-linked investigation completed; only approved fixture repair is executable
+[REPRODUCED] Protected contract failed on missing quantity before patch
+[VERIFIED] All eight protected contract cases passed
+[POLICY_ALLOWED] Approved exact fixture change for local staging; candidate digest checked
+[CANARY_STARTED] Authorized local candidate receives 20% of synthetic traffic; reference receives 80%
+[RECOVERY_DECISION] FAIL: Abort and roll back
+[ROLLBACK] Recovery gate failed
+[ROLLED_BACK] Recorded recovery after restoring known-good fixture
+[FINISHED] Demo processes stopped; evidence and report retained
+[BASELINE] 10 valid checkout requests passed
+[FAULT_INJECTED] Deployed bundled missing-quantity regression
+[DETECTED] Error rate >=20% in two consecutive 10-request windows; opened one incident
+[DIAGNOSED] Evidence-linked investigation completed; only approved fixture repair is executable
+[REPRODUCED] Protected contract failed on missing quantity before patch
+[VERIFIED] All eight protected contract cases passed
+[POLICY_ALLOWED] Approved exact fixture change for local staging; candidate digest checked
+[CANARY_STARTED] Authorized local candidate receives 20% of synthetic traffic; reference receives 80%
+[RECOVERY_DECISION] PASS: Declare verified in local staging
+[RESOLVED] Tests, correctness, error, latency and traffic gates passed in the local observation window
+[FINISHED] Demo processes stopped; evidence and report retained
+[BASELINE] 10 valid checkout requests passed
+[FAULT_INJECTED] Deployed bundled missing-quantity regression
+[DETECTED] Error rate >=20% in two consecutive 10-request windows; opened one incident
+[DIAGNOSED] Evidence-linked investigation completed; only approved fixture repair is executable
+[REPRODUCED] Protected contract failed on missing quantity before patch
+[VERIFIED] All eight protected contract cases passed
+[POLICY_ALLOWED] Approved exact fixture change for local staging; candidate digest checked
+[CANARY_STARTED] Authorized local candidate receives 20% of synthetic traffic; reference receives 80%
+[RECOVERY_DECISION] PASS: Declare verified in local staging
+[ROLLBACK] Injected post-deployment gate failure
+[ROLLED_BACK] Recorded recovery after restoring known-good fixture
+[FINISHED] Demo processes stopped; evidence and report retained
+[BASELINE] 10 valid checkout requests passed
+[FAULT_INJECTED] Deployed bundled missing-quantity regression
+[DETECTED] Error rate >=20% in two consecutive 10-request windows; opened one incident
+[ESCALATED] RuntimeError: live diagnosis or workflow failed; inspect configuration locally
+[FINISHED] Demo processes stopped; evidence and report retained

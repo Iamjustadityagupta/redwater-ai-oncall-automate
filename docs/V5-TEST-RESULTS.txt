@@ -1,0 +1,168 @@
+AEGIS OMEGA V5 SOVEREIGN - actual validation
+Full regression suite (before final inventory probe and one added scanner test):
+.......................................................<frozen importlib._bootstrap>:488: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7fa4d53c1e40>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<frozen importlib._bootstrap>:488: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7fa4d47d7970>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<frozen importlib._bootstrap>:488: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7fa4d47d7f10>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+........................................
+----------------------------------------------------------------------
+Ran 95 tests in 69.631s
+
+OK
+[BASELINE] 10 valid checkout requests passed
+[FAULT_INJECTED] Deployed bundled missing-quantity regression
+[DETECTED] Error rate >=20% in two consecutive 10-request windows; opened one incident
+[DIAGNOSED] Evidence-linked investigation completed; only approved fixture repair is executable
+[AI_ROUTE] gemini: FAILED — Provider HTTP 429
+[AI_ROUTE] gemini-alt: FAILED — Provider HTTP 429
+[AI_ROUTE] ollama: FAILED — Provider HTTP 429
+[AI_ROUTE] docker-model: FAILED — Provider HTTP 429
+[AI_ROUTE] deterministic: SUCCESS — Known evidence rule matched; protected tests required
+[REPRODUCED] Protected contract failed on missing quantity before patch
+[VERIFIED] All eight protected contract cases passed
+[POLICY_ALLOWED] Approved exact fixture change for local staging; candidate digest checked
+[CANARY_STARTED] Authorized local candidate receives 20% of synthetic traffic; reference receives 80%
+[RECOVERY_DECISION] PASS: Declare verified in local staging
+[RESOLVED] Tests, correctness, error, latency and traffic gates passed in the local observation window
+[FINISHED] Demo processes stopped; evidence and report retained
+[BASELINE] 10 valid checkout requests passed
+[FAULT_INJECTED] Deployed bundled missing-quantity regression
+[DETECTED] Error rate >=20% in two consecutive 10-request windows; opened one incident
+[DIAGNOSED] Evidence-linked investigation completed; only approved fixture repair is executable
+[REPRODUCED] Protected contract failed on missing quantity before patch
+[ESCALATED] Candidate failed verification; deployment blocked
+[FINISHED] Demo processes stopped; evidence and report retained
+[BASELINE] 10 valid checkout requests passed
+[FAULT_INJECTED] Deployed bundled missing-quantity regression
+[DETECTED] Error rate >=20% in two consecutive 10-request windows; opened one incident
+[DIAGNOSED] Evidence-linked investigation completed; only approved fixture repair is executable
+[REPRODUCED] Protected contract failed on missing quantity before patch
+[VERIFIED] All eight protected contract cases passed
+[POLICY_ALLOWED] Approved exact fixture change for local staging; candidate digest checked
+[CANARY_STARTED] Authorized local candidate receives 20% of synthetic traffic; reference receives 80%
+[RECOVERY_DECISION] INCONCLUSIVE: Do not promote; escalate for a longer observation
+[INCONCLUSIVE] Not enough reliable evidence to promote; local trial ends and human review is required
+[FINISHED] Demo processes stopped; evidence and report retained
+[BASELINE] 10 valid checkout requests passed
+[FAULT_INJECTED] Deployed bundled missing-quantity regression
+[DETECTED] Error rate >=20% in two consecutive 10-request windows; opened one incident
+[DIAGNOSED] Evidence-linked investigation completed; only approved fixture repair is executable
+[REPRODUCED] Protected contract failed on missing quantity before patch
+[VERIFIED] All eight protected contract cases passed
+[POLICY_ALLOWED] Approved exact fixture change for local staging; candidate digest checked
+[CANARY_STARTED] Authorized local candidate receives 20% of synthetic traffic; reference receives 80%
+[RECOVERY_DECISION] FAIL: Abort and roll back
+[ROLLBACK] Recovery gate failed
+[ROLLED_BACK] Recorded recovery after restoring known-good fixture
+[FINISHED] Demo processes stopped; evidence and report retained
+[BASELINE] 10 valid checkout requests passed
+[FAULT_INJECTED] Deployed bundled missing-quantity regression
+[DETECTED] Error rate >=20% in two consecutive 10-request windows; opened one incident
+[DIAGNOSED] Evidence-linked investigation completed; only approved fixture repair is executable
+[REPRODUCED] Protected contract failed on missing quantity before patch
+[VERIFIED] All eight protected contract cases passed
+[POLICY_ALLOWED] Approved exact fixture change for local staging; candidate digest checked
+[CANARY_STARTED] Authorized local candidate receives 20% of synthetic traffic; reference receives 80%
+[RECOVERY_DECISION] PASS: Declare verified in local staging
+[RESOLVED] Tests, correctness, error, latency and traffic gates passed in the local observation window
+[FINISHED] Demo processes stopped; evidence and report retained
+[BASELINE] 10 valid checkout requests passed
+[FAULT_INJECTED] Deployed bundled missing-quantity regression
+[DETECTED] Error rate >=20% in two consecutive 10-request windows; opened one incident
+[DIAGNOSED] Evidence-linked investigation completed; only approved fixture repair is executable
+[REPRODUCED] Protected contract failed on missing quantity before patch
+[VERIFIED] All eight protected contract cases passed
+[POLICY_ALLOWED] Approved exact fixture change for local staging; candidate digest checked
+[CANARY_STARTED] Authorized local candidate receives 20% of synthetic traffic; reference receives 80%
+[RECOVERY_DECISION] PASS: Declare verified in local staging
+[ROLLBACK] Injected post-deployment gate failure
+[ROLLED_BACK] Recorded recovery after restoring known-good fixture
+[FINISHED] Demo processes stopped; evidence and report retained
+[BASELINE] 10 valid checkout requests passed
+[FAULT_INJECTED] Deployed bundled missing-quantity regression
+[DETECTED] Error rate >=20% in two consecutive 10-request windows; opened one incident
+[ESCALATED] RuntimeError: live diagnosis or workflow failed; inspect configuration locally
+[FINISHED] Demo processes stopped; evidence and report retained
+
+Additional targeted scanner failover test:
+test_auto_scanner_local_fallback (test_repository_scan.RepositoryTests.test_auto_scanner_local_fallback) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.003s
+
+OK
+
+Actual no-cloud local HTTP fixture recovery with both local backends unreachable (no Docker available in build environment):
+[BASELINE] 10 valid checkout requests passed
+[FAULT_INJECTED] Deployed bundled missing-quantity regression
+[DETECTED] Error rate >=20% in two consecutive 10-request windows; opened one incident
+[DIAGNOSED] Evidence-linked investigation completed; only approved fixture repair is executable
+[AI_ROUTE] ollama: FAILED — Provider transport or JSON response failed
+[AI_ROUTE] docker-model: FAILED — Provider transport or JSON response failed
+[AI_ROUTE] deterministic: SUCCESS — Known evidence rule matched; protected tests required
+[REPRODUCED] Protected contract failed on missing quantity before patch
+[VERIFIED] All eight protected contract cases passed
+[POLICY_ALLOWED] Approved exact fixture change for local staging; candidate digest checked
+[CANARY_STARTED] Authorized local candidate receives 20% of synthetic traffic; reference receives 80%
+[RECOVERY_DECISION] PASS: Declare verified in local staging
+[RESOLVED] Tests, correctness, error, latency and traffic gates passed in the local observation window
+[FINISHED] Demo processes stopped; evidence and report retained
+
+Status: RESOLVED
+Report: /tmp/aegis5-demo2/29d11b6b9c14/report.html
+
+Independent proof checks:
+{
+  "valid": true,
+  "errors": [],
+  "meaning": "File integrity only. Review recovery gates separately; this is not a digital signature."
+}
+{
+  "valid": true,
+  "decision": "PASS",
+  "status": "RESOLVED",
+  "notice": "Recomputed from recorded samples and recorded elapsed time; does not authenticate the source or rerun tests."
+}
+
+Actual scanner degradation (local endpoints unavailable): 3 files, 4 static findings, PARTIAL_OR_FAILED, STATIC_FINDINGS_ONLY.
+Actual local inventory diagnostic:
+{
+  "docker_installed": false,
+  "docker_ready": false,
+  "image_ready": false,
+  "gemini_key_configured": false,
+  "gemini_model_configured": false,
+  "ai_modes_configured": {
+    "offline": true,
+    "auto": true,
+    "local": true,
+    "gemini": false,
+    "gemini-alt": false,
+    "ollama": true,
+    "docker-model": true
+  },
+  "ai_readiness_note": "Configuration only; local generation not verified",
+  "failover_order": [
+    "gemini",
+    "gemini-alt",
+    "ollama",
+    "docker-model",
+    "deterministic",
+    "safe-escalation"
+  ],
+  "local_model_inventory": {
+    "ollama": {
+      "model": "qwen2.5-coder:7b",
+      "state": "UNREACHABLE",
+      "generation_verified": false
+    },
+    "docker-model": {
+      "model": "hf.co/Qwen/Qwen2.5-Coder-7B-Instruct-GGUF:Q4_K_M",
+      "state": "UNREACHABLE",
+      "generation_verified": false
+    }
+  }
+}
+Python compileall and legacy JavaScript syntax check: passed. No live cloud/LLM, Docker sandbox, GPU inference or Next.js build tested in this environment.

@@ -1,0 +1,346 @@
+<!doctype html><html lang='en'><meta charset='utf-8'><meta name='viewport' content='width=device-width'><title>Incident d2f915d83ed5</title><style>body{font-family:system-ui,sans-serif;background:linear-gradient(135deg,#090F24,#101A38,#10243A);background-attachment:fixed;color:#FFFFFF;max-width:1100px;margin:auto;padding:40px}
+h1{font-size:36px}h2{color:#A5A0FF}a{color:#22D3EE}section{background:#17223B;border:1px solid #2D3B59;padding:24px;border-radius:12px;margin:20px 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0B1429;padding:18px;border-radius:8px}p,li{line-height:1.65}.muted{color:#A8B6D0}
+.badge{display:inline-block;background:#4F46E5;color:#FFFFFF;padding:8px 14px;border-radius:30px}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:12px;border-bottom:1px solid #2D3B59}
+summary{cursor:pointer;font-weight:600;padding:8px 0}.stats{display:flex;gap:12px;flex-wrap:wrap}.stat{background:#17223B;border:1px solid #2D3B59;padding:18px 24px;border-radius:12px}.stat strong{display:block;font-size:26px}small{color:#A8B6D0}
+@media(max-width:600px){body{padding:18px}h1{font-size:28px}}@media print{body{background:white}section,.stat{break-inside:avoid}}
+</style><h1>On-call incident report</h1><span class='badge'>RESOLVED</span><p class='muted'>Controlled local demonstration · actual HTTP requests and generated service logs</p><div class='stats'><div class='stat'><strong>Resolved</strong><small>Incident status</small></div><div class='stat'><strong>30 / 30</strong><small>Correct recovery requests</small></div><div class='stat'><strong>6.494s</strong><small>Demo duration</small></div></div><section><h2>What happened</h2><ol><li><b>Baseline.</b> 10 valid checkout requests passed</li><li><b>Fault Injected.</b> Deployed bundled missing-quantity regression</li><li><b>Detected.</b> Error rate &gt;=20% in two consecutive 10-request windows; opened one incident</li><li><b>Diagnosed.</b> Evidence-linked investigation completed; only approved fixture repair is executable</li><li><b>Reproduced.</b> Protected contract failed on missing quantity before patch</li><li><b>Verified.</b> All eight protected contract cases passed</li><li><b>Policy Allowed.</b> Approved exact fixture change for local staging; candidate digest checked</li><li><b>Canary Started.</b> Authorized local candidate receives 20% of synthetic traffic; reference receives 80%</li><li><b>Recovery Decision.</b> PASS: Declare verified in local staging</li><li><b>Resolved.</b> Tests, correctness, error, latency and traffic gates passed in the local observation window</li><li><b>Finished.</b> Demo processes stopped; evidence and report retained</li></ol></section><section><h2>About this run</h2><p>deterministic fixture repair; no AI calls. The test service stops when the demo finishes. The report stays available.</p></section><section><h2>Technical details</h2><p>Open a section below to inspect the evidence and test results.</p><details><summary>Started At</summary><pre>&quot;2026-11-27T09:49:21.253950+00:00&quot;</pre></details><details><summary>Mode</summary><pre>&quot;deterministic fixture repair; no AI calls&quot;</pre></details><details><summary>Execution</summary><pre>&quot;Only bundled trusted fixture code runs locally. Imported evidence is never executed.&quot;</pre></details><details><summary>Timeline</summary><pre>[
+  {
+    &quot;time&quot;: &quot;2026-11-27T09:49:22.338264+00:00&quot;,
+    &quot;stage&quot;: &quot;BASELINE&quot;,
+    &quot;detail&quot;: &quot;10 valid checkout requests passed&quot;
+  },
+  {
+    &quot;time&quot;: &quot;2026-11-27T09:49:22.955901+00:00&quot;,
+    &quot;stage&quot;: &quot;FAULT_INJECTED&quot;,
+    &quot;detail&quot;: &quot;Deployed bundled missing-quantity regression&quot;
+  },
+  {
+    &quot;time&quot;: &quot;2026-11-27T09:49:23.383200+00:00&quot;,
+    &quot;stage&quot;: &quot;DETECTED&quot;,
+    &quot;detail&quot;: &quot;Error rate &gt;=20% in two consecutive 10-request windows; opened one incident&quot;
+  },
+  {
+    &quot;time&quot;: &quot;2026-11-27T09:49:23.389696+00:00&quot;,
+    &quot;stage&quot;: &quot;DIAGNOSED&quot;,
+    &quot;detail&quot;: &quot;Evidence-linked investigation completed; only approved fixture repair is executable&quot;
+  },
+  {
+    &quot;time&quot;: &quot;2026-11-27T09:49:24.259714+00:00&quot;,
+    &quot;stage&quot;: &quot;REPRODUCED&quot;,
+    &quot;detail&quot;: &quot;Protected contract failed on missing quantity before patch&quot;
+  },
+  {
+    &quot;time&quot;: &quot;2026-11-27T09:49:24.965967+00:00&quot;,
+    &quot;stage&quot;: &quot;VERIFIED&quot;,
+    &quot;detail&quot;: &quot;All eight protected contract cases passed&quot;
+  },
+  {
+    &quot;time&quot;: &quot;2026-11-27T09:49:24.968539+00:00&quot;,
+    &quot;stage&quot;: &quot;POLICY_ALLOWED&quot;,
+    &quot;detail&quot;: &quot;Approved exact fixture change for local staging; candidate digest checked&quot;
+  },
+  {
+    &quot;time&quot;: &quot;2026-11-27T09:49:26.093354+00:00&quot;,
+    &quot;stage&quot;: &quot;CANARY_STARTED&quot;,
+    &quot;detail&quot;: &quot;Authorized local candidate receives 20% of synthetic traffic; reference receives 80%&quot;
+  },
+  {
+    &quot;time&quot;: &quot;2026-11-27T09:49:27.736523+00:00&quot;,
+    &quot;stage&quot;: &quot;RECOVERY_DECISION&quot;,
+    &quot;detail&quot;: &quot;PASS: Declare verified in local staging&quot;
+  },
+  {
+    &quot;time&quot;: &quot;2026-11-27T09:49:27.738717+00:00&quot;,
+    &quot;stage&quot;: &quot;RESOLVED&quot;,
+    &quot;detail&quot;: &quot;Tests, correctness, error, latency and traffic gates passed in the local observation window&quot;
+  },
+  {
+    &quot;time&quot;: &quot;2026-11-27T09:49:27.750701+00:00&quot;,
+    &quot;stage&quot;: &quot;FINISHED&quot;,
+    &quot;detail&quot;: &quot;Demo processes stopped; evidence and report retained&quot;
+  }
+]</pre></details><details><summary>Baseline</summary><pre>{
+  &quot;requests&quot;: 10,
+  &quot;server_errors&quot;: 0,
+  &quot;correct_responses&quot;: 10,
+  &quot;error_rate&quot;: 0.0,
+  &quot;observation_seconds&quot;: 0.211,
+  &quot;p95_latency_ms&quot;: 1.395,
+  &quot;latency_samples&quot;: 10,
+  &quot;throughput_rps&quot;: 47.3
+}</pre></details><details><summary>Alert Windows</summary><pre>[
+  {
+    &quot;requests&quot;: 10,
+    &quot;server_errors&quot;: 5,
+    &quot;correct_responses&quot;: 5,
+    &quot;error_rate&quot;: 0.5,
+    &quot;observation_seconds&quot;: 0.212,
+    &quot;p95_latency_ms&quot;: 1.609,
+    &quot;latency_samples&quot;: 10,
+    &quot;throughput_rps&quot;: 47.08
+  },
+  {
+    &quot;requests&quot;: 10,
+    &quot;server_errors&quot;: 5,
+    &quot;correct_responses&quot;: 5,
+    &quot;error_rate&quot;: 0.5,
+    &quot;observation_seconds&quot;: 0.212,
+    &quot;p95_latency_ms&quot;: 1.456,
+    &quot;latency_samples&quot;: 10,
+    &quot;throughput_rps&quot;: 47.16
+  }
+]</pre></details><details><summary>Failure Metrics</summary><pre>&quot;# TYPE checkout_requests_total counter\ncheckout_requests_total 20\n# TYPE checkout_errors_total counter\ncheckout_errors_total 10\n&quot;</pre></details><details><summary>Evidence</summary><pre>[
+  {
+    &quot;id&quot;: &quot;E1&quot;,
+    &quot;path&quot;: &quot;failure.jsonl&quot;,
+    &quot;sha256&quot;: &quot;510625217296804a55dbb34e4123b297e5c6aa0936399108e12f8ccc4ab8f054&quot;
+  },
+  {
+    &quot;id&quot;: &quot;E2&quot;,
+    &quot;path&quot;: &quot;broken/app.py&quot;,
+    &quot;sha256&quot;: &quot;b15663f580e9e9a479b1bc8af75f68e36d44ddb592410632afe2a70986733d48&quot;
+  },
+  {
+    &quot;id&quot;: &quot;E3&quot;,
+    &quot;path&quot;: &quot;recent-change.txt&quot;,
+    &quot;sha256&quot;: &quot;2255314b19f88df125610df16da3c575f02eee5a553320e0f9c5cc41b6070006&quot;
+  }
+]</pre></details><details><summary>Investigation</summary><pre>{
+  &quot;triage&quot;: {
+    &quot;severity&quot;: &quot;SEV2&quot;,
+    &quot;observed_error_rate&quot;: 0.5
+  },
+  &quot;diagnosis&quot;: {
+    &quot;suspected_cause&quot;: &quot;Bad deployment replaced optional quantity default with required dictionary lookup&quot;,
+    &quot;evidence_ids&quot;: [
+      &quot;E1&quot;,
+      &quot;E2&quot;,
+      &quot;E3&quot;
+    ],
+    &quot;next_check&quot;: &quot;Run protected checkout contract against affected version&quot;,
+    &quot;provider&quot;: &quot;deterministic evidence rule&quot;,
+    &quot;proposed_fix&quot;: &quot;Restore optional quantity default&quot;,
+    &quot;critic&quot;: &quot;Citations exist; reproducible contract still required&quot;
+  },
+  &quot;graph&quot;: {
+    &quot;nodes&quot;: [
+      {
+        &quot;id&quot;: &quot;E1&quot;,
+        &quot;label&quot;: &quot;failure.jsonl&quot;,
+        &quot;kind&quot;: &quot;observation&quot;
+      },
+      {
+        &quot;id&quot;: &quot;E2&quot;,
+        &quot;label&quot;: &quot;broken/app.py&quot;,
+        &quot;kind&quot;: &quot;observation&quot;
+      },
+      {
+        &quot;id&quot;: &quot;E3&quot;,
+        &quot;label&quot;: &quot;recent-change.txt&quot;,
+        &quot;kind&quot;: &quot;observation&quot;
+      },
+      {
+        &quot;id&quot;: &quot;H1&quot;,
+        &quot;label&quot;: &quot;Missing quantity regression&quot;,
+        &quot;kind&quot;: &quot;hypothesis&quot;
+      }
+    ],
+    &quot;edges&quot;: [
+      {
+        &quot;source&quot;: &quot;E1&quot;,
+        &quot;target&quot;: &quot;H1&quot;,
+        &quot;relation&quot;: &quot;supports&quot;
+      },
+      {
+        &quot;source&quot;: &quot;E2&quot;,
+        &quot;target&quot;: &quot;H1&quot;,
+        &quot;relation&quot;: &quot;supports&quot;
+      },
+      {
+        &quot;source&quot;: &quot;E3&quot;,
+        &quot;target&quot;: &quot;H1&quot;,
+        &quot;relation&quot;: &quot;supports&quot;
+      }
+    ],
+    &quot;notice&quot;: &quot;Hypothesis links are not proof of causation&quot;
+  },
+  &quot;plan&quot;: {
+    &quot;strategy&quot;: &quot;known-fixture-patch&quot;,
+    &quot;target&quot;: &quot;app.py&quot;,
+    &quot;scope&quot;: &quot;local-staging&quot;,
+    &quot;runbook&quot;: &quot;checkout-default-quantity&quot;
+  },
+  &quot;risk&quot;: {
+    &quot;risk&quot;: &quot;bounded-local&quot;,
+    &quot;recommendation&quot;: &quot;request-policy-check&quot;
+  },
+  &quot;external_advisory&quot;: false
+}</pre></details><details><summary>Diagnosis</summary><pre>{
+  &quot;suspected_cause&quot;: &quot;Bad deployment replaced optional quantity default with required dictionary lookup&quot;,
+  &quot;evidence_ids&quot;: [
+    &quot;E1&quot;,
+    &quot;E2&quot;,
+    &quot;E3&quot;
+  ],
+  &quot;next_check&quot;: &quot;Run protected checkout contract against affected version&quot;,
+  &quot;provider&quot;: &quot;deterministic evidence rule&quot;,
+  &quot;proposed_fix&quot;: &quot;Restore optional quantity default&quot;,
+  &quot;critic&quot;: &quot;Citations exist; reproducible contract still required&quot;
+}</pre></details><details><summary>Verification Contract Sha256</summary><pre>&quot;4bd3169727a1d8bcdb206650fe37a6648a5a4278fe38d3dfc2ef0dc9a1e7e0e3&quot;</pre></details><details><summary>Before Tests</summary><pre>{
+  &quot;passed&quot;: false,
+  &quot;exit_code&quot;: 1,
+  &quot;stdout&quot;: &quot;{\&quot;passed\&quot;: false, \&quot;error\&quot;: \&quot;KeyError: &#x27;quantity&#x27;\&quot;}\n&quot;,
+  &quot;stderr&quot;: &quot;&quot;,
+  &quot;runner&quot;: &quot;local trusted fixture (NOT a sandbox)&quot;
+}</pre></details><details><summary>Repair</summary><pre>{
+  &quot;kind&quot;: &quot;predefined one-line fixture patch&quot;,
+  &quot;sha256&quot;: &quot;832ddc697b060de0fd95eeea0869a5f39ef1a60d1028aba13e88c2fca01e9ed6&quot;,
+  &quot;diff&quot;: &quot;--- a/app.py\n+++ b/app.py\n@@ -17,7 +17,7 @@\n     total = 0\n     for item in items:\n         price = item[\&quot;unit_price_cents\&quot;]\n-        quantity = item[\&quot;quantity\&quot;]  # INCIDENT: optional quantity should default to 1\n+        quantity = item.get(\&quot;quantity\&quot;, 1)  # Missing quantity means one item\n         if type(price) is not int or price &lt; 0:\n             raise ValueError(\&quot;unit_price_cents must be a nonnegative integer\&quot;)\n         if type(quantity) is not int or quantity &lt; 1:\n&quot;,
+  &quot;model_generated&quot;: false
+}</pre></details><details><summary>After Tests</summary><pre>{
+  &quot;passed&quot;: true,
+  &quot;exit_code&quot;: 0,
+  &quot;stdout&quot;: &quot;{\&quot;passed\&quot;: true, \&quot;cases\&quot;: 8}\n&quot;,
+  &quot;stderr&quot;: &quot;&quot;,
+  &quot;runner&quot;: &quot;local trusted fixture (NOT a sandbox)&quot;
+}</pre></details><details><summary>Policy Decision</summary><pre>{
+  &quot;allowed&quot;: true,
+  &quot;reason&quot;: &quot;Exact approved fixture repair; local staging only&quot;,
+  &quot;policy&quot;: &quot;controlled-checkout-v1&quot;,
+  &quot;environment&quot;: &quot;local-staging&quot;
+}</pre></details><details><summary>Canary</summary><pre>{
+  &quot;candidate&quot;: {
+    &quot;requests&quot;: 30,
+    &quot;server_errors&quot;: 0,
+    &quot;correct_responses&quot;: 30,
+    &quot;error_rate&quot;: 0.0,
+    &quot;observation_seconds&quot;: 1.64,
+    &quot;p95_latency_ms&quot;: 1.172,
+    &quot;latency_samples&quot;: 30,
+    &quot;throughput_rps&quot;: 18.3
+  },
+  &quot;reference&quot;: {
+    &quot;requests&quot;: 120,
+    &quot;server_errors&quot;: 0,
+    &quot;correct_responses&quot;: 120,
+    &quot;error_rate&quot;: 0.0,
+    &quot;observation_seconds&quot;: 1.64,
+    &quot;p95_latency_ms&quot;: 1.074,
+    &quot;latency_samples&quot;: 120,
+    &quot;throughput_rps&quot;: 73.18
+  },
+  &quot;candidate_share&quot;: 0.2,
+  &quot;routing&quot;: &quot;Local sequential synthetic traffic driver&quot;
+}</pre></details><details><summary>Recovery</summary><pre>{
+  &quot;requests&quot;: 30,
+  &quot;server_errors&quot;: 0,
+  &quot;correct_responses&quot;: 30,
+  &quot;error_rate&quot;: 0.0,
+  &quot;observation_seconds&quot;: 1.64,
+  &quot;p95_latency_ms&quot;: 1.172,
+  &quot;latency_samples&quot;: 30,
+  &quot;throughput_rps&quot;: 18.3
+}</pre></details><details><summary>Recovery Metrics</summary><pre>&quot;# TYPE checkout_requests_total counter\ncheckout_requests_total 30\n# TYPE checkout_errors_total counter\ncheckout_errors_total 0\n&quot;</pre></details><details><summary>Postdeploy Fault Injected</summary><pre>false</pre></details><details><summary>Latency Fault Injected</summary><pre>false</pre></details><details><summary>Recovery Proof</summary><pre>{
+  &quot;decision&quot;: &quot;PASS&quot;,
+  &quot;passed&quot;: true,
+  &quot;gates&quot;: [
+    {
+      &quot;name&quot;: &quot;Protected tests&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: true,
+      &quot;required&quot;: true
+    },
+    {
+      &quot;name&quot;: &quot;Request sample&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: 30,
+      &quot;required&quot;: 30
+    },
+    {
+      &quot;name&quot;: &quot;Observation window&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: 1.64,
+      &quot;required&quot;: &quot;&gt;= 1.0s&quot;
+    },
+    {
+      &quot;name&quot;: &quot;Correct results&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: 30,
+      &quot;required&quot;: 30
+    },
+    {
+      &quot;name&quot;: &quot;Server errors&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: 0,
+      &quot;required&quot;: 0
+    },
+    {
+      &quot;name&quot;: &quot;p95 latency&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: 1.172,
+      &quot;required&quot;: &quot;&lt;= 200.0ms&quot;
+    }
+  ],
+  &quot;checks&quot;: {
+    &quot;Protected tests&quot;: true,
+    &quot;Request sample&quot;: true,
+    &quot;Observation window&quot;: true,
+    &quot;Correct results&quot;: true,
+    &quot;Server errors&quot;: true,
+    &quot;p95 latency&quot;: true
+  },
+  &quot;action&quot;: &quot;Declare verified in local staging&quot;,
+  &quot;scope&quot;: &quot;Local synthetic canary; thresholds are demo policy, not a production SLO or statistical guarantee&quot;
+}</pre></details><details><summary>Reference Proof</summary><pre>{
+  &quot;decision&quot;: &quot;PASS&quot;,
+  &quot;passed&quot;: true,
+  &quot;gates&quot;: [
+    {
+      &quot;name&quot;: &quot;Protected tests&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: true,
+      &quot;required&quot;: true
+    },
+    {
+      &quot;name&quot;: &quot;Request sample&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: 120,
+      &quot;required&quot;: 30
+    },
+    {
+      &quot;name&quot;: &quot;Observation window&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: 1.64,
+      &quot;required&quot;: &quot;&gt;= 1.0s&quot;
+    },
+    {
+      &quot;name&quot;: &quot;Correct results&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: 120,
+      &quot;required&quot;: 120
+    },
+    {
+      &quot;name&quot;: &quot;Server errors&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: 0,
+      &quot;required&quot;: 0
+    },
+    {
+      &quot;name&quot;: &quot;p95 latency&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: 1.074,
+      &quot;required&quot;: &quot;&lt;= 200.0ms&quot;
+    }
+  ],
+  &quot;checks&quot;: {
+    &quot;Protected tests&quot;: true,
+    &quot;Request sample&quot;: true,
+    &quot;Observation window&quot;: true,
+    &quot;Correct results&quot;: true,
+    &quot;Server errors&quot;: true,
+    &quot;p95 latency&quot;: true
+  },
+  &quot;action&quot;: &quot;Declare verified in local staging&quot;,
+  &quot;scope&quot;: &quot;Local synthetic canary; thresholds are demo policy, not a production SLO or statistical guarantee&quot;
+}</pre></details><details><summary>Elapsed Seconds</summary><pre>6.494</pre></details><details><summary>Finished At</summary><pre>&quot;2026-11-27T09:49:27.750691+00:00&quot;</pre></details><details><summary>Service Stopped After Demo</summary><pre>true</pre></details></section></html>

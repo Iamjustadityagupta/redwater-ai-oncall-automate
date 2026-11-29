@@ -1,0 +1,2 @@
+# ADR 0001: Keep the working Nightwatch core
+Accepted: physically move the original core to domain directories; keep import aliases and existing CLI. Avoid separate processes per folder without explicit operational need. Use local SQLite and actual HTTP tests for reproducible demonstrations. Defer distributed control-plane deployment until identity, credential rotation, durable orchestration, integration tests and threat review exist.

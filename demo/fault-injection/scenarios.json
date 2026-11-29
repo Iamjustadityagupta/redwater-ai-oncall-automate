@@ -1,0 +1,7 @@
+{
+  "repair": "missing quantity regression",
+  "bad-patch": "protected test fails",
+  "rollback": "postdeploy failure",
+  "low-traffic": "insufficient observations",
+  "latency": "candidate latency regression"
+}

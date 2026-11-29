@@ -1,0 +1,29 @@
+{
+  "scanner_tests": {
+    "passed": 21,
+    "total": 21
+  },
+  "existing_ai_gateway_tests": {
+    "passed": 20,
+    "total": 20
+  },
+  "existing_dashboard_tests": {
+    "passed": 9,
+    "total": 9
+  },
+  "existing_openai_gateway_tests": {
+    "passed": 12,
+    "total": 12
+  },
+  "offline_demo": "RESOLVED",
+  "sample_scan": {
+    "files": 3,
+    "findings": 4
+  },
+  "javascript_syntax": "PASS",
+  "python_compilation_changed_modules": "PASS",
+  "live_carbon_api": "NOT_TESTED_NO_CREDENTIALS",
+  "full_regression_suite": "NOT_RUN",
+  "production_deployment": "NOT_TESTED",
+  "new_browser_ui": "JS_SYNTAX_AND_HTTP_ENDPOINT_TESTED_NOT_BROWSER_E2E"
+}

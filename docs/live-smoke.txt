@@ -1,0 +1,14 @@
+[BASELINE] 10 valid checkout requests passed
+[FAULT_INJECTED] Deployed bundled missing-quantity regression
+[DETECTED] Error rate >=20% in two consecutive 10-request windows; opened one incident
+[DIAGNOSED] Evidence-linked investigation completed; only approved fixture repair is executable
+[REPRODUCED] Protected contract failed on missing quantity before patch
+[VERIFIED] All eight protected contract cases passed
+[POLICY_ALLOWED] Approved exact fixture change for local staging; candidate digest checked
+[CANARY_STARTED] Authorized local candidate receives 20% of synthetic traffic; reference receives 80%
+[RECOVERY_DECISION] PASS: Declare verified in local staging
+[RESOLVED] Tests, correctness, error, latency and traffic gates passed in the local observation window
+[FINISHED] Demo processes stopped; evidence and report retained
+
+Status: RESOLVED
+Report: /mnt/data/work/final-smoke/d2f915d83ed5/report.html

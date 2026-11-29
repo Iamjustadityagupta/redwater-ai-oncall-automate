@@ -1,0 +1,41 @@
+{
+  "tests_run": 28,
+  "passed": 27,
+  "skipped": 1,
+  "skip_reason": "Windows symlink permission unavailable",
+  "fresh_demo": "9bbd8be529ae",
+  "recovery_decision": "PASS",
+  "candidate": {
+    "requests": 30,
+    "server_errors": 0,
+    "correct_responses": 30,
+    "error_rate": 0.0,
+    "observation_seconds": 3.71,
+    "p95_latency_ms": 43.901,
+    "latency_samples": 30,
+    "throughput_rps": 8.09
+  },
+  "reference": {
+    "requests": 120,
+    "server_errors": 0,
+    "correct_responses": 120,
+    "error_rate": 0.0,
+    "observation_seconds": 3.71,
+    "p95_latency_ms": 31.29,
+    "latency_samples": 120,
+    "throughput_rps": 32.35
+  },
+  "proof_verification": {
+    "valid": true,
+    "errors": [],
+    "meaning": "File integrity only. Review recovery gates separately; this is not a digital signature."
+  },
+  "served_page_check": "Recovery gate panel and scenario controls present; local API responds",
+  "pdf": "Three pages rendered and visually reviewed",
+  "limitations": [
+    "Latest browser visual verification timed out",
+    "Gemini API not tested with live credentials",
+    "Docker runtime not tested"
+  ],
+  "last_change_check": "Fresh demo and manifest verification include protected-contract snapshot and digest check"
+}

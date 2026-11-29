@@ -1,0 +1,17 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      AEGIS_API_TOKEN: ${AEGIS_API_TOKEN:?Set a nonempty local API token}
+      AEGIS_RUNS_DIR: /app/runs
+    volumes:
+      - runs:/app/runs
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    init: true
+volumes:
+  runs:

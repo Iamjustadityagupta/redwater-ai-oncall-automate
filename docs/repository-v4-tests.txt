@@ -1,0 +1,26 @@
+test_repository_auth (test_repository_scan.RepositoryEndpointTests.test_repository_auth) ... ok
+test_repository_consent (test_repository_scan.RepositoryEndpointTests.test_repository_consent) ... ok
+test_repository_invalid_zip (test_repository_scan.RepositoryEndpointTests.test_repository_invalid_zip) ... ok
+test_repository_upload (test_repository_scan.RepositoryEndpointTests.test_repository_upload) ... ok
+test_ai_bad_patch_marked (test_repository_scan.RepositoryTests.test_ai_bad_patch_marked) ... ok
+test_ai_consent (test_repository_scan.RepositoryTests.test_ai_consent) ... ok
+test_ai_fabrication_rejected (test_repository_scan.RepositoryTests.test_ai_fabrication_rejected) ... ok
+test_ai_path_rejected (test_repository_scan.RepositoryTests.test_ai_path_rejected) ... ok
+test_ai_sensitive_file_not_sent (test_repository_scan.RepositoryTests.test_ai_sensitive_file_not_sent) ... ok
+test_ai_verified_quote_diff (test_repository_scan.RepositoryTests.test_ai_verified_quote_diff) ... ok
+test_alias_and_heuristics (test_repository_scan.RepositoryTests.test_alias_and_heuristics) ... ok
+test_duplicate_zip (test_repository_scan.RepositoryTests.test_duplicate_zip) ... ok
+test_exact_file_line_and_syntax (test_repository_scan.RepositoryTests.test_exact_file_line_and_syntax) ... ok
+test_local_symlink_skipped (test_repository_scan.RepositoryTests.test_local_symlink_skipped) ... ok
+test_no_execution (test_repository_scan.RepositoryTests.test_no_execution) ... ok
+test_provider_failure_preserves_local_findings (test_repository_scan.RepositoryTests.test_provider_failure_preserves_local_findings) ... ok
+test_report_no_overwrite (test_repository_scan.RepositoryTests.test_report_no_overwrite) ... ok
+test_sensitive_exclusion (test_repository_scan.RepositoryTests.test_sensitive_exclusion) ... ok
+test_trace_mapping (test_repository_scan.RepositoryTests.test_trace_mapping) ... ok
+test_zip_symlink (test_repository_scan.RepositoryTests.test_zip_symlink) ... ok
+test_zip_traversal (test_repository_scan.RepositoryTests.test_zip_traversal) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 2.034s
+
+OK

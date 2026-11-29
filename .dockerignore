@@ -1,0 +1,6 @@
+runs
+.git
+**/__pycache__
+**/node_modules
+**/.next
+.env

@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aegis-local-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: aegis-local-api}
+  template:
+    metadata:
+      labels: {app: aegis-local-api}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: api
+          image: aegis-omega:local
+          imagePullPolicy: Never
+          ports: [{containerPort: 8000}]
+          env:
+            - name: AEGIS_API_TOKEN
+              valueFrom: {secretKeyRef: {name: aegis-local, key: token}}
+            - {name: AEGIS_RUNS_DIR, value: /data}
+          volumeMounts: [{name: runs, mountPath: /data}]
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: '1', memory: 512Mi}
+      securityContext: {fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      volumes: [{name: runs, emptyDir: {}}]

@@ -1,0 +1,2 @@
+# Local API
+`GET /health` is public local health. Bearer token required for `GET /v1/state`, `POST /v1/runs`, `GET /v1/history`, `GET /v1/proofs/{incident_id}`. `POST /v1/runs` accepts `scenario`, `gemini`, `consent_external`; returns 202 for an accepted run, 409 if busy. WebSocket `/v1/stream` expects token as first text frame within five seconds. It returns state once per second. OpenAPI available at `/docs` on local API. No production deployment endpoint exists.

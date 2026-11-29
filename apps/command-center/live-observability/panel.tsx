@@ -1,0 +1,2 @@
+type Metric={requests?:number,error_rate?:number,p95_latency_ms?:number};
+export default function View({data}:{data:unknown}){const m=data as Record<string,Metric|undefined>;return <section><h2>Live observability</h2><div className="grid">{Object.entries(m||{}).map(([k,v])=><div className="metric" key={k}><p>{k}</p><b>{v?.error_rate!=null?(v.error_rate*100).toFixed(1)+'%':'—'}</b><p>{v?.requests??'—'} requests · p95 {v?.p95_latency_ms??'—'} ms</p></div>)}</div><pre>{JSON.stringify(data,null,2)}</pre></section>}

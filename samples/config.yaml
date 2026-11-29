@@ -1,0 +1,4 @@
+# Synthetic example. Ingestion reads text; it does not execute or apply this config.
+service: checkout
+inventory_url: http://127.0.0.1:9001
+timeout_ms: 2000
