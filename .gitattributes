@@ -6,3 +6,4 @@
 *.jpg binary
 *.jpeg binary
 *.zip binary
+demo/incident-replay-data/example-run/** -text

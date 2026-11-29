@@ -10,6 +10,7 @@ def ollama(v): return {'done':True,'done_reason':'stop','message':{'content':jso
 def docker(v): return {'choices':[{'finish_reason':'stop','message':{'content':json.dumps(v)}}]}
 class GatewayTests(unittest.TestCase):
     def setUp(self):
+        state=patch.dict(G._COOLDOWNS, {}, clear=True); state.start(); self.addCleanup(state.stop)
         # Preserve only OS variables needed by trusted local subprocesses.
         os_env = {k: v for k, v in os.environ.items() if k.upper() in {"PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "LANG"}}
         e=patch.dict(os.environ,{**os_env, **ENV},clear=True); e.start(); self.addCleanup(e.stop)

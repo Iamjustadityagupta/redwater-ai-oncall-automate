@@ -16,6 +16,7 @@ def ollama(v): return {'done':True,'done_reason':'stop','message':{'content':jso
 
 class GroundingTests(unittest.TestCase):
     def setUp(self):
+        state=patch.dict(G._COOLDOWNS, {}, clear=True); state.start(); self.addCleanup(state.stop)
         os_env={k:v for k,v in os.environ.items() if k.upper() in {"PATH","SYSTEMROOT","WINDIR","TEMP","TMP","LANG"}}
         env=patch.dict(os.environ,{**os_env,**ENV},clear=True); env.start(); self.addCleanup(env.stop)
     def test_cloud_reference_derives_exact_quote(self):
