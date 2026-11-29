@@ -194,7 +194,10 @@ def call(cfg, prompt, send=None, *, local_format=None):
         return _call(cfg,prompt,send,local_format=local_format)
     from oncall.hackdays import gpu_slot
     try:
-        with gpu_slot(): return _call(cfg,prompt,send,local_format=local_format)
+        with gpu_slot():
+            from oncall.gpu_admission import enforce
+            enforce(cfg,local_context())
+            return _call(cfg,prompt,send,local_format=local_format)
     except ValueError as exc: raise AIError(str(exc)) from None
 
 
