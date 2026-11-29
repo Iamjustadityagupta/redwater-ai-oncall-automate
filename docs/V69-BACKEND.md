@@ -1,0 +1,5 @@
+# V6.9 lifecycle and demo receipts
+
+Opt in only on a dedicated idle Ollama service: AEGIS_GPU_GUARD=true and AEGIS_OLLAMA_LIFECYCLE=true. Existing GPU lock held across inference and telemetry. Cold-load estimate and empty Ollama inventory required; existing keep_alive=0 retained. Post-call checks observe residency and memory change, not causality. Other clients do not respect the Aegis lock. No explicit unload, Docker residency management, or process termination. Disable policy on shared Ollama. python -m oncall.backend_v69 lifecycle runs a small local JSON probe.
+
+python -m oncall.backend_v69 assemble --investigation PATH --generic DIR --contract PATH --recovery DIR [--keploy-report PATH] [--checkout DIR --repo OWNER/REPO] consolidates separate existing demos, checks generic proposal/diff/contract digests, and recomputes recorded recovery gates. Saved investigation and Keploy receipts require review; not signatures, fresh execution, or single incident orchestration. No Olostep credits consumed, remote publication, Bitsbee or n8n calls. GitHub plan is local only. Keep reports private. Dashboard and n8n unchanged.

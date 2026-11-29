@@ -197,7 +197,15 @@ def call(cfg, prompt, send=None, *, local_format=None):
         with gpu_slot():
             from oncall.gpu_admission import enforce
             enforce(cfg,local_context())
-            return _call(cfg,prompt,send,local_format=local_format)
+            from oncall import model_lifecycle
+            context=local_context()
+            lifecycle=model_lifecycle.before(cfg,context)
+            try:
+                value,metadata=_call(cfg,prompt,send,local_format=local_format)
+            finally:
+                observed=model_lifecycle.after(cfg,context,lifecycle)
+            if observed is not None: metadata['lifecycle']=observed
+            return value,metadata
     except ValueError as exc: raise AIError(str(exc)) from None
 
 
