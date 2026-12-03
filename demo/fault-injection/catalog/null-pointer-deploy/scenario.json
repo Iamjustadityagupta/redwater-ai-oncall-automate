@@ -1,0 +1,19 @@
+{
+  "id": "null-pointer-deploy",
+  "title": "Missing key regression on checkout deploy",
+  "category": "null-pointer",
+  "service": "checkout",
+  "severity": "P1",
+  "target_file": "app.py",
+  "issue": "POST /process raises KeyError when optional item quantity is omitted; should default quantity to 1.",
+  "olostep_query": "Python dict get default value KeyError official documentation",
+  "assumed_human_baseline_seconds": 900,
+  "baseline_requests": [
+    {"payload": {"items": [{"unit_price_cents": 250, "quantity": 2}]}, "expected_status": 200, "expected_field": "total_cents", "expected_value": 500}
+  ],
+  "fault_requests": [
+    {"payload": {"items": [{"unit_price_cents": 250}]}, "expected_status": 200, "expected_field": "total_cents", "expected_value": 250},
+    {"payload": {"items": [{"unit_price_cents": 250, "quantity": 2}]}, "expected_status": 200, "expected_field": "total_cents", "expected_value": 500}
+  ],
+  "latency_budget_ms": 200.0
+}

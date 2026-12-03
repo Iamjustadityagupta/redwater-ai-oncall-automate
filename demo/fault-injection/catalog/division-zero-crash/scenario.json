@@ -1,0 +1,19 @@
+{
+  "id": "division-zero-crash",
+  "title": "ZeroDivisionError on empty order summary batch",
+  "category": "division-by-zero",
+  "service": "billing",
+  "severity": "P1",
+  "target_file": "app.py",
+  "issue": "POST /process crashes with ZeroDivisionError when orders list is empty; average order value should default to 0.",
+  "olostep_query": "Python ZeroDivisionError empty list guard documentation",
+  "assumed_human_baseline_seconds": 600,
+  "baseline_requests": [
+    {"payload": {"orders_cents": [400, 600]}, "expected_status": 200, "expected_field": "avg_cents", "expected_value": 500}
+  ],
+  "fault_requests": [
+    {"payload": {"orders_cents": []}, "expected_status": 200, "expected_field": "avg_cents", "expected_value": 0},
+    {"payload": {"orders_cents": [400, 600]}, "expected_status": 200, "expected_field": "avg_cents", "expected_value": 500}
+  ],
+  "latency_budget_ms": 200.0
+}

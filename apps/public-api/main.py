@@ -7,6 +7,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 from oncall.workflow import execute
+from oncall import orchestrator
 from oncall.proof import verify_proof
 from oncall.runner import ROOT
 from packages.domain_loader import domain
@@ -35,6 +36,36 @@ class Run(BaseModel):
     provider: Literal["offline","auto","local","gemini","gemini-alt","ollama","docker-model"] | None=None
     consent_external: bool=False
 
+class IncidentRun(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    scenario_id: Literal["null-pointer-deploy","wrong-env-config","slow-query-regression","division-zero-crash","bad-dependency-schema","memory-cache-leak"]="null-pointer-deploy"
+    provider: Literal["offline","auto","local","gemini","gemini-alt","ollama","docker-model"]="offline"
+    sandbox: Literal["auto","docker","local"]="auto"
+    consent_external: bool=False
+    simulate_bad_patch: bool=False
+    simulate_rollback: bool=False
+    repo: str | None=None
+    approve_pr: bool=False
+    allow_external: bool=False
+    notify_n8n: bool=False
+
+class PRPlanRequest(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    repo: str
+    target_path: str | None=None
+
+class PRPublishRequest(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    repo: str
+    approve_sha256: str
+    allow_external: bool=False
+    target_path: str | None=None
+
+class NotifyRequest(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    allow_external: bool=False
+    force: bool=False
+
 def auth(authorization: str=Header(default="")):
     if not secrets.compare_digest(authorization.encode(),("Bearer "+TOKEN).encode()): raise HTTPException(401,"Unauthorized")
 
@@ -48,6 +79,36 @@ def worker(body):
     try:
         result,_=execute(RUNS,ai=body.gemini,bad_patch=body.scenario=="bad-patch",postdeploy_fault=body.scenario=="rollback",insufficient_traffic=body.scenario=="low-traffic",latency_fault=body.scenario=="latency",on_event=update,ai_mode=body.provider or ("gemini" if body.gemini else "offline"),consent_external=body.consent_external)
         update(result)
+    except Exception as exc:
+        with LOCK: STATE["error"]=type(exc).__name__
+    finally:
+        with LOCK: STATE["busy"]=False
+
+def incident_worker(body:IncidentRun):
+    try:
+        result,_=orchestrator.run_incident(
+            body.scenario_id,
+            output=RUNS,
+            provider=body.provider,
+            consent_external=body.consent_external,
+            sandbox=body.sandbox,
+            simulate_bad_patch=body.simulate_bad_patch,
+            simulate_rollback=body.simulate_rollback,
+            repo=body.repo,
+            approve_pr=body.approve_pr,
+            allow_external=body.allow_external,
+            notify_n8n=body.notify_n8n,
+            on_event=update,
+        )
+        update(result)
+    except Exception as exc:
+        with LOCK: STATE["error"]=type(exc).__name__
+    finally:
+        with LOCK: STATE["busy"]=False
+
+def benchmark_worker():
+    try:
+        orchestrator.run_benchmark(output=RUNS,provider="offline",sandbox="auto")
     except Exception as exc:
         with LOCK: STATE["error"]=type(exc).__name__
     finally:
@@ -81,6 +142,83 @@ def run(body:Run):
         with LOCK: STATE["busy"]=False
         raise
     return {"accepted":True,"scope":"local synthetic fixture"}
+
+@app.get("/v1/scenarios",dependencies=[Depends(auth)])
+def scenarios():
+    return orchestrator.list_scenarios()
+
+@app.post("/v1/incidents/run",status_code=202,dependencies=[Depends(auth)])
+def run_orchestrated(body:IncidentRun):
+    if body.provider in gateway.CLOUD and not body.consent_external:
+        raise HTTPException(400,"External evidence transmission requires explicit consent")
+    if (body.approve_pr or body.notify_n8n) and not body.allow_external:
+        raise HTTPException(400,"External publication/notification requires allow_external consent")
+    if body.provider!="offline" and not gateway.readiness()[body.provider]:
+        raise HTTPException(400,"Selected AI provider is not configured")
+    with LOCK:
+        if STATE["busy"]: raise HTTPException(409,"Run already active")
+        STATE.update(busy=True,incident=None,error=None)
+    try: threading.Thread(target=incident_worker,args=(body,),daemon=True).start()
+    except Exception:
+        with LOCK: STATE["busy"]=False
+        raise
+    return {"accepted":True,"scenario_id":body.scenario_id,"scope":"local seeded fault-injection orchestrator"}
+
+@app.get("/v1/benchmark",dependencies=[Depends(auth)])
+def get_benchmark():
+    path=RUNS/"benchmark-latest.json"
+    if not path.is_file(): return {"available":False}
+    return {"available":True,**json.loads(path.read_text(encoding="utf-8"))}
+
+@app.post("/v1/benchmark",status_code=202,dependencies=[Depends(auth)])
+def start_benchmark():
+    with LOCK:
+        if STATE["busy"]: raise HTTPException(409,"Run already active")
+        STATE.update(busy=True,error=None)
+    try: threading.Thread(target=benchmark_worker,daemon=True).start()
+    except Exception:
+        with LOCK: STATE["busy"]=False
+        raise
+    return {"accepted":True,"scope":"Phase 4 seeded benchmark"}
+
+@app.post("/v1/incidents/{incident_id}/pr/plan",dependencies=[Depends(auth)])
+def plan_pr(incident_id:str,body:PRPlanRequest):
+    try:
+        plan,incident=orchestrator.plan_incident_pr(incident_id,body.repo,runs_dir=RUNS,target_path=body.target_path)
+    except ValueError as exc:
+        raise HTTPException(400,str(exc)) from None
+    with LOCK:
+        if isinstance(STATE.get("incident"),dict) and STATE["incident"].get("id")==incident_id:
+            STATE["incident"]=incident
+    return {"plan":plan,"incident":incident}
+
+@app.post("/v1/incidents/{incident_id}/pr",dependencies=[Depends(auth)])
+def publish_pr(incident_id:str,body:PRPublishRequest):
+    if not body.allow_external:
+        raise HTTPException(400,"External Draft PR publication requires allow_external consent")
+    try:
+        receipt,incident=orchestrator.publish_incident_pr(
+            incident_id,body.repo,body.approve_sha256,allow_external=True,runs_dir=RUNS,target_path=body.target_path
+        )
+    except ValueError as exc:
+        raise HTTPException(400,str(exc)) from None
+    with LOCK:
+        if isinstance(STATE.get("incident"),dict) and STATE["incident"].get("id")==incident_id:
+            STATE["incident"]=incident
+    return {"receipt":receipt,"incident":incident}
+
+@app.post("/v1/incidents/{incident_id}/notify",dependencies=[Depends(auth)])
+def notify_run(incident_id:str,body:NotifyRequest):
+    if not body.allow_external:
+        raise HTTPException(400,"External n8n/Slack notification requires allow_external consent")
+    try:
+        receipt,incident=orchestrator.notify_incident(incident_id,allow_external=True,force=body.force,runs_dir=RUNS)
+    except ValueError as exc:
+        raise HTTPException(400,str(exc)) from None
+    with LOCK:
+        if isinstance(STATE.get("incident"),dict) and STATE["incident"].get("id")==incident_id:
+            STATE["incident"]=incident
+    return {"receipt":receipt,"incident":incident}
 
 @app.get("/v1/history",dependencies=[Depends(auth)])
 def history():

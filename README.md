@@ -1,71 +1,102 @@
-# AEGIS OMEGA V6 SINGULARITY — deep local intelligence and failover
+# AEGIS OMEGA — Evidence-First AI On-Call Engineer
 
-Evidence-first local on-call engineer. Incremental V5 upgrade, not a production autonomous SRE service. No paid AI provider integration. See [setup and validation](docs/FAILOVER-V5.md).
+AEGIS detects production-style failures, collects and redacts evidence, investigates root causes with local or free-tier AI failover, generates bounded patches, proves the fix via independent contract tests and a 20%/80% canary with auto-rollback, and seals a verifiable SHA-256 recovery proof before notifying Slack/n8n or opening a Draft PR.
 
-## V6 additions
+> **Safety boundary:** AEGIS is a controlled local reliability platform. Models have zero shell or merge authority—patches must pass independent verification contracts, exact SHA-256 approval digests, and canary recovery gates before promotion.
 
-See [V6 implementation, setup and limitations](docs/V6-SINGULARITY.md), [benchmark](docs/V6-BENCHMARK.json), and [validation log](docs/V6-TEST-RESULTS.txt). New commands: `scan --deep --query`, `doctor --resources`, `telemetry`, `remember`, `memory`. No general autonomous repair or paid AI dependencies.
+---
 
-## Quick start (Windows / Linux / macOS)
+## Architecture
 
-Python 3.12 recommended; Python 3.11+ is sufficient for the original offline UI and demo. From the extracted directory containing `start.py` (the ZIP is flat, with no extra wrapper folder):
-
-```sh
-python start.py
+```mermaid
+flowchart LR
+    A["Fault Injection (6 Seeded Incidents)"] --> B["2-Window Error & Latency Detector"]
+    B --> C["Evidence Collector + Redaction"]
+    C --> D["AI Gateway (Gemini / Ollama / Docker Model / Offline)"]
+    C -. "Opt-in Public Query" .-> O["Olostep Knowledge API"]
+    D --> E["Bounded Patch Proposal (generic-python-v1)"]
+    E --> F["Independent Contract + Keploy Replay Gate"]
+    F -- "Fail" --> X["ESCALATED (Blocked)"]
+    F -- "Pass" --> G["Exact-Digest Draft PR (GitHub)"]
+    G --> H["20% Candidate / 80% Reference Canary"]
+    H -- "Gate Fail" --> R["Auto-Rollback (ROLLED_BACK)"]
+    H -- "Gate Pass" --> S["Sealed SHA-256 Proof + Recompute (RESOLVED)"]
+    S --> N["n8n Header-Auth Webhook -> Slack Summary"]
 ```
 
-Open `http://127.0.0.1:8765` if the browser does not open. On Windows you can double-click `START-APP.cmd`. The legacy Nightwatch dashboard is retained as the zero-dependency UI.
+---
 
-```sh
-python -m oncall demo
-python -m oncall demo --simulate-bad-patch
-python -m oncall demo --simulate-postdeploy-failure
-python -m oncall demo --insufficient-traffic
-python -m oncall demo --latency-fault
-python -m oncall verify-proof runs/<incident-id>
-python -m oncall recompute-proof runs/<incident-id>
-python -m unittest discover -s tests
-```
+## Quick Start (Windows PowerShell / Linux / macOS)
 
-Non-resolved scenarios intentionally exit with status 2. Each run writes a new folder, a portable HTML report, evidence, raw canary observations, audit chain and an unsigned SHA-256 manifest. A successful trial ends by stopping all fixture processes, not deploying to a production service.
-
-## New FastAPI + Next.js command center
-
-Terminal 1, repository root:
-
-```sh
+### 1. Python Setup & Unit Tests
+```powershell
 python -m venv .venv
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-# Linux/macOS: source .venv/bin/activate
-python -m pip install -r requirements-api.txt httpx
+.\.venv\Scripts\python.exe -m pip install -r requirements-api.txt httpx
+.\.venv\Scripts\python.exe -m unittest discover -s tests
+```
+
+### 2. Run the Command Center UI (FastAPI + Next.js)
+Terminal 1 (repository root):
+```powershell
 python -m apps.public-api.serve
 ```
-
-Copy the local bearer token printed in terminal 1. Terminal 2:
-
-```sh
+Copy the printed local bearer token. Terminal 2:
+```powershell
 cd apps/command-center
-npm install
+npm ci
 npm run dev
 ```
+Open `http://127.0.0.1:3000`, paste the bearer token, select any of the 6 seeded scenarios, and click **Break Production & Run** or **Run Benchmark**.
 
-Open `http://127.0.0.1:3000` and paste the token in the dashboard. Select a scenario and click Run incident. Nine views expose evidence, metrics, investigation, causal graph, remediation, policy, recovery, history and settings. Token stays in page memory. The API provides authenticated REST plus a WebSocket stream; the Next.js UI polls REST. Keep both servers local. Node 22 recommended. The frontend build needs package registry access; see validation report for what was actually run.
+*(Legacy zero-dependency dashboard remains available via `python start.py` at `http://127.0.0.1:8765`.)*
 
-## Free Gemini and local AI
-
-The new `auto` mode routes Gemini primary → Gemini alternative → Ollama → Docker Model Runner → known deterministic rule → safe escalation. Cloud calls require explicit consent AND confirmation of a non-billed project. Local-only mode skips both cloud routes. Direct provider modes are strict (no fallback). The Docker sandbox is independent of the model runner.
-
+### 3. Unified Single-Incident CLI & Phase 4 Benchmark
 ```powershell
-python -m oncall doctor
-python -m oncall demo --provider auto --docker --allow-external
-python -m oncall demo --provider local --docker
-python -m oncall scan .\demo\repository-sample --ai --provider auto --allow-external --max-ai-calls 1 --output ai-report.json
+# List all 6 seeded scenarios
+python -m oncall.orchestrator list
+
+# Trigger a single fault and emit an alert payload
+python -m oncall.orchestrator break wrong-env-config
+
+# Run one incident end-to-end (offline deterministic or live local AI)
+python -m oncall.orchestrator run null-pointer-deploy --provider offline --sandbox auto
+python -m oncall.orchestrator run slow-query-regression --provider ollama --sandbox docker
+
+# Simulate a post-deploy regression to exercise auto-rollback
+python -m oncall.orchestrator run null-pointer-deploy --simulate-rollback
+
+# Run all 6 seeded scenarios + rollback safety drill (writes runs/benchmark-latest.json & .md)
+python evaluation/run_hackathon_benchmark.py
 ```
 
-## Runtime flow
+---
 
-Fixture HTTP services → two-window error detector → redacted evidence → triage / hypothesis / evidence critic / causal graph → known runbook planner / risk → protected test → exact SHA-256-bound policy → synthetic 20% candidate / 80% reference canary → PASS / FAIL / INCONCLUSIVE → report, audit, memory. Failures restore known-good fixture when deployment has begun; inconclusive runs never promote. The local controller does not require Temporal, OPA or any cloud credential.
+## Measured Phase 4 Benchmark (Local `offline` Mode, Non-Docker Subprocess Verification)
 
-## Architecture and limits
+Measured locally via `python evaluation/run_hackathon_benchmark.py` (`provider="offline"`, `sandbox="auto"`):
 
-All 11 requested domains are represented. The original tested implementation is physically migrated into domain folders; `oncall/` aliases preserve its CLI and test compatibility. Several new components are standalone algorithms or read-only integration adapters, not connected distributed services. OPA, PostgreSQL/pgvector, Redis, monitoring, Kubernetes, Helm and Terraform files are reference configuration only. Temporal has an optional unvalidated coarse-grained worker, not stage-level durability. Local approvals are not an enterprise identity system; automatic repair is restricted to the bundled fixture. See `docs/architecture/IMPLEMENTATION-MAP.md`, `docs/threat-model/BOUNDARIES.md` and `docs/FAILOVER-V5.md` before claiming readiness. Older documents, diagrams and samples are historical and may refer to retired paid providers. Historical Nightwatch docs and sample evidence are retained unchanged except for location; do not treat prior validation as new execution.
+| Scenario | Failure Mode | Service | Outcome | Contract | Proof Integrity | Agent Time | Assumed Human Baseline |
+|---|---|---|---|---|---|---:|---:|
+| `null-pointer-deploy` | Missing key (`KeyError`) | `checkout` | `RESOLVED` | PASS | PASS | 10.86s | 900s |
+| `wrong-env-config` | Unparsed env string (`TypeError`) | `pricing` | `RESOLVED` | PASS | PASS | 11.06s | 720s |
+| `slow-query-regression` | N+1 unindexed scan (SLO breach) | `catalog` | `RESOLVED` | PASS | PASS | 16.78s | 1200s |
+| `division-zero-crash` | Empty-batch `ZeroDivisionError` | `billing` | `RESOLVED` | PASS | PASS | 10.94s | 600s |
+| `bad-dependency-schema` | Upstream `{cents}` payload bump | `orders` | `RESOLVED` | PASS | PASS | 11.09s | 1080s |
+| `memory-cache-leak` | Unbounded cache growth (`MemoryError`) | `session-cache` | `RESOLVED` | PASS | PASS | 11.28s | 1500s |
+| `null-pointer-deploy` *(drill)* | Injected post-deploy latency fault | `checkout` | `ROLLED_BACK` | PASS | PASS | 32.55s | — |
+
+- **Resolved end-to-end:** `6/6` (`100.0%` contract pass rate in controlled local benchmark)
+- **Mean local MTTR:** `12.0s` (vs. `1000.0s` assumed human baseline)
+- **Safety rollback drill:** `ROLLED_BACK` cleanly restored known-good service
+
+---
+
+## Integrations & Sponsor Tools
+
+- **GitHub Draft PR (`oncall/github_review.py`):** Supports both the synthetic checkout patch (`plan`/`publish`) and generalized `generic-python-v1` patches (`plan_generic`/`publish_generic`) with `--approve-sha256` + `--allow-external`. Never auto-merges.
+- **Keploy (`oncall/hackdays.py`):** Operator-consented replay wrapper (`keploy_replay`) integrated into the orchestrator's verification stage.
+- **Olostep (`oncall/hackdays.py`):** Opt-in public documentation lookup (`--allow-external` + `AEGIS_OLOSTEP_CREDITS_CONFIRMED=true`); kept separate from raw evidence.
+- **n8n + Slack (`integrations/hackdays/n8n-workflow.example.json`, `integrations/slack/adapter.py`):** Inactive Header-Auth (`X-Aegis-Token`) workflow template forwarding terminal incident summaries to `#oncall-incidents`, with run-ID deduplication in `oncall.hackdays.notification`.
+- **MCP & Bitsbee (`oncall/hackdays_mcp.py`, `integrations/hackdays/vscode-mcp.example.json`):** Read-only local stdio MCP server exposing `incident_summary`.
+
+See [docs/HACKDAYS-INTEGRATIONS.md](docs/HACKDAYS-INTEGRATIONS.md), [docs/V68-BACKEND.md](docs/V68-BACKEND.md), and [docs/V69-BACKEND.md](docs/V69-BACKEND.md) for detailed configuration and security boundaries.

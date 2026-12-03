@@ -59,8 +59,11 @@ def stage(root,entries):
 def change_diff(name,old,new):
     return ''.join(difflib.unified_diff(old.splitlines(True),new.splitlines(True),fromfile='a/'+name,tofile='b/'+name))
 
-def local_patch(source, name, issue, mode, *, send=None):
-    if mode not in ('local','ollama','docker-model'): raise ValueError('Generic repair is local only')
+def local_patch(source, name, issue, mode, *, send=None, allow_external=False):
+    if mode not in ('local','ollama','docker-model','auto','gemini','gemini-alt'):
+        raise ValueError('Unsupported patch provider mode')
+    if mode in G.CLOUD and allow_external is not True:
+        raise ValueError('External AI patch generation requires explicit consent')
     records=[{'id':'SOURCE','path':name,'text':source},{'id':'ISSUE','path':'operator-reported-issue','text':issue}]
     schema=G.PATCH
     prompt=('Propose one minimal Python source replacement for the operator-reported issue. '
@@ -76,10 +79,11 @@ def local_patch(source, name, issue, mode, *, send=None):
             raise G.AIError('Generic patch failed exact-span, syntax or content validation') from exc
     if not G.SLOTS.acquire(blocking=False): raise G.AIError('AI gateway busy')
     attempts=[]
+    correction='\nCORRECTION: return only summary, evidence_ids, before, after; before must be a unique exact source substring; preserve Python indentation.'
     try:
-        candidate,meta=G.route_call(mode,prompt,validate,send=send,attempts=attempts,
+        candidate,meta=G.route_call(mode,prompt,validate,consent=allow_external,send=send,attempts=attempts,
             local_prompt=prompt,local_validator=validate,local_format='json',
-            local_correction='\nCORRECTION: return only summary, evidence_ids, before, after; before must be a unique exact source substring; preserve Python indentation.')
+            local_correction=correction,cloud_correction=correction)
         return candidate,meta,attempts
     finally: G.SLOTS.release()
 
@@ -91,7 +95,7 @@ def apply_span(source,v):
     compile(candidate,'<candidate>','exec',dont_inherit=True)
     return candidate
 
-def prepare(root,name,contract,issue,out,mode='ollama',*,send=None):
+def prepare(root,name,contract,issue,out,mode='ollama',*,send=None,allow_external=False):
     name=repair_path(name); safe_text(issue)
     if not 3<=len(issue)<=1000: raise ValueError('Provide a bounded public/sanitized problem description')
     root=Path(root).resolve(); out=Path(out).resolve()
@@ -101,7 +105,7 @@ def prepare(root,name,contract,issue,out,mode='ollama',*,send=None):
     if name not in files: raise ValueError('Selected source not present')
     original=files[name].decode('utf-8').replace('\r\n','\n')
     if len(original.encode())>9000: raise ValueError('Selected file exceeds local input budget; use smaller staging source')
-    candidate,meta,attempts=local_patch(original,name,issue,mode,send=send)
+    candidate,meta,attempts=local_patch(original,name,issue,mode,send=send,allow_external=allow_external)
     revised=[(n,candidate.encode() if n==name else raw) for n,raw in entries]
     out.mkdir(parents=True,exist_ok=False)
     stage(out/'baseline',entries); stage(out/'candidate',revised)

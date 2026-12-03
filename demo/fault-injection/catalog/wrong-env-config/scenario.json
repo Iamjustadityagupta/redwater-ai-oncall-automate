@@ -1,0 +1,19 @@
+{
+  "id": "wrong-env-config",
+  "title": "Unparsed env var string in pricing tax calculation",
+  "category": "wrong-env-var",
+  "service": "pricing",
+  "severity": "P1",
+  "target_file": "app.py",
+  "issue": "AEGIS_TAX_BPS environment variable is read as a raw string without int() conversion, causing TypeError in tax calculation.",
+  "olostep_query": "Python os.getenv returns string int conversion TypeError",
+  "assumed_human_baseline_seconds": 720,
+  "baseline_requests": [
+    {"payload": {"subtotal_cents": 10000}, "expected_status": 200, "expected_field": "total_cents", "expected_value": 10800}
+  ],
+  "fault_requests": [
+    {"payload": {"subtotal_cents": 10000}, "expected_status": 200, "expected_field": "total_cents", "expected_value": 10800},
+    {"payload": {"subtotal_cents": 2500}, "expected_status": 200, "expected_field": "total_cents", "expected_value": 2700}
+  ],
+  "latency_budget_ms": 200.0
+}

@@ -44,6 +44,9 @@ def post(url, data, headers, *, send=None):
             raw = res.read(512001)
             if len(raw)>512000: raise ValueError('Response too large')
             return json.loads(raw) if raw else {}
+    except urllib.error.HTTPError as exc:
+        exc.close()
+        raise ValueError('Partner request failed: HTTPError') from None
     except (OSError, ValueError, urllib.error.URLError) as exc:
         raise ValueError('Partner request failed: '+type(exc).__name__) from None
 
@@ -110,21 +113,46 @@ def cluster(context, namespace, *, run=command):
         except (ValueError, KeyError, TypeError, AttributeError): errors.append(resource+': unavailable or malformed')
     return {'status':'PARTIAL' if errors and evidence else 'UNAVAILABLE' if errors else 'READ_ONLY_SNAPSHOT','context':context,'namespace':namespace,'records':evidence,'errors':errors,'authority':'READ_ONLY; no pod logs, secrets, exec, or mutations'}
 
-def notification(run_id, consent=False, *, send=None):
+def notification(run_id, consent=False, *, send=None, runs_dir=None, include_summary=False, force=False):
     if consent is not True: raise ValueError('Explicit notification consent required')
     if not isinstance(run_id,str) or not re.fullmatch(r'[a-f0-9]{12}',run_id): raise ValueError('Invalid incident ID')
     url=os.getenv('AEGIS_N8N_WEBHOOK',''); token=os.getenv('AEGIS_N8N_TOKEN',''); p=urlsplit(url)
     if not token or p.username or p.password or p.fragment or not p.hostname or not (p.scheme=='https' or p.scheme=='http' and p.hostname in ('127.0.0.1','localhost')):
         raise ValueError('Configure HTTPS n8n webhook (or loopback HTTP) and header token')
-    path=ROOT/'runs'/run_id/'incident.json'
-    if not path.is_file() or not path.resolve().is_relative_to(ROOT/'runs'): raise ValueError('Incident not found')
+    base_runs=Path(runs_dir).resolve() if runs_dir else (ROOT/'runs').resolve()
+    run_folder=(base_runs/run_id).resolve()
+    path=run_folder/'incident.json'
+    if not path.is_file() or not path.resolve().is_relative_to(base_runs): raise ValueError('Incident not found')
     with path.open('rb') as f: raw=f.read(2_000_001)
     if len(raw)>2_000_000: raise ValueError('Incident too large')
     record=json.loads(raw); status=record.get('status')
     if status not in ('RESOLVED','ESCALATED','ROLLED_BACK','INCONCLUSIVE'): raise ValueError('Only terminal incident notifications')
+    receipt_path=run_folder/'notification-receipt.json'
+    if not force and receipt_path.is_file():
+        try:
+            prev=json.loads(receipt_path.read_text(encoding='utf-8'))
+            if prev.get('incident_id')==run_id and prev.get('terminal_status')==status:
+                return {'status':'ALREADY_NOTIFIED_DEDUP','incident_id':run_id,'terminal_status':status,'note':'Duplicate terminal notification skipped by idempotency guard.'}
+        except (OSError,ValueError):
+            pass
     data={'event':'aegis.incident.completed','incident_id':run_id,'status':status}
+    if include_summary:
+        from integrations.slack.adapter import message as slack_message
+        from oncall.repository import gateway
+        slack=slack_message(record)
+        data['scenario_id']=str(record.get('scenario_id') or 'checkout')[:80]
+        data['service']=str(record.get('service') or 'checkout')[:80]
+        data['slack_text']=gateway.scrub(slack['text'])[:500]
+        pr_url=(record.get('sponsor_receipts') or {}).get('github',{}).get('url')
+        if isinstance(pr_url,str) and pr_url.startswith('https://github.com/'):
+            data['pr_url']=pr_url[:300]
     post(url,data,{'X-Aegis-Token':token},send=send)
-    return {'status':'WEBHOOK_ACCEPTED','sent':data,'note':'No code, logs, credentials or evidence sent. Downstream delivery not verified.'}
+    receipt={'status':'WEBHOOK_ACCEPTED','incident_id':run_id,'terminal_status':status,'sent':data,'note':'No code, logs, credentials or evidence sent. Downstream delivery not verified.'}
+    try:
+        receipt_path.write_text(json.dumps(receipt,indent=2),encoding='utf-8')
+    except OSError:
+        pass
+    return receipt
 
 def summary():
     from oncall.singularity import resources

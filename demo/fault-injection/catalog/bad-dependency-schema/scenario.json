@@ -1,0 +1,19 @@
+{
+  "id": "bad-dependency-schema",
+  "title": "Upstream SDK bump sends structured amount object",
+  "category": "dependency-bump",
+  "service": "orders",
+  "severity": "P1",
+  "target_file": "app.py",
+  "issue": "Upstream payment SDK bump wraps line amounts as {\"cents\": int}; direct addition causes TypeError.",
+  "olostep_query": "Python TypeError unsupported operand type int and dict defensive parsing",
+  "assumed_human_baseline_seconds": 1080,
+  "baseline_requests": [
+    {"payload": {"lines": [{"amount": 300}, {"amount": 200}]}, "expected_status": 200, "expected_field": "sum_cents", "expected_value": 500}
+  ],
+  "fault_requests": [
+    {"payload": {"lines": [{"amount": {"cents": 300}}, {"amount": 200}]}, "expected_status": 200, "expected_field": "sum_cents", "expected_value": 500},
+    {"payload": {"lines": [{"amount": 300}, {"amount": 200}]}, "expected_status": 200, "expected_field": "sum_cents", "expected_value": 500}
+  ],
+  "latency_budget_ms": 200.0
+}

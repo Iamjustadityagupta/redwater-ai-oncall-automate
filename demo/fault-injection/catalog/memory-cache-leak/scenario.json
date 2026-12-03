@@ -1,0 +1,19 @@
+{
+  "id": "memory-cache-leak",
+  "title": "Unbounded session cache growth causes memory limit failure",
+  "category": "memory-leak",
+  "service": "session-cache",
+  "severity": "P1",
+  "target_file": "app.py",
+  "issue": "Session cache appends entries without bounded eviction, overflowing capacity limit of 64 entries.",
+  "olostep_query": "Python bounded cache collections deque maxlen memory leak prevention",
+  "assumed_human_baseline_seconds": 1500,
+  "baseline_requests": [
+    {"payload": {"session_id": "s-1", "user": "u-1"}, "expected_status": 200, "expected_field": "cached", "expected_value": true}
+  ],
+  "fault_requests": [
+    {"payload": {"session_id": "s-1", "user": "u-1"}, "expected_status": 200, "expected_field": "cached", "expected_value": true}
+  ],
+  "fault_burst_count": 70,
+  "latency_budget_ms": 200.0
+}

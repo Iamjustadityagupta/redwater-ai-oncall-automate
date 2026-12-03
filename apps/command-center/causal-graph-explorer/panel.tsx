@@ -1,2 +1,41 @@
-type Graph={nodes:{id:string,label:string,kind:string}[],edges:{source:string,target:string,relation:string}[],notice?:string};
-export default function View({data}:{data:unknown}){const graph=data as Graph|undefined;if(!graph?.nodes)return <section><h2>Causal graph explorer</h2><p>No evidence graph yet.</p></section>;const observations=graph.nodes.filter(n=>n.kind==='observation');const hypothesis=graph.nodes.find(n=>n.kind==='hypothesis');return <section><h2>Causal graph explorer</h2><svg viewBox="0 0 760 300" role="img" aria-label="Evidence links to hypothesis">{observations.map((n,i)=><g key={n.id}><rect x="15" y={20+i*85} width="330" height="55" rx="8" fill="#18334d"/><text x="30" y={42+i*85} fill="#d5eaff">{n.id} · {n.label}</text>{hypothesis&&<line x1="345" y1={47+i*85} x2="460" y2="145" stroke="#78b9e3"/>}</g>)}{hypothesis&&<g><rect x="460" y="108" width="285" height="75" rx="8" fill="#41315e"/><text x="475" y="140" fill="#f1e5ff">{hypothesis.label}</text><text x="475" y="162" fill="#d7bfff">Hypothesis · not proven</text></g>}</svg><p>{graph.notice}</p></section>}
+"use client";
+
+import type { Incident } from "../app/types";
+import { DependencyMapSVG } from "../components/shared";
+
+export default function View({ incident }: { incident: Incident | null }) {
+  return (
+    <div className="card">
+      <div className="card-head">
+        <h2>Causal Graph &amp; Service Dependency Map</h2>
+      </div>
+      <DependencyMapSVG incident={incident} />
+      {incident?.evidence?.length ? (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Evidence ID</th>
+                <th>Path</th>
+                <th>Bytes</th>
+                <th>SHA-256</th>
+              </tr>
+            </thead>
+            <tbody>
+              {incident.evidence.map((ev, idx) => (
+                <tr key={idx}>
+                  <td className="mono">{ev.id}</td>
+                  <td className="mono">{ev.path}</td>
+                  <td>{ev.bytes ?? "—"}</td>
+                  <td className="mono">{ev.sha256 ? `${ev.sha256.slice(0, 16)}…` : "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="muted">No evidence records collected yet.</p>
+      )}
+    </div>
+  );
+}

@@ -1,1 +1,108 @@
-{"name":"Aegis incident intake (configure header credential)","active":false,"nodes":[{"parameters":{"httpMethod":"POST","path":"aegis-incident","authentication":"headerAuth","responseMode":"onReceived","options":{}},"id":"aegis-in","name":"Aegis incident webhook","type":"n8n-nodes-base.webhook","typeVersion":2,"position":[0,0],"webhookId":"aegis-incident"}],"connections":{},"settings":{"executionOrder":"v1"}}
+{
+  "name": "Aegis Incident Notification & Slack Summary (configure Header Auth & Slack credentials)",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "aegis-incident",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "aegis-in",
+      "name": "Aegis Incident Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "aegis-incident"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.body.event}}",
+              "operation": "equals",
+              "value2": "aegis.incident.completed"
+            }
+          ]
+        }
+      },
+      "id": "aegis-validate",
+      "name": "Validate Aegis Event",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [240, 0]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#oncall-incidents",
+          "mode": "name"
+        },
+        "text": "={{ $json.body.slack_text || ('Aegis incident ' + $json.body.incident_id + ': ' + $json.body.status) }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "aegis-slack",
+      "name": "Slack Incident Summary",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [500, -80]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.body.status}}",
+              "operation": "notEqual",
+              "value2": "RESOLVED"
+            }
+          ]
+        }
+      },
+      "id": "aegis-needs-review",
+      "name": "Human Review / Escalation Gate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [500, 120]
+    }
+  ],
+  "connections": {
+    "Aegis Incident Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Aegis Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Aegis Event": {
+      "main": [
+        [
+          {
+            "node": "Slack Incident Summary",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Human Review / Escalation Gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "id": "slow-query-regression",
+  "title": "N+1 unindexed lookup latency regression in catalog",
+  "category": "slow-query",
+  "service": "catalog",
+  "severity": "P1",
+  "target_file": "app.py",
+  "issue": "Catalog lookup executes a slow N+1 scan loop with sleep per item instead of indexed dict lookup, violating the 200ms p95 latency SLO.",
+  "olostep_query": "Python O(1) dictionary lookup vs linear scan N+1 query performance",
+  "assumed_human_baseline_seconds": 1200,
+  "baseline_requests": [
+    {"payload": {"skus": ["sku-1", "sku-2", "sku-3"]}, "expected_status": 200, "expected_field": "count", "expected_value": 3}
+  ],
+  "fault_requests": [
+    {"payload": {"skus": ["sku-1", "sku-2", "sku-3"]}, "expected_status": 200, "expected_field": "count", "expected_value": 3}
+  ],
+  "latency_budget_ms": 100.0
+}
