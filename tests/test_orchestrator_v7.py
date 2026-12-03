@@ -42,6 +42,23 @@ class OrchestratorTests(unittest.TestCase):
         self.assertEqual(alert["service"], "pricing")
         self.assertTrue(alert["breach"]["error_or_assertion"])
 
+    def test_canary_extends_fast_observation_without_changing_traffic_share(self):
+        clock = [0.0]
+
+        def sleep(seconds):
+            clock[0] += seconds
+
+        sample = {"status": 200, "correct_total": True, "latency_ms": 0.1}
+        with patch.object(orch.time, "monotonic", side_effect=lambda: clock[0]), \
+             patch.object(orch.time, "sleep", side_effect=sleep), \
+             patch.object(orch, "_probe_case", return_value=sample):
+            obs = orch._canary(1, 2, [{"payload": {}}], candidate_requests=30)
+        candidate, reference = obs["candidate"], obs["reference"]
+        self.assertGreater(candidate["requests"], 30)
+        self.assertGreaterEqual(candidate["observation_seconds"], 1.0)
+        self.assertEqual(reference["requests"], 4 * candidate["requests"])
+        self.assertEqual(orch.recovery_gate({"passed": True}, candidate)["decision"], "PASS")
+
     def test_end_to_end_slow_query_resolves_with_valid_proof(self):
         inc, folder = orch.run_incident("slow-query-regression", output=self.runs, sandbox="local")
         self.assertEqual(inc["status"], "RESOLVED")

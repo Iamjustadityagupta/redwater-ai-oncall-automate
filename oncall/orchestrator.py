@@ -181,12 +181,18 @@ def _measure(port, cases, count=10, delay=0.01):
 def _canary(candidate_port, reference_port, cases, candidate_requests=30):
     candidate, reference = [], []
     started = time.monotonic()
-    for idx in range(candidate_requests * 5):
-        if candidate_slot(idx):
-            candidate.append(_probe_case(candidate_port, cases[len(candidate) % len(cases)]))
-        else:
-            reference.append(_probe_case(reference_port, cases[len(reference) % len(cases)]))
-        time.sleep(0.005)
+    # Keep sampling until both the request count and recovery policy's
+    # one-second observation window are satisfied. Finish complete 1:4
+    # routing cycles so the recorded traffic ratio remains exact.
+    idx = 0
+    while len(candidate) < candidate_requests or time.monotonic() - started < 1.0:
+        for _ in range(5):
+            if candidate_slot(idx):
+                candidate.append(_probe_case(candidate_port, cases[len(candidate) % len(cases)]))
+            else:
+                reference.append(_probe_case(reference_port, cases[len(reference) % len(cases)]))
+            idx += 1
+            time.sleep(0.005)
     elapsed = time.monotonic() - started
     return {
         "candidate": _summarize(candidate, elapsed),
