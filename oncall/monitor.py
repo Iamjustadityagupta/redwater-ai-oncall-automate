@@ -6,6 +6,7 @@ catalog's known-good fixture. Existing orchestrator replay remains separate.
 import difflib
 import hashlib
 import json
+import math
 import threading
 import time
 import uuid
@@ -19,7 +20,54 @@ class MonitorConflict(RuntimeError):
     pass
 
 
+def recompute_target_recovery(incident):
+    """Re-evaluate stored target samples; not an independent live probe or signature."""
+    monitoring = incident.get("monitoring")
+    if not isinstance(monitoring, dict):
+        return {"valid": False, "passed": False, "decision": "NOT_APPLICABLE"}
+    recovery = monitoring.get("target_recovery")
+    try:
+        if not isinstance(recovery, dict):
+            raise ValueError("Missing target recovery")
+        budget = recovery["latency_budget_ms"]
+        if isinstance(budget, bool) or not isinstance(budget, (int, float)) or not math.isfinite(budget) or budget <= 0:
+            raise ValueError("Invalid latency budget")
+        if not monitoring.get("target_url") or recovery.get("target_url") != monitoring["target_url"]:
+            raise ValueError("Target endpoint mismatch")
+        windows = recovery["windows"]
+        if not isinstance(windows, list) or len(windows) != 2:
+            raise ValueError("Two recovery windows required")
+        results = []
+        for window in windows:
+            rows = window["raw_samples"]
+            if not isinstance(rows, list) or len(rows) < 15:
+                raise ValueError("Insufficient samples")
+            for row in rows:
+                latency = row["latency_ms"]
+                if (type(row["status"]) is not int or not 100 <= row["status"] <= 599
+                        or type(row["correct_total"]) is not bool or isinstance(latency, bool)
+                        or not isinstance(latency, (int, float)) or not math.isfinite(latency) or latency < 0):
+                    raise ValueError("Invalid sample")
+            summary = orch._summarize(rows, 1.0)
+            for key in ("requests", "server_errors", "failed_assertions", "correct_responses", "error_rate", "p95_latency_ms", "latency_samples"):
+                if window["summary"][key] != summary[key]:
+                    raise ValueError("Recorded summary differs from samples")
+            passed = (summary["server_errors"] == 0 and summary["failed_assertions"] == 0
+                      and summary["p95_latency_ms"] <= budget and window["metrics_status"] == 200)
+            if window.get("healthy") is not passed:
+                raise ValueError("Recorded window decision differs")
+            results.append({"passed": passed, "requests": summary["requests"],
+                            "p95_latency_ms": summary["p95_latency_ms"], "metrics_status": window["metrics_status"]})
+        passed = all(w["passed"] for w in results)
+        if recovery.get("passed") is not passed or (incident.get("status") == "RESOLVED") != passed:
+            raise ValueError("Recorded recovery decision differs")
+        return {"valid": True, "passed": passed, "decision": "PASS" if passed else "FAIL", "windows": results}
+    except (KeyError, TypeError, ValueError, AttributeError, OverflowError) as exc:
+        return {"valid": False, "passed": False, "decision": "INCONCLUSIVE", "reason": str(exc)}
+
+
 class DemoMonitor:
+    MAX_ATTEMPTS = 3
     def __init__(self, runs, claim, release, publish):
         self.runs = Path(runs)
         self.claim, self.release, self.publish = claim, release, publish
@@ -29,9 +77,14 @@ class DemoMonitor:
         self.target = None
         self.data = {"running": False, "phase": "STOPPED", "incident_id": None}
 
-    def status(self):
+    def status(self, compact=False):
         with self.lock:
-            return json.loads(json.dumps(self.data))
+            data = json.loads(json.dumps(self.data))
+        if compact:
+            recovery = (data.get("last_incident") or {}).get("target_recovery")
+            if isinstance(recovery, dict):
+                recovery.pop("windows", None)
+        return data
 
     def start(self, scenario_id, interval_seconds=2, consecutive_failures=2):
         with self.lock:
@@ -46,7 +99,7 @@ class DemoMonitor:
             self.data = {"running": True, "phase": "MONITORING", "scenario_id": scenario_id,
                          "service": self.scenario["service"], "incident_id": None,
                          "consecutive_failures": 0, "revision": "healthy", "last_probe": None,
-                         "last_metrics": None, "last_incident": None, "scope": "owned local synthetic service"}
+                         "last_metrics": None, "last_incident": None, "attempts": 0, "metrics_status": None, "scope": "owned local synthetic service"}
             try:
                 self._switch("healthy")
                 self.thread = threading.Thread(target=self._loop, daemon=True, name="aegis-monitor")
@@ -73,7 +126,20 @@ class DemoMonitor:
         with self.lock:
             if not self.data["running"] or self.data["phase"] != "MONITORING" or self.data["revision"] != "healthy":
                 raise MonitorConflict("A healthy monitoring target is required")
-            self._switch("broken")
+            if self.stop_event.is_set():
+                raise MonitorConflict("Monitor stopping")
+            try:
+                self._switch("broken")
+            except Exception as exc:
+                self.data.update(error=type(exc).__name__, phase="DEGRADED")
+                # Do not leave an apparently healthy target after a failed switch.
+                try:
+                    self._switch("healthy")
+                    self.data["phase"] = "MONITORING"
+                except Exception:
+                    self.stop_event.set()
+                    self.data["revision"] = "unavailable"
+                raise MonitorConflict("Fault switch failed; inspect monitor status") from None
             self.data["consecutive_failures"] = 0
             return self.status()
 
@@ -98,7 +164,8 @@ class DemoMonitor:
         except OSError:
             code, metrics = 599, None
         budget = float(self.scenario.get("latency_budget_ms", 200))
-        healthy = summary["failed_assertions"] == 0 and summary["server_errors"] == 0 and summary["p95_latency_ms"] <= budget
+        healthy = (summary["requests"] > 0 and summary["failed_assertions"] == 0 and summary["server_errors"] == 0
+                   and summary["p95_latency_ms"] <= budget and code == 200)
         return {"time": orch._now(), "summary": summary, "raw_samples": rows,
                 "metrics_status": code, "metrics": redact(str(metrics))[:8192], "healthy": healthy}
 
@@ -136,36 +203,65 @@ class DemoMonitor:
 
     def _loop(self):
         bad = []
-        latched = False
+        attempts = 0
+        retry_at = 0.0
         try:
             while not self.stop_event.is_set():
                 with self.lock:
-                    window = self._window()
-                    self.data.update(last_probe=window["time"], last_metrics=window["summary"])
-                    if window["healthy"]:
-                        bad.clear()
-                        latched = False
+                    if self.target is None:
+                        self.data.update(error="TargetUnavailable", revision="unavailable")
+                        break
                     else:
-                        bad = (bad + [window])[-self.limit:]
-                    self.data["consecutive_failures"] = len(bad)
-                    ready = len(bad) >= self.limit and not latched
+                        window = self._window()
+                        self.data.update(last_probe=window["time"], last_metrics=window["summary"],
+                                         metrics_status=window["metrics_status"])
+                        if window["healthy"]:
+                            bad.clear()
+                            attempts = 0
+                            retry_at = 0.0
+                            self.data.pop("error", None)
+                            self.data["phase"] = "MONITORING"
+                        else:
+                            bad = (bad + [window])[-self.limit:]
+                            if attempts >= self.MAX_ATTEMPTS:
+                                self.data["phase"] = "ESCALATED"
+                        self.data.update(consecutive_failures=len(bad), attempts=attempts)
+                        ready = (len(bad) >= self.limit and attempts < self.MAX_ATTEMPTS
+                                 and time.monotonic() >= retry_at and not self.stop_event.is_set())
                 if ready and self.claim():
+                    succeeded = False
                     try:
                         with self.lock:
-                            self.data["phase"] = "INVESTIGATING"
+                            if self.stop_event.is_set():
+                                break
+                            attempts += 1
+                            self.data.update(phase="INVESTIGATING", attempts=attempts)
                             context = self._context(bad)
                         incident, _ = orch.run_incident(self.scenario["id"], output=self.runs, provider="offline", sandbox="local", on_event=self._event, monitor_context=context, monitor_recover=self._recover)
                         self._event(incident)
                         with self.lock:
-                            self.data["last_incident"] = {"id": incident["id"], "status": incident["status"], "target_recovery": incident.get("monitoring", {}).get("target_recovery")}
+                            recovery = incident.get("monitoring", {}).get("target_recovery")
+                            self.data["last_incident"] = {"id": incident["id"], "status": incident["status"], "target_recovery": recovery}
+                            succeeded = incident["status"] == "RESOLVED" and bool(recovery and recovery.get("passed"))
+                            if succeeded:
+                                bad.clear()
+                                attempts = 0
+                                retry_at = 0.0
+                                self.data.update(consecutive_failures=0, attempts=0)
+                                self.data.pop("error", None)
+                            else:
+                                self.data["error"] = "RecoveryNotVerified"
                     except Exception as exc:
                         with self.lock:
                             self.data["error"] = type(exc).__name__
                     finally:
-                        latched = True
+                        if not succeeded:
+                            retry_at = time.monotonic() + min(2 ** max(0, attempts - 1), 8)
                         self.release()
                         with self.lock:
-                            self.data["phase"] = "STOPPING" if self.stop_event.is_set() else "MONITORING"
+                            self.data["phase"] = ("STOPPING" if self.stop_event.is_set() else
+                                                  "MONITORING" if succeeded else
+                                                  "ESCALATED" if attempts >= self.MAX_ATTEMPTS else "DEGRADED")
                 self.stop_event.wait(self.interval)
         except Exception as exc:
             with self.lock:

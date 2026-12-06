@@ -1,5 +1,6 @@
 """Single-operator local API. Explicit bearer token; never bind publicly."""
 import os, secrets, threading, json, asyncio
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 from fastapi import FastAPI, HTTPException, Depends, Header, WebSocket, WebSocketDisconnect
@@ -8,7 +9,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from oncall.workflow import execute
 from oncall import orchestrator
-from oncall.monitor import DemoMonitor, MonitorConflict
+from oncall.monitor import DemoMonitor, MonitorConflict, recompute_target_recovery
 from oncall.proof import verify_proof
 from oncall.runner import ROOT
 from packages.domain_loader import domain
@@ -21,7 +22,14 @@ TOKEN=os.environ.get("AEGIS_API_TOKEN") or secrets.token_urlsafe(32)
 RUNS=Path(os.environ.get("AEGIS_RUNS_DIR",str(ROOT/"runs"))).resolve()
 LOCK=threading.Lock()
 STATE={"busy":False,"incident":None,"error":None}
-app=FastAPI(title="Aegis Omega local control API",version="0.1.0")
+@asynccontextmanager
+async def lifespan(app):
+    try:
+        yield
+    finally:
+        await asyncio.to_thread(shutdown_monitor)
+
+app=FastAPI(title="Aegis Omega local control API",version="0.1.0",lifespan=lifespan)
 app.add_middleware(TrustedHostMiddleware,allowed_hosts=["localhost","127.0.0.1","testserver","api"])
 
 class Analysis(BaseModel):
@@ -112,14 +120,13 @@ def monitor_fault():
 
 
 @app.get("/v1/monitor/status", dependencies=[Depends(auth)])
-def monitor_status(): return MONITOR.status()
+def monitor_status(compact: bool=False): return MONITOR.status(compact=compact)
 
 
 @app.post("/v1/monitor/stop", dependencies=[Depends(auth)])
 def monitor_stop(): return MONITOR.stop()
 
 
-@app.on_event("shutdown")
 def shutdown_monitor():
     MONITOR.stop()
     if MONITOR.thread: MONITOR.thread.join(timeout=60)
@@ -289,7 +296,17 @@ def proof(incident_id:str):
     if not re.fullmatch(r"[a-zA-Z0-9_-]{1,100}",incident_id): raise HTTPException(400,"Invalid incident ID")
     folder=(RUNS/incident_id).resolve()
     if not folder.is_relative_to(RUNS) or not folder.is_dir(): raise HTTPException(404,"Incident not found")
-    return {"integrity":verify_proof(folder),"recomputed":domain("domains.09-verification.evidence-integrity.recompute").recalculate(folder)}
+    integrity=verify_proof(folder)
+    result={"integrity":integrity,"recomputed":domain("domains.09-verification.evidence-integrity.recompute").recalculate(folder)}
+    if integrity["valid"]:
+        try:
+            incident=json.loads((folder/"incident.json").read_text(encoding="utf-8"))
+            result["target_recovery"]=recompute_target_recovery(incident)
+        except (OSError, ValueError, AttributeError):
+            result["target_recovery"]={"valid":False,"passed":False,"decision":"INCONCLUSIVE"}
+    else:
+        result["target_recovery"]={"valid":False,"passed":False,"decision":"INCONCLUSIVE","reason":"Bundle integrity failed"}
+    return result
 
 @app.websocket("/v1/stream")
 async def stream(ws:WebSocket):
