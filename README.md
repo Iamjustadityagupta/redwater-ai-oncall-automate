@@ -38,7 +38,7 @@ python -m venv .venv
 ### 2. Run the Command Center UI (FastAPI + Next.js)
 Terminal 1 (repository root):
 ```powershell
-python -m apps.public-api.serve
+.\.venv\Scripts\python.exe -m apps.public-api.serve
 ```
 Copy the printed local bearer token. Terminal 2:
 ```powershell
