@@ -89,10 +89,12 @@ def _http_json(port, path, payload=None, timeout=5.0):
 class LocalHttpService:
     """Managed local HTTP process for one scenario revision."""
 
-    def __init__(self, app_path, log_path, revision, response_delay_ms=0):
-        with socket.socket() as sock:
-            sock.bind(("127.0.0.1", 0))
-            self.port = sock.getsockname()[1]
+    def __init__(self, app_path, log_path, revision, response_delay_ms=0, *, port=None):
+        if port is None:
+            with socket.socket() as sock:
+                sock.bind(("127.0.0.1", 0))
+                port = sock.getsockname()[1]
+        self.port = port
         self.process = subprocess.Popen(
             [
                 sys.executable, "-I", "-B", str(app_path),
@@ -400,6 +402,8 @@ def run_incident(
     pr_request=None,
     knowledge_send=None,
     notify_send=None,
+    monitor_context=None,
+    monitor_recover=None,
 ):
     """Execute one seeded incident end-to-end under a single incident ID."""
     from packages.local_config import load_local_env
@@ -433,6 +437,12 @@ def run_incident(
         "sponsor_receipts": {},
     }
 
+    if monitor_context is not None:
+        if provider != "offline" or not callable(monitor_recover):
+            raise ValueError("Monitored demo requires trusted offline recovery callback")
+        incident["monitoring"] = {k: v for k, v in monitor_context.items() if k != "records"}
+        incident["monitoring"]["scope"] = "owned synthetic target; fixture replay is separate from target recovery"
+
     db = sqlite3.connect(output / "incidents.sqlite")
     db.execute("CREATE TABLE IF NOT EXISTS incidents (id TEXT PRIMARY KEY, status TEXT NOT NULL, document TEXT NOT NULL)")
 
@@ -460,6 +470,8 @@ def run_incident(
         incident["baseline"] = _measure(active.port, scenario["baseline_requests"], count=10, delay=0.005)
         if incident["baseline"]["correct_responses"] != 10:
             raise RuntimeError("Baseline health check failed")
+        if monitor_context is not None:
+            event("MONITOR_ALERT", f"Observed target breach: {monitor_context['alert_id']}")
         event("BASELINE", f"10 baseline requests passed on {scenario['service']}")
         active.stop()
 
@@ -491,6 +503,8 @@ def run_incident(
 
         # 3. Evidence + AI diagnosis + optional Olostep
         evidence = collect(folder, ["failure.jsonl", "broken/app.py", "recent-change.txt"])
+        if monitor_context is not None:
+            evidence["records"].extend(monitor_context["records"])
         (folder / "evidence.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")
         incident["evidence"] = [{k: v for k, v in rec.items() if k != "text"} for rec in evidence["records"]]
 
@@ -657,9 +671,24 @@ def run_incident(
             ref_svc.stop()
         if active:
             active.stop()
+        if monitor_context is not None:
+            incident["monitoring"]["replay_status"] = incident["status"]
+            if incident["status"] == "RESOLVED":
+                try:
+                    recovery = monitor_recover()
+                    incident["monitoring"]["target_recovery"] = recovery
+                    if not recovery["passed"]:
+                        incident["status"] = "INCONCLUSIVE"
+                    event("MONITORED_RECOVERY", "Known-good target restoration: " + ("verified" if recovery["passed"] else "not verified"))
+                except Exception as exc:
+                    incident["status"] = "INCONCLUSIVE"
+                    incident["monitoring"]["target_recovery"] = {"passed": False, "error": type(exc).__name__}
+                    event("MONITORED_RECOVERY", "Target restoration failed")
+            else:
+                incident["monitoring"]["target_recovery"] = {"passed": False, "reason": "Replay did not resolve"}
         incident["elapsed_seconds"] = round(time.monotonic() - started, 3)
         incident["finished_at"] = _now()
-        event("FINISHED", "Services stopped; sealing recovery proof")
+        event("FINISHED", "Replay services stopped; sealing recovery proof")
         from integrations.slack.adapter import message as slack_message
 
         incident["sponsor_receipts"]["slack_preview"] = slack_message(incident)

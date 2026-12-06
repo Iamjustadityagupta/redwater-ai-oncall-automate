@@ -5,9 +5,10 @@ from typing import Literal
 from fastapi import FastAPI, HTTPException, Depends, Header, WebSocket, WebSocketDisconnect
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from oncall.workflow import execute
 from oncall import orchestrator
+from oncall.monitor import DemoMonitor, MonitorConflict
 from oncall.proof import verify_proof
 from oncall.runner import ROOT
 from packages.domain_loader import domain
@@ -70,10 +71,59 @@ def auth(authorization: str=Header(default="")):
     if not secrets.compare_digest(authorization.encode(),("Bearer "+TOKEN).encode()): raise HTTPException(401,"Unauthorized")
 
 def snapshot():
-    with LOCK: return json.loads(json.dumps(STATE))
+    with LOCK: state = json.loads(json.dumps(STATE))
+    state["monitor"] = MONITOR.status()
+    return state
 
 def update(incident):
     with LOCK: STATE["incident"]=incident
+
+class MonitorStart(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    scenario_id: Literal["null-pointer-deploy", "wrong-env-config", "division-zero-crash", "bad-dependency-schema"]="null-pointer-deploy"
+    interval_seconds: float=Field(default=2, ge=0.25, le=60)
+    consecutive_failures: int=Field(default=2, ge=2, le=10)
+
+
+def claim_monitor():
+    with LOCK:
+        if STATE["busy"]: return False
+        STATE.update(busy=True, incident=None, error=None)
+        return True
+
+
+def release_monitor():
+    with LOCK: STATE["busy"]=False
+
+
+MONITOR=DemoMonitor(RUNS, claim_monitor, release_monitor, update)
+
+
+@app.post("/v1/monitor/start", dependencies=[Depends(auth)])
+def monitor_start(body: MonitorStart):
+    try: return MONITOR.start(body.scenario_id, body.interval_seconds, body.consecutive_failures)
+    except MonitorConflict as exc: raise HTTPException(409, str(exc)) from None
+
+
+@app.post("/v1/monitor/fault", dependencies=[Depends(auth)])
+def monitor_fault():
+    try: return MONITOR.inject_fault()
+    except MonitorConflict as exc: raise HTTPException(409, str(exc)) from None
+
+
+@app.get("/v1/monitor/status", dependencies=[Depends(auth)])
+def monitor_status(): return MONITOR.status()
+
+
+@app.post("/v1/monitor/stop", dependencies=[Depends(auth)])
+def monitor_stop(): return MONITOR.stop()
+
+
+@app.on_event("shutdown")
+def shutdown_monitor():
+    MONITOR.stop()
+    if MONITOR.thread: MONITOR.thread.join(timeout=60)
+
 
 def worker(body):
     try:
@@ -221,12 +271,16 @@ def notify_run(incident_id:str,body:NotifyRequest):
     return {"receipt":receipt,"incident":incident}
 
 @app.get("/v1/history",dependencies=[Depends(auth)])
-def history():
+def history(status: str | None=None, service: str | None=None, scenario_id: str | None=None):
     rows=[]
-    for p in sorted(RUNS.glob("*/incident.json"),key=lambda p:p.stat().st_mtime,reverse=True)[:30]:
+    for p in sorted(RUNS.glob("*/incident.json"),key=lambda p:p.stat().st_mtime,reverse=True):
         if p.is_symlink() or not p.resolve().is_relative_to(RUNS): continue
-        try: rows.append(json.loads(p.read_text()))
+        try: row=json.loads(p.read_text(encoding="utf-8"))
         except (OSError,ValueError): continue
+        if not isinstance(row,dict): continue
+        if any(value is not None and row.get(key)!=value for key,value in (("status",status),("service",service),("scenario_id",scenario_id))): continue
+        rows.append(row)
+        if len(rows)>=30: break
     return rows
 
 @app.get("/v1/proofs/{incident_id}",dependencies=[Depends(auth)])
