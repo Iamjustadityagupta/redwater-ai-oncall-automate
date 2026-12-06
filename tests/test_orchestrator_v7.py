@@ -103,7 +103,13 @@ class OrchestratorTests(unittest.TestCase):
             if method == "GET" and "/git/ref/" in endpoint:
                 return {"object": {"sha": "a" * 40}}
             if method == "GET" and "/contents/" in endpoint:
-                return {"sha": "b" * 40}
+                import base64
+                source = (prop_dir / "baseline" / m["path"]).read_bytes()
+                return {
+                    "sha": "b" * 40,
+                    "encoding": "base64",
+                    "content": base64.b64encode(source).decode()
+                }
             if method == "POST" and endpoint.endswith("/pulls"):
                 return {"draft": True, "number": 42}
             return {}

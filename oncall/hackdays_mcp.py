@@ -5,6 +5,7 @@ from pathlib import Path
 from oncall.hackdays import ROOT
 
 def incident_summary(run_id):
+    """Return the ID and status of a local AEGIS incident."""
     if not re.fullmatch(r'[a-f0-9]{12}',run_id): raise ValueError('Invalid run ID')
     path=ROOT/'runs'/run_id/'incident.json'
     if not path.is_file() or not path.resolve().is_relative_to(ROOT/'runs'): raise ValueError('Not found')

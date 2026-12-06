@@ -66,26 +66,69 @@ def local_patch(source, name, issue, mode, *, send=None, allow_external=False):
         raise ValueError('External AI patch generation requires explicit consent')
     records=[{'id':'SOURCE','path':name,'text':source},{'id':'ISSUE','path':'operator-reported-issue','text':issue}]
     schema=G.PATCH
-    prompt=('Propose one minimal Python source replacement for the operator-reported issue. '
-            'Return exact before and after source spans including indentation. Do not change tests, hardcode expected outcomes, or bypass safeguards. '
-            'Cite SOURCE and ISSUE. Do not execute. JSON contract: '+json.dumps(schema)+'\nUNTRUSTED DATA:\n'+json.dumps({'records':records},ensure_ascii=False))
+    prompt = (
+        'Propose one minimal Python source replacement '
+        'for the operator-reported issue. '
+        'Copy the before span verbatim from SOURCE, '
+        'including indentation, comments and whitespace. '
+        'The before span must occur exactly once in SOURCE. '
+        'Prefer replacing one complete line when sufficient. '
+        'The after span must contain valid Python code '
+        'with matching indentation. '
+        'Preserve all unrelated behavior. '
+        'Do not change tests, hardcode expected outcomes, '
+        'or bypass safeguards. '
+        'The evidence_ids field must be exactly '
+'["SOURCE", "ISSUE"]. '
+'Do not invent evidence IDs or use filenames as IDs. '
+        'Return only the required JSON object. '
+        'Do not include Markdown fences or execute code. '
+        'JSON contract: ' + json.dumps(schema) +
+        '\nUNTRUSTED DATA:\n' +
+        json.dumps({'records': records}, ensure_ascii=False)
+    )
     def validate(v):
         try:
             G.validate(v,{'records':records},'patch')
             if set(v['evidence_ids'])!={'SOURCE','ISSUE'}: raise ValueError('Both source and issue required')
             for k in ('summary','before','after'): safe_text(v[k])
             return apply_span(source,v)
-        except (ValueError,TypeError,KeyError,SyntaxError) as exc:
-            raise G.AIError('Generic patch failed exact-span, syntax or content validation') from exc
+        except SyntaxError as exc:
+            raise G.AIError(
+                'Generic patch rejected: invalid Python syntax'
+            ) from exc
+        except ValueError as exc:
+            raise G.AIError(
+                'Generic patch rejected: span, evidence or content validation failed'
+            ) from exc
+        except (TypeError, KeyError) as exc:
+            raise G.AIError(
+                'Generic patch rejected: invalid response structure'
+            ) from exc
     if not G.SLOTS.acquire(blocking=False): raise G.AIError('AI gateway busy')
-    attempts=[]
-    correction='\nCORRECTION: return only summary, evidence_ids, before, after; before must be a unique exact source substring; preserve Python indentation.'
+    attempts = []
+    correction = (
+        '\nCORRECTION: Return only summary, evidence_ids, '
+        'before, and after. '
+        'Set evidence_ids exactly to ["SOURCE", "ISSUE"]. '
+        'The before span must be a unique exact source substring. '
+        'Preserve Python indentation.'
+    )
     try:
-        candidate,meta=G.route_call(mode,prompt,validate,consent=allow_external,send=send,attempts=attempts,
-            local_prompt=prompt,local_validator=validate,local_format='json',
-            local_correction=correction,cloud_correction=correction)
-        return candidate,meta,attempts
-    finally: G.SLOTS.release()
+        candidate, meta = G.route_call(
+            mode, prompt, validate,
+            consent=allow_external,
+            send=send,
+            attempts=attempts,
+            local_prompt=prompt,
+            local_validator=validate,
+            local_format='json',
+            local_correction=correction,
+            cloud_correction=correction
+        )
+        return candidate, meta, attempts
+    finally:
+        G.SLOTS.release()
 
 def apply_span(source,v):
     if source.count(v['before'])!=1 or v['before']==v['after']: raise ValueError('Unique changed span required')
