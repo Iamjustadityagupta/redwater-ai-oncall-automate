@@ -119,6 +119,9 @@ def publish_generic(folder, repo, target_path, approved, *, allow_external=False
     fresh = verify_fn(folder)
     if fresh.get('status') != 'CONTRACT_PASSED_REVIEW_ONLY':
         raise ValueError('Fresh contract verification failed; nothing published')
+    if plan_generic(folder, repo, target_path, base=base,
+                    scenario_id=scenario_id) != (p, diff, new_bytes):
+        raise ValueError('Proposal changed after verification')
     prefix = 'repos/' + repo
     ref = request('GET', prefix + f'/git/ref/heads/{base}')
     base_sha = ref['object']['sha']

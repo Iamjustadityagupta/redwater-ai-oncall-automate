@@ -55,9 +55,40 @@ class HackDaysTests(unittest.TestCase):
             (c/'a.py').write_text('x=3')
             with self.assertRaises(ValueError): h.semantic(b,c,t,digest,run=run)
     def test_keploy_requires_consent(self):
-        with patch.object(h,'command',return_value=(0,'ok')) as run:
-            with self.assertRaises(ValueError): h.keploy_replay('trusted command')
-            h.keploy_replay('trusted command',True); run.assert_called_once_with(['keploy','test','-c','trusted command'],timeout=180)
+        with patch.object(h, 'command') as run:
+            with self.assertRaises(ValueError):
+                h.keploy_replay('trusted command')
+
+            run.assert_not_called()
+
+    def test_keploy_regression_verification(self):
+        cases = [
+            (0, 9, 9, 0, True),
+            (0, 9, 8, 1, False),
+            (0, 0, 0, 0, False),
+            (1, 9, 9, 0, False)
+        ]
+
+        for code, total, passed, failed, expected in cases:
+            with self.subTest(case=(code, total, passed, failed)):
+                output = (
+                    'COMPLETE TESTRUN SUMMARY.\n'
+                    f'Total tests: {total}\n'
+                    f'Total test passed: {passed}\n'
+                    f'Total test failed: {failed}\n'
+                )
+
+                with patch.object(
+                    h, 'command', return_value=(code, output)
+                ):
+                    result = h.keploy_replay(
+                        'trusted command', True
+                    )
+                    self.assertEqual(result['passed'], expected)
+
+        with patch.object(h, 'command', return_value=(0, 'ok')):
+            result = h.keploy_replay('trusted command', True)
+            self.assertFalse(result['passed'])
     def test_gpu_guard_low_memory(self):
         with patch.dict(os.environ,{'AEGIS_GPU_GUARD':'true'}),patch.object(h.shutil,'which',return_value='nvidia-smi'),patch.object(h,'command',return_value=(0,'100')):
             with self.assertRaises(ValueError):
