@@ -35,20 +35,29 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m unittest discover -s tests
 ```
 
-### 2. Run the Command Center UI (FastAPI + Next.js)
-Terminal 1 (repository root):
-```powershell
-.\.venv\Scripts\python.exe -m apps.public-api.serve
-```
-Copy the printed local bearer token. Terminal 2:
+### 2. Run the Command Center UI (Standalone Demo Mode or Full-Stack)
+
+**Frontend Standalone (No Backend Required — Built-in Demo Mode):**
 ```powershell
 cd apps/command-center
 npm ci
 npm run dev
 ```
-Open `http://127.0.0.1:3000`, paste the bearer token, select any of the 6 seeded scenarios, and click **Break Production & Run** or **Run Benchmark**.
+Open `http://127.0.0.1:3000`. The dashboard boots immediately in **Demo Mode** with `INC-001`, interactive scenario simulation (`Run Incident` → `Break Production & Run`), simulated notifications, Original vs. Fixed repair diff viewer, and an illustrative proof preview. Demo mode does not verify SHA-256 manifests or publish external actions.
+
+**Full-Stack Mode (FastAPI + Next.js):**
+Terminal 1 (repository root):
+```powershell
+.\.venv\Scripts\python.exe -m apps.public-api.serve
+```
+Copy the printed local bearer token, open `http://127.0.0.1:3000`, click **Run Incident**, paste the token into **Local API Bearer Token**, and click **Break Production & Run** or **Run Benchmark**.
 
 *(Legacy zero-dependency dashboard remains available via `python start.py` at `http://127.0.0.1:8765`.)*
+
+### Submission & Demo Materials
+- **Pitch Deck:** [docs/PITCH-DECK.md](docs/PITCH-DECK.md) & interactive slides `docs/pitch-deck.html`
+- **Demo Video Script:** [docs/DEMO-VIDEO-SCRIPT.md](docs/DEMO-VIDEO-SCRIPT.md)
+- **Linux CI Workflow:** [.github/workflows/ci.yml](.github/workflows/ci.yml)
 
 ### 3. Unified Single-Incident CLI & Phase 4 Benchmark
 ```powershell

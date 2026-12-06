@@ -15,7 +15,7 @@ export default function View({
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <div className="card">
         <div className="card-head">
-          <h2>Remediation Workbench &amp; Unified Diff</h2>
+          <h2>Remediation &amp; Repair Viewer (Original vs Fixed)</h2>
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
             <StatusBadge status={incident?.after_tests?.status || "STANDBY"} />
             {incident?.after_tests?.passed && (
@@ -25,7 +25,7 @@ export default function View({
             )}
           </div>
         </div>
-        <DiffViewer diff={incident?.repair?.diff} />
+        <DiffViewer diff={incident?.repair?.diff} allowSplit />
         <div className="bento-2">
           <div className="kpi-card">
             <span className="kpi-label">Adapter &amp; Candidate Digest</span>
