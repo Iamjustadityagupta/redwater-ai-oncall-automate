@@ -109,25 +109,42 @@ def plan_generic(folder, repo, target_path, base='main', scenario_id='incident')
 def publish_generic(folder, repo, target_path, approved, *, allow_external=False, base='main', scenario_id='incident', request=api, verify_fn=None):
     """Publish a verified generic-python-v1 fix as a GitHub Draft PR after exact-digest approval."""
     p, diff, new_bytes = plan_generic(folder, repo, target_path, base=base, scenario_id=scenario_id)
+
     if allow_external is not True or approved != p['approval_sha256']:
         raise ValueError('Explicit network consent and matching publication digest required')
-    if verify_fn is not None:
-        fresh = verify_fn(folder)
-        if fresh.get('status') != 'CONTRACT_PASSED_REVIEW_ONLY':
-            raise ValueError('Fresh contract verification failed; nothing published')
+
+    if verify_fn is None:
+        raise ValueError('Fresh contract verification is mandatory')
+
+    fresh = verify_fn(folder)
+    if fresh.get('status') != 'CONTRACT_PASSED_REVIEW_ONLY':
+        raise ValueError('Fresh contract verification failed; nothing published')
     prefix = 'repos/' + repo
     ref = request('GET', prefix + f'/git/ref/heads/{base}')
     base_sha = ref['object']['sha']
+
     if not re.fullmatch(r'[0-9a-f]{40}', base_sha):
         raise ValueError('Unexpected base revision')
-    request('POST', prefix + '/git/refs', {'ref': 'refs/heads/' + p['branch'], 'sha': base_sha})
-    existing_sha = None
-    try:
-        existing = request('GET', prefix + '/contents/' + p['target_path'] + '?ref=' + base)
-        if isinstance(existing, dict) and isinstance(existing.get('sha'), str):
-            existing_sha = existing['sha']
-    except ValueError:
-        existing_sha = None
+
+    existing = request(
+        'GET',
+        prefix + '/contents/' + p['target_path'] + '?ref=' + base_sha
+    )
+
+    if existing.get('encoding') != 'base64':
+        raise ValueError('Unexpected remote source encoding')
+
+    remote_bytes = base64.b64decode(existing['content'])
+
+    if sha(remote_bytes) != p['source_sha256']:
+        raise ValueError('Remote source differs from verified baseline')
+
+    existing_sha = existing['sha']
+
+    request('POST', prefix + '/git/refs', {
+        'ref': 'refs/heads/' + p['branch'],
+        'sha': base_sha
+    })
     put_body = {
         'message': f'aegis({scenario_id}): verified fix for {p["target_path"]}',
         'content': base64.b64encode(new_bytes).decode(),

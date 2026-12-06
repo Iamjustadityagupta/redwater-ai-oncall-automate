@@ -1,13 +1,15 @@
 """Single-operator local API. Explicit bearer token; never bind publicly."""
 import os, secrets, threading, json, asyncio
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 from fastapi import FastAPI, HTTPException, Depends, Header, WebSocket, WebSocketDisconnect
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from oncall.workflow import execute
 from oncall import orchestrator
+from oncall.monitor import DemoMonitor, MonitorConflict, recompute_target_recovery
 from oncall.proof import verify_proof
 from oncall.runner import ROOT
 from packages.domain_loader import domain
@@ -20,7 +22,14 @@ TOKEN=os.environ.get("AEGIS_API_TOKEN") or secrets.token_urlsafe(32)
 RUNS=Path(os.environ.get("AEGIS_RUNS_DIR",str(ROOT/"runs"))).resolve()
 LOCK=threading.Lock()
 STATE={"busy":False,"incident":None,"error":None}
-app=FastAPI(title="Aegis Omega local control API",version="0.1.0")
+@asynccontextmanager
+async def lifespan(app):
+    try:
+        yield
+    finally:
+        await asyncio.to_thread(shutdown_monitor)
+
+app=FastAPI(title="Aegis Omega local control API",version="0.1.0",lifespan=lifespan)
 app.add_middleware(TrustedHostMiddleware,allowed_hosts=["localhost","127.0.0.1","testserver","api"])
 
 class Analysis(BaseModel):
@@ -70,10 +79,58 @@ def auth(authorization: str=Header(default="")):
     if not secrets.compare_digest(authorization.encode(),("Bearer "+TOKEN).encode()): raise HTTPException(401,"Unauthorized")
 
 def snapshot():
-    with LOCK: return json.loads(json.dumps(STATE))
+    with LOCK: state = json.loads(json.dumps(STATE))
+    state["monitor"] = MONITOR.status()
+    return state
 
 def update(incident):
     with LOCK: STATE["incident"]=incident
+
+class MonitorStart(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    scenario_id: Literal["null-pointer-deploy", "wrong-env-config", "division-zero-crash", "bad-dependency-schema"]="null-pointer-deploy"
+    interval_seconds: float=Field(default=2, ge=0.25, le=60)
+    consecutive_failures: int=Field(default=2, ge=2, le=10)
+
+
+def claim_monitor():
+    with LOCK:
+        if STATE["busy"]: return False
+        STATE.update(busy=True, incident=None, error=None)
+        return True
+
+
+def release_monitor():
+    with LOCK: STATE["busy"]=False
+
+
+MONITOR=DemoMonitor(RUNS, claim_monitor, release_monitor, update)
+
+
+@app.post("/v1/monitor/start", dependencies=[Depends(auth)])
+def monitor_start(body: MonitorStart):
+    try: return MONITOR.start(body.scenario_id, body.interval_seconds, body.consecutive_failures)
+    except MonitorConflict as exc: raise HTTPException(409, str(exc)) from None
+
+
+@app.post("/v1/monitor/fault", dependencies=[Depends(auth)])
+def monitor_fault():
+    try: return MONITOR.inject_fault()
+    except MonitorConflict as exc: raise HTTPException(409, str(exc)) from None
+
+
+@app.get("/v1/monitor/status", dependencies=[Depends(auth)])
+def monitor_status(compact: bool=False): return MONITOR.status(compact=compact)
+
+
+@app.post("/v1/monitor/stop", dependencies=[Depends(auth)])
+def monitor_stop(): return MONITOR.stop()
+
+
+def shutdown_monitor():
+    MONITOR.stop()
+    if MONITOR.thread: MONITOR.thread.join(timeout=60)
+
 
 def worker(body):
     try:
@@ -221,12 +278,16 @@ def notify_run(incident_id:str,body:NotifyRequest):
     return {"receipt":receipt,"incident":incident}
 
 @app.get("/v1/history",dependencies=[Depends(auth)])
-def history():
+def history(status: str | None=None, service: str | None=None, scenario_id: str | None=None):
     rows=[]
-    for p in sorted(RUNS.glob("*/incident.json"),key=lambda p:p.stat().st_mtime,reverse=True)[:30]:
+    for p in sorted(RUNS.glob("*/incident.json"),key=lambda p:p.stat().st_mtime,reverse=True):
         if p.is_symlink() or not p.resolve().is_relative_to(RUNS): continue
-        try: rows.append(json.loads(p.read_text()))
+        try: row=json.loads(p.read_text(encoding="utf-8"))
         except (OSError,ValueError): continue
+        if not isinstance(row,dict): continue
+        if any(value is not None and row.get(key)!=value for key,value in (("status",status),("service",service),("scenario_id",scenario_id))): continue
+        rows.append(row)
+        if len(rows)>=30: break
     return rows
 
 @app.get("/v1/proofs/{incident_id}",dependencies=[Depends(auth)])
@@ -235,7 +296,17 @@ def proof(incident_id:str):
     if not re.fullmatch(r"[a-zA-Z0-9_-]{1,100}",incident_id): raise HTTPException(400,"Invalid incident ID")
     folder=(RUNS/incident_id).resolve()
     if not folder.is_relative_to(RUNS) or not folder.is_dir(): raise HTTPException(404,"Incident not found")
-    return {"integrity":verify_proof(folder),"recomputed":domain("domains.09-verification.evidence-integrity.recompute").recalculate(folder)}
+    integrity=verify_proof(folder)
+    result={"integrity":integrity,"recomputed":domain("domains.09-verification.evidence-integrity.recompute").recalculate(folder)}
+    if integrity["valid"]:
+        try:
+            incident=json.loads((folder/"incident.json").read_text(encoding="utf-8"))
+            result["target_recovery"]=recompute_target_recovery(incident)
+        except (OSError, ValueError, AttributeError):
+            result["target_recovery"]={"valid":False,"passed":False,"decision":"INCONCLUSIVE"}
+    else:
+        result["target_recovery"]={"valid":False,"passed":False,"decision":"INCONCLUSIVE","reason":"Bundle integrity failed"}
+    return result
 
 @app.websocket("/v1/stream")
 async def stream(ws:WebSocket):
@@ -249,3 +320,7 @@ async def stream(ws:WebSocket):
         while True:
             await ws.send_json(snapshot()); await asyncio.sleep(1)
     except (WebSocketDisconnect, asyncio.TimeoutError): return
+
+# Reuse the local evidence/repository engines under the authenticated control API.
+from importlib import import_module as _import_module
+app.include_router(_import_module('apps.public-api.operator_tools').operator_router(auth))

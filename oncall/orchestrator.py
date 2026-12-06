@@ -89,10 +89,12 @@ def _http_json(port, path, payload=None, timeout=5.0):
 class LocalHttpService:
     """Managed local HTTP process for one scenario revision."""
 
-    def __init__(self, app_path, log_path, revision, response_delay_ms=0):
-        with socket.socket() as sock:
-            sock.bind(("127.0.0.1", 0))
-            self.port = sock.getsockname()[1]
+    def __init__(self, app_path, log_path, revision, response_delay_ms=0, *, port=None):
+        if port is None:
+            with socket.socket() as sock:
+                sock.bind(("127.0.0.1", 0))
+                port = sock.getsockname()[1]
+        self.port = port
         self.process = subprocess.Popen(
             [
                 sys.executable, "-I", "-B", str(app_path),
@@ -381,6 +383,21 @@ def break_target(scenario_id, output=ROOT / "runs"):
     return alert
 
 
+def _keploy_publication_allowed(incident, proposal_digest):
+    """Require a successful replay receipt associated with this proposal.
+
+    The CLI receipt is not proof of test coverage or candidate isolation.
+    """
+    receipts = incident.get("sponsor_receipts")
+    receipt = receipts.get("keploy") if isinstance(receipts, dict) else None
+    tests = incident.get("after_tests")
+    return (isinstance(tests, dict) and tests.get("passed") is True
+            and isinstance(receipt, dict) and receipt.get("status") == "CLI_EXIT_ZERO"
+            and type(receipt.get("exit_code")) is int and receipt["exit_code"] == 0
+            and isinstance(proposal_digest, str) and bool(proposal_digest)
+            and receipt.get("proposal_sha256") == proposal_digest)
+
+
 def run_incident(
     scenario_id,
     output=ROOT / "runs",
@@ -400,6 +417,8 @@ def run_incident(
     pr_request=None,
     knowledge_send=None,
     notify_send=None,
+    monitor_context=None,
+    monitor_recover=None,
 ):
     """Execute one seeded incident end-to-end under a single incident ID."""
     from packages.local_config import load_local_env
@@ -433,6 +452,12 @@ def run_incident(
         "sponsor_receipts": {},
     }
 
+    if monitor_context is not None:
+        if provider != "offline" or not callable(monitor_recover):
+            raise ValueError("Monitored demo requires trusted offline recovery callback")
+        incident["monitoring"] = {k: v for k, v in monitor_context.items() if k != "records"}
+        incident["monitoring"]["scope"] = "owned synthetic target; fixture replay is separate from target recovery"
+
     db = sqlite3.connect(output / "incidents.sqlite")
     db.execute("CREATE TABLE IF NOT EXISTS incidents (id TEXT PRIMARY KEY, status TEXT NOT NULL, document TEXT NOT NULL)")
 
@@ -460,6 +485,8 @@ def run_incident(
         incident["baseline"] = _measure(active.port, scenario["baseline_requests"], count=10, delay=0.005)
         if incident["baseline"]["correct_responses"] != 10:
             raise RuntimeError("Baseline health check failed")
+        if monitor_context is not None:
+            event("MONITOR_ALERT", f"Observed target breach: {monitor_context['alert_id']}")
         event("BASELINE", f"10 baseline requests passed on {scenario['service']}")
         active.stop()
 
@@ -491,6 +518,8 @@ def run_incident(
 
         # 3. Evidence + AI diagnosis + optional Olostep
         evidence = collect(folder, ["failure.jsonl", "broken/app.py", "recent-change.txt"])
+        if monitor_context is not None:
+            evidence["records"].extend(monitor_context["records"])
         (folder / "evidence.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")
         incident["evidence"] = [{k: v for k, v in rec.items() if k != "text"} for rec in evidence["records"]]
 
@@ -572,6 +601,9 @@ def run_incident(
                 keploy_res = {"status": "CLI_FAILED", "reason": str(exc)}
         else:
             keploy_res = {"status": "SKIPPED_NOT_CONFIGURED" if not shutil.which("keploy") else "SKIPPED_NO_APP_COMMAND"}
+        if not isinstance(keploy_res, dict):
+            keploy_res = {"status": "CLI_FAILED", "reason": "Invalid replay receipt"}
+        keploy_res = {**keploy_res, "proposal_sha256": manifest["approval_sha256"]}
         incident["sponsor_receipts"]["keploy"] = keploy_res
 
         if not incident["after_tests"]["passed"]:
@@ -584,7 +616,10 @@ def run_incident(
             if repo:
                 target_path = f"demo/fault-injection/catalog/{scenario_id}/broken/app.py"
                 pr_plan, _, _ = github_review.plan_generic(proposal_dir, repo, target_path, scenario_id=scenario_id)
-                if approve_pr and allow_external:
+                if approve_pr and allow_external and not _keploy_publication_allowed(incident, manifest["approval_sha256"]):
+                    pr_receipt = {**pr_plan, "status": "BLOCKED_KEPLOY_REQUIRED",
+                                  "reason": "Successful Keploy replay required before publication"}
+                elif approve_pr and allow_external:
                     pr_receipt = github_review.publish_generic(
                         proposal_dir,
                         repo,
@@ -657,9 +692,24 @@ def run_incident(
             ref_svc.stop()
         if active:
             active.stop()
+        if monitor_context is not None:
+            incident["monitoring"]["replay_status"] = incident["status"]
+            if incident["status"] == "RESOLVED":
+                try:
+                    recovery = monitor_recover()
+                    incident["monitoring"]["target_recovery"] = recovery
+                    if not recovery["passed"]:
+                        incident["status"] = "INCONCLUSIVE"
+                    event("MONITORED_RECOVERY", "Known-good target restoration: " + ("verified" if recovery["passed"] else "not verified"))
+                except Exception as exc:
+                    incident["status"] = "INCONCLUSIVE"
+                    incident["monitoring"]["target_recovery"] = {"passed": False, "error": type(exc).__name__}
+                    event("MONITORED_RECOVERY", "Target restoration failed")
+            else:
+                incident["monitoring"]["target_recovery"] = {"passed": False, "reason": "Replay did not resolve"}
         incident["elapsed_seconds"] = round(time.monotonic() - started, 3)
         incident["finished_at"] = _now()
-        event("FINISHED", "Services stopped; sealing recovery proof")
+        event("FINISHED", "Replay services stopped; sealing recovery proof")
         from integrations.slack.adapter import message as slack_message
 
         incident["sponsor_receipts"]["slack_preview"] = slack_message(incident)
@@ -748,6 +798,8 @@ def publish_incident_pr(incident_id, repo, approved_sha256, *, allow_external=Fa
     scenario_id = incident.get("scenario_id") or "incident"
     resolved_target = target_path or f"demo/fault-injection/catalog/{scenario_id}/broken/app.py"
     m = b68.read_json(proposal_dir / "proposal.json")
+    if not _keploy_publication_allowed(incident, m.get("approval_sha256")):
+        raise ValueError("Publication blocked: successful Keploy replay required for this proposal")
     pr_receipt = github_review.publish_generic(
         proposal_dir,
         repo,

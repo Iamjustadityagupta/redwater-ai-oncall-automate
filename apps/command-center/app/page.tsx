@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { EvidenceIntake, RepositoryScanner, MonitorControls } from "../components/operator-tools";
 import WarRoomView from "../incident-war-room/panel";
 import ObservabilityView from "../live-observability/panel";
 import CausalGraphView from "../causal-graph-explorer/panel";
@@ -11,20 +12,30 @@ import RecoveryProofView from "../recovery-proof/panel";
 import HistoryView from "../incident-memory/panel";
 import SettingsView from "../admin-settings/panel";
 import BenchmarkView from "../components/benchmark-panel";
-import { StatusBadge } from "../components/shared";
+import { NotificationBell, ToastStack, type NotificationItem } from "../components/notifications";
+import {
+  DEMO_BENCHMARK,
+  DEMO_INCIDENT_001,
+  DEMO_PROVIDERS,
+  DEMO_SCENARIOS,
+  buildSimulatedIncident,
+} from "../components/demo-data";
 import type { ApiState, BenchmarkSummary, Incident, ScenarioInfo } from "./types";
 
 const NAV_ITEMS = [
-  { id: "incident-war-room", label: "Incident Command Center" },
-  { id: "live-observability", label: "Live Observability" },
-  { id: "causal-graph-explorer", label: "Root-Cause Graph" },
-  { id: "ai-investigation-console", label: "AI Investigation" },
-  { id: "remediation-workbench", label: "Remediation & Diff" },
-  { id: "approvals", label: "Approvals & Policy" },
-  { id: "recovery-proof", label: "Recovery & Proof" },
-  { id: "benchmark", label: "Phase 4 Benchmark" },
-  { id: "incident-memory", label: "Incident History" },
-  { id: "admin-settings", label: "Settings & Providers" },
+  { id: "incident-war-room", label: "Command Center", title: "Incident Command Center" },
+  { id: "evidence-intake", label: "Add Files / Your Logs", title: "Incident Evidence" },
+  { id: "repository-scan", label: "Repository Scan", title: "Repository Scan" },
+  { id: "monitor-controls", label: "Monitoring & Checks", title: "Monitoring & Process Checks" },
+  { id: "live-observability", label: "Live Observability", title: "Live Observability" },
+  { id: "benchmark", label: "Incident Intelligence", title: "Incident Intelligence & Benchmark" },
+  { id: "causal-graph-explorer", label: "Root Cause Graph", title: "Root Cause Graph" },
+  { id: "ai-investigation-console", label: "AI Investigation", title: "AI Investigation" },
+  { id: "remediation-workbench", label: "Remediation", title: "Remediation & Repair Viewer" },
+  { id: "approvals", label: "Approvals", title: "Approvals & Policy" },
+  { id: "recovery-proof", label: "Recovery Proof", title: "Recovery Proof" },
+  { id: "incident-memory", label: "Incident History", title: "Incident History" },
+  { id: "admin-settings", label: "Settings", title: "Settings & Providers" },
 ] as const;
 
 type TabId = (typeof NAV_ITEMS)[number]["id"];
@@ -32,9 +43,12 @@ type TabId = (typeof NAV_ITEMS)[number]["id"];
 export default function Home() {
   const [token, setToken] = useState("");
   const [tab, setTab] = useState<TabId>("incident-war-room");
-  const [scenarios, setScenarios] = useState<ScenarioInfo[]>([]);
+  const [launcherOpen, setLauncherOpen] = useState(false);
+
+  const [scenarios, setScenarios] = useState<ScenarioInfo[]>(DEMO_SCENARIOS);
   const [scenarioId, setScenarioId] = useState("null-pointer-deploy");
   const [provider, setProvider] = useState("offline");
+  const [sandbox, setSandbox] = useState("auto");
   const [consent, setConsent] = useState(false);
   const [simulateBadPatch, setSimulateBadPatch] = useState(false);
   const [simulateRollback, setSimulateRollback] = useState(false);
@@ -44,15 +58,70 @@ export default function Home() {
   const [approvePr, setApprovePr] = useState(false);
   const [notifyN8n, setNotifyN8n] = useState(false);
 
-  const [state, setState] = useState<ApiState>({ busy: false, incident: null, error: null });
+  const [state, setState] = useState<ApiState>({
+    busy: false,
+    incident: DEMO_INCIDENT_001,
+    error: null,
+  });
   const [inspectedIncident, setInspectedIncident] = useState<Incident | null>(null);
-  const [history, setHistory] = useState<Incident[] | null>(null);
-  const [benchmark, setBenchmark] = useState<BenchmarkSummary | null>(null);
-  const [providers, setProviders] = useState<Record<string, boolean> | null>(null);
+  const [history, setHistory] = useState<Incident[] | null>([DEMO_INCIDENT_001]);
+  const [benchmark, setBenchmark] = useState<BenchmarkSummary | null>(DEMO_BENCHMARK);
+  const [providers, setProviders] = useState<Record<string, boolean> | null>(DEMO_PROVIDERS);
   const [proofCheck, setProofCheck] = useState<unknown>(null);
   const [actionMessage, setActionMessage] = useState("");
   const [error, setError] = useState("");
+
+  const [notifications, setNotifications] = useState<NotificationItem[]>([
+    {
+      id: "init-1",
+      time: "18:40:11",
+      title: "INC-001 Recovery Verified",
+      detail: "checkout service recovered (0.0% error rate, p95 42 ms).",
+      level: "ok",
+    },
+  ]);
+  const [toasts, setToasts] = useState<NotificationItem[]>([]);
+
   const wasBusyRef = useRef(false);
+  const simTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+  const isDemoMode = !token.trim();
+  const [liveConnected, setLiveConnected] = useState(false);
+
+  function changeToken(value: string) {
+    simTimersRef.current.forEach(clearTimeout);
+    simTimersRef.current = [];
+    setLiveConnected(false);
+    setInspectedIncident(null);
+    setProofCheck(null);
+    setActionMessage("");
+    setError("");
+    setNotifications([]);
+    setToasts([]);
+    setToken(value.trim());
+    const demo = !value.trim();
+    setState({ busy: false, incident: demo ? DEMO_INCIDENT_001 : null, error: null });
+    setHistory(demo ? [DEMO_INCIDENT_001] : null);
+    setScenarios(demo ? DEMO_SCENARIOS : []);
+    setBenchmark(demo ? DEMO_BENCHMARK : null);
+    setProviders(demo ? DEMO_PROVIDERS : null);
+  }
+
+  const pushNotification = useCallback((title: string, detail: string, level: "ok" | "warn" | "err" = "ok") => {
+    const now = new Date();
+    const time = now.toTimeString().slice(0, 8);
+    const item: NotificationItem = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      time,
+      title,
+      detail,
+      level,
+    };
+    setNotifications((prev) => [item, ...prev].slice(0, 20));
+    setToasts((prev) => [...prev.slice(-2), item]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== item.id));
+    }, 4500);
+  }, []);
 
   const request = useCallback(
     async <T,>(path: string, options: RequestInit = {}): Promise<T> => {
@@ -81,7 +150,12 @@ export default function Home() {
   );
 
   const loadMetadata = useCallback(async () => {
-    if (!token) return;
+    if (!token.trim()) {
+      setScenarios(DEMO_SCENARIOS);
+      setBenchmark(DEMO_BENCHMARK);
+      setProviders(DEMO_PROVIDERS);
+      return;
+    }
     try {
       const [sc, bm, hist, prov] = await Promise.all([
         request<ScenarioInfo[]>("scenarios"),
@@ -100,7 +174,7 @@ export default function Home() {
   }, [token, request]);
 
   useEffect(() => {
-    if (!token) return;
+    if (!token.trim()) return;
     void loadMetadata();
     let stopped = false;
     async function tick() {
@@ -108,10 +182,11 @@ export default function Home() {
         const s = await request<ApiState>("state");
         if (!stopped) {
           setState(s);
+          setLiveConnected(true);
           setError("");
         }
       } catch (e) {
-        if (!stopped) setError(String(e));
+        if (!stopped) { setLiveConnected(false); setError(String(e)); }
       }
     }
     void tick();
@@ -123,24 +198,61 @@ export default function Home() {
   }, [token, request, loadMetadata]);
 
   useEffect(() => {
-    if (wasBusyRef.current && !state.busy && token) {
+    if (wasBusyRef.current && !state.busy && token.trim()) {
       void loadMetadata();
     }
     wasBusyRef.current = state.busy;
   }, [state.busy, token, loadMetadata]);
 
+  useEffect(() => {
+    return () => {
+      simTimersRef.current.forEach(clearTimeout);
+    };
+  }, []);
+
   async function breakAndRun(overrideScenario?: string) {
     const target = overrideScenario || scenarioId;
+    setLauncherOpen(false);
+    setProofCheck(null);
+    setActionMessage("");
+    setInspectedIncident(null);
+
+    if (isDemoMode) {
+      simTimersRef.current.forEach(clearTimeout);
+      simTimersRef.current = [];
+      const stageLabels = ["Detected", "Investigated", "Patch generated", "Verified", "Recovered"];
+      pushNotification("Fault Injected (Demo)", `Running scenario ${target}...`, "warn");
+
+      stageLabels.forEach((stageName, idx) => {
+        const timer = setTimeout(() => {
+          const simInc = buildSimulatedIncident(target, idx, {
+            simulateBadPatch,
+            simulateRollback,
+          });
+          const done = idx === 4;
+          setState({ busy: !done, incident: simInc, error: null });
+
+          if (done) {
+            setHistory((prev) => [simInc, ...(prev || []).filter((i) => i.id !== simInc.id)]);
+            const lvl = simInc.status === "RESOLVED" ? "ok" : simInc.status === "ROLLED_BACK" ? "warn" : "err";
+            pushNotification(`${simInc.id} ${simInc.status}`, `${simInc.service} finished with status ${simInc.status}.`, lvl);
+          } else {
+            pushNotification(`Stage: ${stageName}`, `${simInc.service} — ${stageName} complete.`, "ok");
+          }
+        }, idx * 750);
+        simTimersRef.current.push(timer);
+      });
+      setTab("incident-war-room");
+      return;
+    }
+
     try {
-      setProofCheck(null);
-      setActionMessage("");
-      setInspectedIncident(null);
       await request("incidents/run", {
         method: "POST",
         body: JSON.stringify({
           scenario_id: target,
           provider,
-          sandbox: "auto",
+          sandbox,
           consent_external: consent,
           simulate_bad_patch: simulateBadPatch,
           simulate_rollback: simulateRollback,
@@ -151,6 +263,7 @@ export default function Home() {
         }),
       });
       setState(await request<ApiState>("state"));
+      pushNotification("Live Incident Started", `Triggered ${target} on local API.`, "warn");
       setTab("incident-war-room");
     } catch (e) {
       setError(String(e));
@@ -158,6 +271,12 @@ export default function Home() {
   }
 
   async function runBenchmark() {
+    if (isDemoMode) {
+      setBenchmark({ ...DEMO_BENCHMARK, generated_at: new Date().toISOString() });
+      pushNotification("Benchmark Refreshed", "6/6 scenarios resolved (100% contract pass rate).", "ok");
+      setTab("benchmark");
+      return;
+    }
     try {
       await request("benchmark", { method: "POST" });
       setState(await request<ApiState>("state"));
@@ -168,6 +287,10 @@ export default function Home() {
   }
 
   async function loadHistory() {
+    if (isDemoMode) {
+      setHistory((prev) => (prev?.length ? prev : [DEMO_INCIDENT_001]));
+      return;
+    }
     try {
       setHistory(await request<Incident[]>("history"));
     } catch (e) {
@@ -177,6 +300,17 @@ export default function Home() {
 
   async function verifyProof() {
     if (!incident) return;
+    if (isDemoMode) {
+      setProofCheck({
+        incident_id: incident.id,
+        mode: "simulation-only",
+        verified: false,
+        simulated_decision: incident.recovery_proof?.decision || "UNKNOWN",
+        note: "No SHA-256 manifest or live target was independently verified.",
+      });
+      pushNotification("Demo proof preview", "Illustrative data only; no proof was recomputed.", "warn");
+      return;
+    }
     try {
       setProofCheck(await request(`proofs/${encodeURIComponent(incident.id)}`));
     } catch (e) {
@@ -186,6 +320,27 @@ export default function Home() {
 
   async function planPrForIncident(targetRepo: string) {
     if (!incident) return;
+    if (isDemoMode) {
+      const sha = incident.repair?.approval_sha256 || "f3c91a8b4d7e20c1";
+      const updated: Incident = {
+        ...incident,
+        sponsor_receipts: {
+          ...incident.sponsor_receipts,
+          github: {
+            status: "AWAITING_PUBLICATION_APPROVAL",
+            repo: targetRepo,
+            branch: `aegis/fix-${incident.id.toLowerCase()}`,
+            target_path: `${incident.service || "checkout"}/handler.py`,
+            approval_sha256: sha,
+          },
+        },
+      };
+      if (inspectedIncident) setInspectedIncident(updated);
+      else setState((prev) => ({ ...prev, incident: updated }));
+      setActionMessage(`PR plan ready (approval SHA-256: ${sha.slice(0, 16)}...)`);
+      pushNotification("Simulated PR plan", "Example digest only; no real approval was sealed.", "warn");
+      return;
+    }
     try {
       setActionMessage("");
       const res = await request<{ plan: { approval_sha256: string }; incident: Incident }>(
@@ -203,6 +358,27 @@ export default function Home() {
 
   async function publishPrForIncident(targetRepo: string, approveSha256: string, consentExternal: boolean) {
     if (!incident) return;
+    if (isDemoMode) {
+      const updated: Incident = {
+        ...incident,
+        sponsor_receipts: {
+          ...incident.sponsor_receipts,
+          github: {
+            ...incident.sponsor_receipts?.github,
+            status: "SIMULATED_NOT_PUBLISHED",
+            repo: targetRepo,
+            url: undefined,
+            number: undefined,
+            approval_sha256: approveSha256,
+          },
+        },
+      };
+      if (inspectedIncident) setInspectedIncident(updated);
+      else setState((prev) => ({ ...prev, incident: updated }));
+      setActionMessage("Simulation only: no GitHub PR was created.");
+      pushNotification("Simulated draft PR", "No request was sent to GitHub.", "warn");
+      return;
+    }
     try {
       setActionMessage("");
       const res = await request<{ receipt: { url?: string; status: string }; incident: Incident }>(
@@ -223,6 +399,20 @@ export default function Home() {
 
   async function notifyForIncident(consentExternal: boolean) {
     if (!incident) return;
+    if (isDemoMode) {
+      const updated: Incident = {
+        ...incident,
+        sponsor_receipts: {
+          ...incident.sponsor_receipts,
+          n8n: { status: "SENT_DEMO" },
+        },
+      };
+      if (inspectedIncident) setInspectedIncident(updated);
+      else setState((prev) => ({ ...prev, incident: updated }));
+      setActionMessage("n8n/Slack notification status: SENT_DEMO");
+      pushNotification("Simulated notification", "No message was sent to Slack or n8n.", "warn");
+      return;
+    }
     try {
       setActionMessage("");
       const res = await request<{ receipt: { status: string }; incident: Incident }>(
@@ -240,7 +430,8 @@ export default function Home() {
 
   const incident = state.busy ? state.incident : inspectedIncident || state.incident;
   const isCloud = ["gemini", "gemini-alt"].includes(provider);
-  const canRun = Boolean(token) && !state.busy && !(isCloud && !consent);
+  const canRun = (isDemoMode || liveConnected) && !state.busy && !(isCloud && !consent);
+  const activeNav = NAV_ITEMS.find((n) => n.id === tab) || NAV_ITEMS[0];
 
   const activeMetrics = {
     baseline: incident?.baseline,
@@ -251,6 +442,9 @@ export default function Home() {
 
   function renderPanel() {
     switch (tab) {
+      case "evidence-intake": return <EvidenceIntake key={token} request={request} connected={liveConnected} />;
+      case "repository-scan": return <RepositoryScanner key={token} request={request} connected={liveConnected} />;
+      case "monitor-controls": return <MonitorControls key={token} request={request} connected={liveConnected} incident={incident} />;
       case "incident-war-room":
         return (
           <WarRoomView
@@ -258,10 +452,11 @@ export default function Home() {
             scenarios={scenarios}
             selectedScenarioId={scenarioId}
             onSelectScenario={(id) => setScenarioId(id)}
+            busy={state.busy}
           />
         );
       case "live-observability":
-        return <ObservabilityView data={activeMetrics} />;
+        return <ObservabilityView data={activeMetrics} incident={incident} />;
       case "causal-graph-explorer":
         return <CausalGraphView incident={incident} />;
       case "ai-investigation-console":
@@ -274,7 +469,7 @@ export default function Home() {
             incident={incident}
             repo={repo}
             onRepoChange={setRepo}
-            canAct={Boolean(token && incident && !state.busy)}
+            canAct={Boolean(incident && !state.busy && (isDemoMode || liveConnected))}
             onPlanPr={planPrForIncident}
             onPublishPr={publishPrForIncident}
             onNotify={notifyForIncident}
@@ -287,7 +482,7 @@ export default function Home() {
             incident={incident}
             proofCheck={proofCheck}
             onVerifyProof={verifyProof}
-            canVerify={Boolean(token && incident && !state.busy)}
+            canVerify={Boolean(incident && !state.busy && (isDemoMode || liveConnected))}
           />
         );
       case "benchmark":
@@ -295,7 +490,7 @@ export default function Home() {
           <BenchmarkView
             benchmark={benchmark}
             busy={state.busy}
-            canRun={Boolean(token)}
+            canRun={!state.busy && (isDemoMode || liveConnected)}
             onRunBenchmark={runBenchmark}
             onRunScenario={(id) => {
               setScenarioId(id);
@@ -313,7 +508,7 @@ export default function Home() {
               setProofCheck(null);
               setTab("incident-war-room");
             }}
-            canLoad={Boolean(token)}
+            canLoad={true}
           />
         );
       case "admin-settings":
@@ -331,7 +526,7 @@ export default function Home() {
             allowExternal={allowExternal}
             onAllowExternalChange={setAllowExternal}
             onRefreshProviders={loadMetadata}
-            canRefresh={Boolean(token)}
+            canRefresh={true}
           />
         );
       default:
@@ -343,10 +538,13 @@ export default function Home() {
     <div className="shell">
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-mark">Ω</div>
+          <div className="brand-mark" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </div>
           <div>
-            <div className="brand-title">Aegis Omega</div>
-            <span className="brand-sub">AI ON-CALL ENGINEER</span>
+            <div className="brand-title">AEGIS OMEGA</div>
           </div>
         </div>
 
@@ -358,7 +556,8 @@ export default function Home() {
               className={`nav-item ${tab === item.id ? "active" : ""}`}
               onClick={() => setTab(item.id)}
             >
-              {item.label}
+              <span className="nav-dot" aria-hidden="true" />
+              <span>{item.label}</span>
             </button>
           ))}
         </nav>
@@ -366,15 +565,11 @@ export default function Home() {
         <div className="sidebar-foot">
           <div className="agent-card">
             <div className="agent-head">
-              <span>AI ENGINEER</span>
-              <span className={`dot ${state.busy ? "busy" : token ? "ok" : ""}`} />
+              <span>{isDemoMode ? "DEMO MODE" : liveConnected ? "LIVE API" : "API DISCONNECTED"}</span>
+              <span className={`dot ${state.busy ? "busy" : "ok"}`} />
             </div>
             <div className="stat-row">
-              <span>API Status</span>
-              <strong>{state.busy ? "Running" : token ? "Connected" : "Token needed"}</strong>
-            </div>
-            <div className="stat-row">
-              <span>Fix Pass Rate</span>
+              <span>Pass Rate</span>
               <strong>{benchmark?.fix_pass_rate_pct != null ? `${benchmark.fix_pass_rate_pct}%` : "—"}</strong>
             </div>
             <div className="stat-row">
@@ -382,7 +577,7 @@ export default function Home() {
               <strong>{benchmark?.mean_resolution_seconds != null ? `${benchmark.mean_resolution_seconds}s` : "—"}</strong>
             </div>
             <div className="stat-row">
-              <span>Recorded Runs</span>
+              <span>Runs</span>
               <strong>{history ? history.length : "—"}</strong>
             </div>
           </div>
@@ -391,148 +586,111 @@ export default function Home() {
 
       <main className="content">
         <header className="topbar">
-          <div className="breadcrumb">
-            <span>Aegis Command Center</span>
-            <span>›</span>
-            <b>{incident ? `${incident.scenario_id || "checkout"} (${incident.id})` : scenarioId}</b>
-          </div>
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <StatusBadge status={state.busy ? "RUNNING" : incident?.status || "STANDBY"} />
-            {inspectedIncident && !state.busy && (
-              <button className="btn" style={{ padding: "4px 10px", fontSize: 11.5 }} onClick={() => setInspectedIncident(null)}>
-                Clear preview
-              </button>
-            )}
+          <h1 className="page-title">{activeNav.title}</h1>
+
+          <div className="topbar-actions">
+            <div className="status-indicator">
+              <span className={`dot ${state.busy ? "busy" : incident?.status === "ESCALATED" ? "err" : "ok"}`} />
+              <span>{state.busy ? "Investigating" : isDemoMode ? "Demo" : liveConnected ? "Idle" : "Disconnected"}</span>
+            </div>
+
+            <button type="button" className="btn" onClick={() => setTab("evidence-intake")}>+ Add Files</button>
+            <NotificationBell items={notifications} onClear={() => setNotifications([])} />
+
+            <button type="button" className="btn btn-primary" disabled={state.busy} onClick={() => setLauncherOpen(true)}>
+              {state.busy ? "Running…" : "Run Incident"}
+            </button>
           </div>
         </header>
 
-        <section className="hero-banner">
-          <div className="hero-title-card">
-            <span className="eyebrow">Live Incident Response · Local Control Plane</span>
-            <h1>Aegis Omega</h1>
-            <p>Detect faults, ground root causes, verify patches in isolation, and prove canary recovery.</p>
-          </div>
-
-          <div className="kpi-card">
-            <span className="kpi-label">Incident State</span>
-            <div className="kpi-value" style={{ fontSize: 18 }}>
-              <StatusBadge status={state.busy ? "RUNNING" : incident?.status || "STANDBY"} />
-            </div>
-            <span className="kpi-sub">{incident?.service || "Select scenario"}</span>
-          </div>
-
-          <div className="kpi-card">
-            <span className="kpi-label">Phase 4 Accuracy</span>
-            <div className="kpi-value">{benchmark?.diagnosis_accuracy_pct != null ? `${benchmark.diagnosis_accuracy_pct}%` : "—"}</div>
-            <span className="kpi-sub">
-              {benchmark?.total_incidents ? `${benchmark.diagnosed_correctly}/${benchmark.total_incidents} diagnosed` : "Run benchmark"}
-            </span>
-          </div>
-
-          <div className="kpi-card">
-            <span className="kpi-label">Resolution Time</span>
-            <div className="kpi-value">{incident?.elapsed_seconds != null ? `${incident.elapsed_seconds}s` : "—"}</div>
-            <span className="kpi-sub">
-              {benchmark?.speedup_vs_assumed_human_baseline ? `${benchmark.speedup_vs_assumed_human_baseline}x vs human baseline` : "Local wall-clock"}
-            </span>
-          </div>
-
-          <div className="kpi-card">
-            <span className="kpi-label">Recovery Proof</span>
-            <div className="kpi-value" style={{ fontSize: 18 }}>
-              <StatusBadge status={incident?.proof_integrity?.valid ? "PASS" : incident?.proof_integrity ? "FAIL" : "STANDBY"} />
-            </div>
-            <span className="kpi-sub">SHA-256 manifest + recompute</span>
-          </div>
-        </section>
-
-        <section className="control-bar" aria-label="Incident launcher">
-          <div className="field">
-            <label htmlFor="api-token">Local API Bearer Token</label>
-            <input
-              id="api-token"
-              type="password"
-              placeholder="Paste token from public-api"
-              value={token}
-              onChange={(e) => setToken(e.target.value)}
-              autoComplete="off"
-            />
-          </div>
-
-          <div className="field grow">
-            <label htmlFor="scenario-select">Seeded Incident Scenario</label>
-            <select id="scenario-select" value={scenarioId} onChange={(e) => setScenarioId(e.target.value)}>
-              {(scenarios.length
-                ? scenarios
-                : [
-                    { id: "null-pointer-deploy", title: "Missing key regression on checkout deploy", category: "null-pointer", service: "checkout", issue: "" },
-                    { id: "wrong-env-config", title: "Unparsed env var string in pricing tax calculation", category: "wrong-env-var", service: "pricing", issue: "" },
-                    { id: "slow-query-regression", title: "N+1 unindexed lookup latency regression in catalog", category: "slow-query", service: "catalog", issue: "" },
-                    { id: "division-zero-crash", title: "ZeroDivisionError on empty order summary batch", category: "division-by-zero", service: "billing", issue: "" },
-                    { id: "bad-dependency-schema", title: "Upstream SDK bump sends structured amount object", category: "dependency-bump", service: "orders", issue: "" },
-                    { id: "memory-cache-leak", title: "Unbounded session cache growth causes memory limit failure", category: "memory-leak", service: "session-cache", issue: "" },
-                  ]
-              ).map((sc) => (
-                <option key={sc.id} value={sc.id}>
-                  {sc.id} ({sc.service})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="field">
-            <label htmlFor="ai-mode">AI Provider Mode</label>
-            <select
-              id="ai-mode"
-              value={provider}
-              onChange={(e) => {
-                setProvider(e.target.value);
-                setConsent(false);
-              }}
-            >
-              {["offline", "auto", "local", "ollama", "docker-model", "gemini", "gemini-alt"].map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="actions">
-            <button type="button" className="btn btn-break" disabled={!canRun} onClick={() => void breakAndRun()}>
-              {state.busy ? "Running Incident…" : "Break Production & Run"}
-            </button>
-            <button type="button" className="btn btn-primary" disabled={!token || state.busy} onClick={() => void runBenchmark()}>
-              Run Benchmark
-            </button>
-          </div>
-
-          <div className="check-row" style={{ width: "100%", paddingTop: 2, paddingBottom: 0 }}>
-            <label>
-              <input type="checkbox" checked={simulateBadPatch} onChange={(e) => setSimulateBadPatch(e.target.checked)} />
-              Simulate bad patch (blocks at contract gate)
-            </label>
-            <label>
-              <input type="checkbox" checked={simulateRollback} onChange={(e) => setSimulateRollback(e.target.checked)} />
-              Simulate post-deploy fault (triggers auto-rollback)
-            </label>
-            {provider !== "offline" && (
-              <label>
-                <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-                Allow cloud AI to inspect redacted synthetic evidence
-              </label>
-            )}
-          </div>
-        </section>
-
+        {isDemoMode && <div className="card" role="status">DEMO MODE — simulated incidents, metrics, proof and external actions. Connect the local API for real execution.</div>}
         {(error || state.error) && <div className="notice-err">{error || state.error}</div>}
 
         {renderPanel()}
-
-        <footer className="muted" style={{ fontSize: 11.5, paddingTop: 8 }}>
-          Local synthetic traffic and verified recovery gates only. No automatic production deployment or unapproved external mutation.
-        </footer>
       </main>
+
+      {launcherOpen && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Incident Launcher & API Connection">
+          <div className="modal-card">
+            <div className="card-head">
+              <h2>Launch Incident / Connect Live API</h2>
+              <button type="button" className="btn" onClick={() => setLauncherOpen(false)}>
+                Close
+              </button>
+            </div>
+
+            <div className="field">
+              <label htmlFor="api-token">Local API Bearer Token (leave blank for Demo Mode)</label>
+              <input
+                id="api-token"
+                type="password"
+                placeholder="Optional — paste token from apps.public-api.serve"
+                value={token}
+                onChange={(e) => changeToken(e.target.value)}
+                autoComplete="off"
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="scenario-select">Seeded Incident Scenario</label>
+              <select id="scenario-select" value={scenarioId} onChange={(e) => setScenarioId(e.target.value)}>
+                {scenarios.map((sc) => (
+                  <option key={sc.id} value={sc.id}>
+                    {sc.id} ({sc.service})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="field">
+              <label htmlFor="ai-mode">AI Provider Mode</label>
+              <select
+                id="ai-mode"
+                value={provider}
+                onChange={(e) => {
+                  setProvider(e.target.value);
+                  setConsent(false);
+                }}
+              >
+                {["offline", "auto", "local", "ollama", "docker-model", "gemini", "gemini-alt"].map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="field"><label htmlFor="sandbox-mode">Verification sandbox</label><select id="sandbox-mode" value={sandbox} onChange={e=>setSandbox(e.target.value)}><option value="auto">Auto</option><option value="docker">Require Docker</option><option value="local">Local fixture</option></select></div>
+            <div className="check-row">
+              <label>
+                <input type="checkbox" checked={simulateBadPatch} onChange={(e) => setSimulateBadPatch(e.target.checked)} />
+                Simulate bad patch (blocks at contract gate)
+              </label>
+              <label>
+                <input type="checkbox" checked={simulateRollback} onChange={(e) => setSimulateRollback(e.target.checked)} />
+                Simulate post-deploy fault (triggers auto-rollback)
+              </label>
+              {provider !== "offline" && (
+                <label>
+                  <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+                  Allow cloud AI to inspect redacted synthetic evidence
+                </label>
+              )}
+            </div>
+
+            <div className="actions" style={{ justifyContent: "flex-end" }}>
+              <button type="button" className="btn" disabled={state.busy} onClick={() => { setLauncherOpen(false); void runBenchmark(); }}>
+                Run Benchmark
+              </button>
+              <button type="button" className="btn btn-break" disabled={!canRun} onClick={() => void breakAndRun()}>
+                Run Controlled Incident
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <ToastStack toasts={toasts} onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))} />
     </div>
   );
 }

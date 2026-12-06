@@ -1,202 +1,136 @@
 "use client";
 
 import type { Incident, ScenarioInfo } from "../app/types";
-import { DependencyMapSVG, DiffViewer, MetricComparisonSVG, RecoveryGatesTable, StatusBadge } from "../components/shared";
+import { DiffViewer, LiveErrorRateChartSVG } from "../components/shared";
+
+const DEFAULT_STAGES = ["Detected", "Investigated", "Patch generated", "Verified", "Recovered"];
 
 export default function WarRoomPanel({
   incident,
-  scenarios,
-  selectedScenarioId,
-  onSelectScenario,
+  busy,
 }: {
   incident: Incident | null;
-  scenarios: ScenarioInfo[];
-  selectedScenarioId: string;
-  onSelectScenario: (id: string) => void;
+  scenarios?: ScenarioInfo[];
+  selectedScenarioId?: string;
+  onSelectScenario?: (id: string) => void;
+  busy?: boolean;
 }) {
-  const errPct =
-    typeof incident?.alert_windows?.[1]?.error_rate === "number"
-      ? `${(incident.alert_windows[1].error_rate * 100).toFixed(1)}%`
-      : typeof incident?.alert_windows?.[0]?.error_rate === "number"
-      ? `${(incident.alert_windows[0].error_rate * 100).toFixed(1)}%`
-      : "—";
+  const isDegraded = incident?.status === "ESCALATED" || incident?.status === "ROLLED_BACK";
 
-  const recoveryErr =
-    typeof incident?.recovery?.error_rate === "number"
-      ? `${(incident.recovery.error_rate * 100).toFixed(1)}%`
-      : "—";
+  const healthText = busy ? "Investigating" : !incident ? "Unknown" : isDegraded ? "Degraded" : incident.status === "RESOLVED" ? "Recovered" : "Unknown";
+  const healthClass = busy ? "warn" : isDegraded ? "degraded" : "healthy";
 
-  const cause =
+  const activeIncidents = busy || isDegraded ? "01" : "00";
+  const p95Latency =
+    typeof incident?.recovery?.p95_latency_ms === "number"
+      ? `${incident.recovery.p95_latency_ms} ms`
+      : typeof incident?.baseline?.p95_latency_ms === "number"
+      ? `${incident.baseline.p95_latency_ms} ms`
+      : "—";
+  const recoveryRate = incident?.recovery_proof?.passed === true ? "PASS" : incident?.recovery_proof?.passed === false ? "FAIL" : "—";
+
+  const timelineMap = new Map((incident?.timeline || []).map((t) => [t.stage.toLowerCase(), t]));
+  const stages = DEFAULT_STAGES.map((stage, idx) => {
+    const match = timelineMap.get(stage.toLowerCase());
+    const completed = Boolean(match);
+    const active = busy && !match && idx === (incident?.timeline?.length || 0);
+    return {
+      stage,
+      time: match?.time || "",
+      state: completed ? "done" : active ? "active" : "",
+    };
+  });
+
+  const causeSummary =
+    incident?.scenario_title ||
     incident?.diagnosis?.suspected_cause ||
-    (typeof incident?.investigation?.diagnosis === "object" &&
-      incident?.investigation?.diagnosis !== null &&
-      "suspected_cause" in incident.investigation.diagnosis
-      ? String((incident.investigation.diagnosis as { suspected_cause?: string }).suspected_cause || "")
-      : "") ||
-    "Trigger a seeded fault to start root-cause diagnosis.";
+    "No recorded root cause available.";
 
-  const olostepRefs = incident?.sponsor_receipts?.olostep?.references || [];
-  const timeline = incident?.timeline || [];
+  // Show compact diff in the Command Center card (strip file headers for clean ChatGPT-style look)
+  const rawDiff = incident?.repair?.diff || "No recorded repair diff.";
+  const compactDiff = rawDiff
+    .split("\n")
+    .filter((l) => !l.startsWith("---") && !l.startsWith("+++") && !l.startsWith("@@"))
+    .join("\n");
+
+  const recoveryVerified =
+    incident?.status === "RESOLVED" && incident?.recovery_proof?.passed === true && incident?.proof_integrity?.valid === true;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      {/* Row 1: Incident Overview | Root-Cause Map | AI Diagnosis */}
-      <div className="bento-3">
+      {/* Top 4 KPI Cards */}
+      <section className="command-kpi-grid" aria-label="System health metrics">
+        <div className="kpi-card">
+          <span className="kpi-label">System health</span>
+          <div className={`kpi-value ${healthClass}`}>{healthText}</div>
+        </div>
+        <div className="kpi-card">
+          <span className="kpi-label">Active incidents</span>
+          <div className="kpi-value">{activeIncidents}</div>
+        </div>
+        <div className="kpi-card">
+          <span className="kpi-label">P95 latency</span>
+          <div className="kpi-value">{p95Latency}</div>
+        </div>
+        <div className="kpi-card">
+          <span className="kpi-label">Recovery gate</span>
+          <div className="kpi-value">{recoveryRate}</div>
+        </div>
+      </section>
+
+      {/* Middle Row: Live error rate chart + Incident timeline */}
+      <section className="command-mid-grid">
         <div className="card">
           <div className="card-head">
-            <h2>Incident Overview</h2>
-            <StatusBadge status={incident?.status || "STANDBY"} />
+            <h2>Error rate by recorded stage</h2>
+            <span className="muted" style={{ fontSize: 12 }}>
+              {incident?.service || "Unknown"} service
+            </span>
           </div>
-          <div>
-            <strong style={{ fontSize: 15 }}>{incident?.scenario_title || "No active incident"}</strong>
-            <p className="muted" style={{ margin: "4px 0 0", fontSize: 12 }}>
-              {incident ? `ID ${incident.id} · Service ${incident.service || "checkout"} · Mode ${incident.provider || incident.mode || "offline"}` : "Select any seeded failure mode above and click Break Production & Run."}
-            </p>
-          </div>
-          <div className="bento-2" style={{ gap: 8 }}>
-            <div className="kpi-card" style={{ padding: 10 }}>
-              <span className="kpi-label">Incident Error Rate</span>
-              <div className="kpi-value" style={{ fontSize: 20, color: "#fca5a5" }}>{errPct}</div>
-              <span className="kpi-sub">p95 {incident?.alert_windows?.[1]?.p95_latency_ms ?? "—"} ms</span>
-            </div>
-            <div className="kpi-card" style={{ padding: 10 }}>
-              <span className="kpi-label">Canary Error Rate</span>
-              <div className="kpi-value" style={{ fontSize: 20, color: "#86efac" }}>{recoveryErr}</div>
-              <span className="kpi-sub">p95 {incident?.recovery?.p95_latency_ms ?? "—"} ms</span>
-            </div>
-          </div>
+          <LiveErrorRateChartSVG incident={incident} />
         </div>
 
         <div className="card">
           <div className="card-head">
-            <h2>Root-Cause Dependency Map</h2>
-            <StatusBadge status={incident?.after_tests?.passed ? "CONTRACT_PASSED_REVIEW_ONLY" : incident?.status} />
+            <h2>Incident timeline</h2>
           </div>
-          <DependencyMapSVG incident={incident} />
+          <div className="timeline-stages">
+            {stages.map((st) => (
+              <div className="timeline-stage-row" key={st.stage}>
+                <div className="timeline-stage-left">
+                  <span className={`stage-dot ${st.state}`} />
+                  <span className="stage-name">{st.stage}</span>
+                </div>
+                {st.time && <span className="stage-time">{st.time}</span>}
+              </div>
+            ))}
+          </div>
         </div>
+      </section>
 
-        <div className="card">
-          <div className="card-head">
-            <h2>AI Diagnosis &amp; Knowledge</h2>
-            <StatusBadge status={incident?.diagnosis ? "DIAGNOSED" : "STANDBY"} />
-          </div>
-          <p style={{ margin: 0, fontSize: 13 }}>{cause}</p>
-          {incident?.diagnosis?.evidence_ids?.length ? (
-            <div className="check-row">
-              {incident.diagnosis.evidence_ids.map((id) => (
-                <span key={id} className="badge info">
-                  {id}
-                </span>
-              ))}
-            </div>
-          ) : null}
-          {olostepRefs.length > 0 && (
-            <div style={{ fontSize: 12 }}>
-              <span className="muted">Olostep references:</span>
-              <ul style={{ margin: "4px 0 0", paddingLeft: 16 }}>
-                {olostepRefs.slice(0, 3).map((r, i) => (
-                  <li key={i}>
-                    <a href={r.url} target="_blank" rel="noreferrer">
-                      {r.title || r.url}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {incident?.sponsor_receipts?.slack_preview?.text && (
-            <div className="notice-warn" style={{ fontSize: 11.5, padding: "8px 10px" }}>
-              <strong>Slack preview:</strong> {incident.sponsor_receipts.slack_preview.text}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Row 2: Seeded Service Catalog | Live Investigation Timeline | Patch Diff & Approval */}
-      <div className="bento-3">
-        <div className="card">
-          <div className="card-head">
-            <h2>Target Services (6 Seeded)</h2>
-            <span className="badge info">{scenarios.length} scenarios</span>
-          </div>
-          <div className="service-grid">
-            {(scenarios.length
-              ? scenarios
-              : [
-                  { id: "null-pointer-deploy", service: "checkout", category: "null-pointer", title: "", issue: "" },
-                  { id: "wrong-env-config", service: "pricing", category: "wrong-env-var", title: "", issue: "" },
-                  { id: "slow-query-regression", service: "catalog", category: "slow-query", title: "", issue: "" },
-                  { id: "division-zero-crash", service: "billing", category: "division-by-zero", title: "", issue: "" },
-                  { id: "bad-dependency-schema", service: "orders", category: "dependency-bump", title: "", issue: "" },
-                  { id: "memory-cache-leak", service: "session-cache", category: "memory-leak", title: "", issue: "" },
-                ]
-            ).map((sc) => {
-              const active = incident?.scenario_id === sc.id || selectedScenarioId === sc.id;
-              const degraded = incident?.scenario_id === sc.id && ["RUNNING", "ESCALATED", "ROLLED_BACK"].includes(incident.status);
-              return (
-                <button
-                  key={sc.id}
-                  type="button"
-                  onClick={() => onSelectScenario(sc.id)}
-                  className={`service-pill ${degraded ? "degraded" : active ? "active" : ""}`}
-                  style={{ textAlign: "left", cursor: "pointer", color: "inherit" }}
-                >
-                  <strong style={{ fontSize: 12.5 }}>{sc.service}</strong>
-                  <span className="muted" style={{ fontSize: 11 }}>{sc.category}</span>
-                </button>
-              );
-            })}
-          </div>
-          <MetricComparisonSVG baseline={incident?.baseline} failure={incident?.alert_windows?.[1]} recovery={incident?.recovery} />
-        </div>
-
-        <div className="card">
-          <div className="card-head">
-            <h2>Investigation Timeline</h2>
-            <span className="mono muted">{incident?.elapsed_seconds != null ? `${incident.elapsed_seconds}s` : "—"}</span>
-          </div>
-          {timeline.length === 0 ? (
-            <p className="muted">Waiting for incident execution.</p>
-          ) : (
-            <ol className="timeline">
-              {timeline.map((ev, idx) => (
-                <li key={idx}>
-                  <span className="tl-time">{ev.time?.slice(11, 19) || ""}</span>
-                  <span className="tl-stage">{ev.stage}</span>
-                  <span>{ev.detail}</span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </div>
-
-        <div className="card">
-          <div className="card-head">
-            <h2>Patch Diff &amp; Safety Gates</h2>
-            <StatusBadge status={incident?.after_tests?.status} />
-          </div>
-          <DiffViewer diff={incident?.repair?.diff} />
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-            <span className="badge info">Keploy: {incident?.sponsor_receipts?.keploy?.status || "NOT_RUN"}</span>
-            <span className="badge info">GitHub: {incident?.sponsor_receipts?.github?.status || "NOT_RUN"}</span>
-            <span className="badge info">n8n: {incident?.sponsor_receipts?.n8n?.status || "NOT_RUN"}</span>
-          </div>
-          {incident?.repair?.approval_sha256 && (
-            <div className="mono muted" style={{ fontSize: 11, wordBreak: "break-all" }}>
-              Approval SHA-256: {incident.repair.approval_sha256}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Row 3: Recovery Gates */}
-      <div className="card">
+      {/* Bottom Card: AI Investigation — INC-001 */}
+      <section className="card" aria-label="AI Investigation summary">
         <div className="card-head">
-          <h2>Recovery Verification Gates (20% Candidate / 80% Reference)</h2>
-          <StatusBadge status={incident?.recovery_proof?.decision} />
+          <h2>AI Investigation — {incident?.id || "No incident"}</h2>
+          <span className="muted mono" style={{ fontSize: 11.5 }}>
+            {incident?.provider || "—"} · {incident?.elapsed_seconds != null ? `${incident.elapsed_seconds}s` : "—"}
+          </span>
         </div>
-        <RecoveryGatesTable proof={incident?.recovery_proof} />
-      </div>
+
+        <p style={{ margin: 0, fontSize: 13.5, color: "#cfcfcf" }}>{causeSummary}</p>
+
+        <DiffViewer diff={compactDiff} />
+
+        <div className="verified-footer">
+          {recoveryVerified ? (
+            <span>{incident?.mode === "demo" ? "Simulated recovery" : "✓ Recovery verified"}</span>
+          ) : busy ? (
+            <span style={{ color: "#fbbf24" }}>● Verification in progress…</span>
+          ) : (
+            <span style={{ color: "#f87171" }}>✕ Blocked by safety gate ({incident?.status || "STANDBY"})</span>
+          )}
+        </div>
+      </section>
     </div>
   );
 }
