@@ -178,12 +178,56 @@ def full_audit(target, *, mode='ollama', max_windows=32, offset=0, send=None, ex
     return {'status':'ALL_ELIGIBLE_WINDOWS_REVIEWED' if complete else 'PARTIAL_OR_BUDGET_LIMIT','eligible_windows':total,'offset':offset,'next_offset':cursor,'successful_windows':done,'failed_windows':failed,'hypotheses':findings,'review_only_patches':patches,'batches':batches,'coverage':{**plan,'offset':offset,'next_offset':cursor,'attempted_windows':len(done)+len(failed),'successful_windows':len(done),'failed_windows':len(failed),'segment_complete':not failed and cursor>=min(total,offset+max_windows),'reached_end':cursor>=total} if total is not None else {},'static_report':report,'automatic_authority':False,'note':'Window review is not proof of correctness. Sensitive/unsupported/oversized windows excluded; no target execution. Offset runs are independent; do not combine after source changes.'}
 
 def keploy_replay(app_command, consent=False):
-    if consent is not True or not isinstance(app_command,str) or not 1<=len(app_command)<=1000:
-        raise ValueError('Explicit staging execution consent and a trusted application command required')
-    code,output=command(['keploy','test','-c',app_command],timeout=180)
-    from oncall.repository import gateway
-    return {'status':'CLI_EXIT_ZERO' if code==0 else 'CLI_FAILED','exit_code':code,'output_tail':gateway.scrub(output[-6000:]),'note':'Operator-approved Keploy replay; inspect test counts and coverage. Not an automatic deployment gate or a Docker isolation guarantee.'}
+    import re
 
+    if consent is not True or not isinstance(app_command, str) or not 1 <= len(app_command) <= 1000:
+        raise ValueError(
+            'Explicit staging execution consent and a trusted application command required'
+        )
+
+    code, output = command([
+        'keploy', 'test', '-c', app_command,
+        '--disableMockUpload',
+        '--disableReportUpload',
+        '--skip-coverage',
+        '--useLocalMock'
+    ], timeout=180)
+
+    from oncall.repository import gateway
+
+    clean = re.sub(r'\x1b\[[0-9;]*m', '', output)
+
+    summary = re.findall(
+        r'COMPLETE TESTRUN SUMMARY\.\s*'
+        r'Total tests:\s*(\d+)\s*'
+        r'Total test passed:\s*(\d+)\s*'
+        r'Total test failed:\s*(\d+)',
+        clean
+    )
+
+    total = passed = failed = None
+
+    if len(summary) == 1:
+        total, passed, failed = map(int, summary[0])
+
+    verified = (
+        code == 0
+        and total is not None
+        and total > 0
+        and passed == total
+        and failed == 0
+    )
+
+    return {
+        'status': 'KEPLOY_PASSED' if verified else 'KEPLOY_FAILED',
+        'exit_code': code,
+        'total_tests': total,
+        'passed_tests': passed,
+        'failed_tests': failed,
+        'passed': verified,
+        'output_tail': gateway.scrub(output[-6000:]),
+        'note': 'Operator-approved staging regression replay. Candidate binding and isolation must be verified separately.'
+    }
 def fingerprint(folder, contract):
     folder=Path(folder).resolve(); contract=Path(contract).resolve()
     if not folder.is_dir() or not contract.is_file() or contract.suffix!='.py': raise ValueError('Provide Python source folder and trusted .py test contract')
