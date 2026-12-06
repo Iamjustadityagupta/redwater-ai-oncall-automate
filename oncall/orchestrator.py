@@ -383,6 +383,21 @@ def break_target(scenario_id, output=ROOT / "runs"):
     return alert
 
 
+def _keploy_publication_allowed(incident, proposal_digest):
+    """Require a successful replay receipt associated with this proposal.
+
+    The CLI receipt is not proof of test coverage or candidate isolation.
+    """
+    receipts = incident.get("sponsor_receipts")
+    receipt = receipts.get("keploy") if isinstance(receipts, dict) else None
+    tests = incident.get("after_tests")
+    return (isinstance(tests, dict) and tests.get("passed") is True
+            and isinstance(receipt, dict) and receipt.get("status") == "CLI_EXIT_ZERO"
+            and type(receipt.get("exit_code")) is int and receipt["exit_code"] == 0
+            and isinstance(proposal_digest, str) and bool(proposal_digest)
+            and receipt.get("proposal_sha256") == proposal_digest)
+
+
 def run_incident(
     scenario_id,
     output=ROOT / "runs",
@@ -586,6 +601,9 @@ def run_incident(
                 keploy_res = {"status": "CLI_FAILED", "reason": str(exc)}
         else:
             keploy_res = {"status": "SKIPPED_NOT_CONFIGURED" if not shutil.which("keploy") else "SKIPPED_NO_APP_COMMAND"}
+        if not isinstance(keploy_res, dict):
+            keploy_res = {"status": "CLI_FAILED", "reason": "Invalid replay receipt"}
+        keploy_res = {**keploy_res, "proposal_sha256": manifest["approval_sha256"]}
         incident["sponsor_receipts"]["keploy"] = keploy_res
 
         if not incident["after_tests"]["passed"]:
@@ -598,7 +616,10 @@ def run_incident(
             if repo:
                 target_path = f"demo/fault-injection/catalog/{scenario_id}/broken/app.py"
                 pr_plan, _, _ = github_review.plan_generic(proposal_dir, repo, target_path, scenario_id=scenario_id)
-                if approve_pr and allow_external:
+                if approve_pr and allow_external and not _keploy_publication_allowed(incident, manifest["approval_sha256"]):
+                    pr_receipt = {**pr_plan, "status": "BLOCKED_KEPLOY_REQUIRED",
+                                  "reason": "Successful Keploy replay required before publication"}
+                elif approve_pr and allow_external:
                     pr_receipt = github_review.publish_generic(
                         proposal_dir,
                         repo,
@@ -777,6 +798,8 @@ def publish_incident_pr(incident_id, repo, approved_sha256, *, allow_external=Fa
     scenario_id = incident.get("scenario_id") or "incident"
     resolved_target = target_path or f"demo/fault-injection/catalog/{scenario_id}/broken/app.py"
     m = b68.read_json(proposal_dir / "proposal.json")
+    if not _keploy_publication_allowed(incident, m.get("approval_sha256")):
+        raise ValueError("Publication blocked: successful Keploy replay required for this proposal")
     pr_receipt = github_review.publish_generic(
         proposal_dir,
         repo,

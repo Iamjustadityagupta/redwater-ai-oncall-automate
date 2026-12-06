@@ -49,7 +49,7 @@ export default function View({
         </div>
         {proofCheck != null && (
           <div>
-            <span className="kpi-label">Live `/v1/proofs/{incident?.id}` Verification Output</span>
+            <span className="kpi-label">{incident?.mode === "demo" ? "Simulated proof output" : `Live /v1/proofs/${incident?.id} verification output`}</span>
             <pre className="raw" style={{ marginTop: 6 }}>
               {JSON.stringify(proofCheck, null, 2)}
             </pre>

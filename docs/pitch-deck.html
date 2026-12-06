@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AEGIS OMEGA — Pitch Deck</title>
+  <style>
+    :root {
+      --bg: #0f0f0f;
+      --surface: #1b1b1b;
+      --border: #2c2c2c;
+      --text: #ececec;
+      --muted: #9b9b9b;
+      --emerald: #34d399;
+      --red: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    .deck {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+    }
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 960px;
+      min-height: 520px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 44px 52px;
+      flex-direction: column;
+      justify-content: center;
+      gap: 20px;
+    }
+    .slide.active { display: flex; }
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--emerald);
+    }
+    h1 { margin: 0; font-size: 44px; letter-spacing: -0.02em; }
+    h2 { margin: 0; font-size: 32px; letter-spacing: -0.015em; }
+    p, li { font-size: 18px; line-height: 1.6; color: #d4d4d4; }
+    ul { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .box {
+      background: #141414;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+    .big-num { font-size: 36px; font-weight: 700; color: var(--emerald); }
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 16px;
+      border-top: 1px solid var(--border);
+      background: #141414;
+    }
+    button {
+      background: #242424;
+      color: var(--text);
+      border: 1px solid #3a3a3a;
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:hover { background: #2f2f2f; }
+    .counter { color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <main class="deck">
+    <section class="slide active">
+      <span class="eyebrow">Hackathon Pitch Deck</span>
+      <h1>AEGIS OMEGA</h1>
+      <p style="font-size: 22px; color: var(--emerald);">Evidence-First AI On-Call Engineer</p>
+      <p>Detect production faults, ground root causes in verified evidence, generate bounded patches, and prove canary recovery before any human approval or Draft PR.</p>
+    </section>
+
+    <section class="slide">
+      <span class="eyebrow">01 · The Problem</span>
+      <h2>On-Call Engineering Is Slow &amp; Risky</h2>
+      <ul>
+        <li><strong>High MTTR:</strong> Engineers spend 15–30+ minutes correlating logs, stack traces, and recent deploys.</li>
+        <li><strong>Unsafe AI Automation:</strong> Giving LLMs direct shell or merge access risks hallucinated patches and outages.</li>
+        <li><strong>Missing Recovery Proof:</strong> Most tools stop at generating a diff—without proving error rate or latency recovery.</li>
+      </ul>
+    </section>
+
+    <section class="slide">
+      <span class="eyebrow">02 · The Solution</span>
+      <h2>Autonomous Speed, Deterministic Safety</h2>
+      <div class="grid-2">
+        <div class="box">
+          <strong style="color: var(--emerald);">Zero Shell / Merge Authority</strong>
+          <p style="font-size: 15px;">Models only propose bounded diffs. Independent contract tests + Keploy replay gate every fix.</p>
+        </div>
+        <div class="box">
+          <strong style="color: var(--emerald);">20% / 80% Canary + Auto-Rollback</strong>
+          <p style="font-size: 15px;">Traffic-split verification proves recovery or rolls back automatically on regression.</p>
+        </div>
+        <div class="box">
+          <strong style="color: var(--emerald);">Exact SHA-256 Digest Approval</strong>
+          <p style="font-size: 15px;">Humans approve an exact cryptographic digest before opening a GitHub Draft PR.</p>
+        </div>
+        <div class="box">
+          <strong style="color: var(--emerald);">Multi-Provider AI Failover</strong>
+          <p style="font-size: 15px;">Works with Gemini, Ollama, Docker Model Runner, or deterministic Offline mode.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <span class="eyebrow">03 · Architecture</span>
+      <h2>End-to-End Verification Pipeline</h2>
+      <div class="box" style="font-family: ui-monospace, monospace; font-size: 14px; line-height: 1.9;">
+        Fault Injection (6 Seeded Incidents)<br />
+        &nbsp;&nbsp;→ 2-Window Error &amp; Latency Detector<br />
+        &nbsp;&nbsp;→ Evidence Collector + Secret Redaction<br />
+        &nbsp;&nbsp;→ AI Gateway (Gemini / Ollama / Offline)<br />
+        &nbsp;&nbsp;→ Independent Contract + Keploy Gate (Blocks bad patches)<br />
+        &nbsp;&nbsp;→ 20%/80% Canary Gate (Auto-rollback on regression)<br />
+        &nbsp;&nbsp;→ Sealed SHA-256 Proof + GitHub Draft PR + Slack/n8n
+      </div>
+    </section>
+
+    <section class="slide">
+      <span class="eyebrow">04 · Measured Results</span>
+      <h2>Phase 4 Offline Fixture Benchmark</h2>
+      <p>Controlled seeded local replay; not production performance or measured AI-generated repair accuracy.</p>
+      <div class="grid-3">
+        <div class="box">
+          <div class="big-num">6 / 6</div>
+          <p style="font-size: 15px;">Seeded incidents resolved end-to-end (100% contract pass rate).</p>
+        </div>
+        <div class="box">
+          <div class="big-num">12.0s</div>
+          <p style="font-size: 15px;">Recorded local replay MTTR. The 1000s human comparison is assumed, not measured.</p>
+        </div>
+        <div class="box">
+          <div class="big-num">100%</div>
+          <p style="font-size: 15px;">Clean rollback in the recorded injected-regression drill; not a general reliability rate.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <span class="eyebrow">05 · Thank You</span>
+      <h2>AEGIS OMEGA</h2>
+      <p>Ready for live demo in the unified Command Center (`apps/command-center`).</p>
+    </section>
+  </main>
+
+  <footer class="controls">
+    <button type="button" onclick="move(-1)">← Previous</button>
+    <span class="counter" id="counter">1 / 6</span>
+    <button type="button" onclick="move(1)">Next →</button>
+  </footer>
+
+  <script>
+    let idx = 0;
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const counter = document.getElementById('counter');
+    function render() {
+      slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+      counter.textContent = `${idx + 1} / ${slides.length}`;
+    }
+    function move(delta) {
+      idx = Math.max(0, Math.min(slides.length - 1, idx + delta));
+      render();
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') move(1);
+      if (e.key === 'ArrowLeft') move(-1);
+    });
+  </script>
+</body>
+</html>
