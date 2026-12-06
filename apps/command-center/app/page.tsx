@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { EvidenceIntake, RepositoryScanner, MonitorControls } from "../components/operator-tools";
 import WarRoomView from "../incident-war-room/panel";
 import ObservabilityView from "../live-observability/panel";
 import CausalGraphView from "../causal-graph-explorer/panel";
@@ -23,6 +24,9 @@ import type { ApiState, BenchmarkSummary, Incident, ScenarioInfo } from "./types
 
 const NAV_ITEMS = [
   { id: "incident-war-room", label: "Command Center", title: "Incident Command Center" },
+  { id: "evidence-intake", label: "Add Files / Your Logs", title: "Incident Evidence" },
+  { id: "repository-scan", label: "Repository Scan", title: "Repository Scan" },
+  { id: "monitor-controls", label: "Monitoring & Checks", title: "Monitoring & Process Checks" },
   { id: "live-observability", label: "Live Observability", title: "Live Observability" },
   { id: "benchmark", label: "Incident Intelligence", title: "Incident Intelligence & Benchmark" },
   { id: "causal-graph-explorer", label: "Root Cause Graph", title: "Root Cause Graph" },
@@ -44,6 +48,7 @@ export default function Home() {
   const [scenarios, setScenarios] = useState<ScenarioInfo[]>(DEMO_SCENARIOS);
   const [scenarioId, setScenarioId] = useState("null-pointer-deploy");
   const [provider, setProvider] = useState("offline");
+  const [sandbox, setSandbox] = useState("auto");
   const [consent, setConsent] = useState(false);
   const [simulateBadPatch, setSimulateBadPatch] = useState(false);
   const [simulateRollback, setSimulateRollback] = useState(false);
@@ -247,7 +252,7 @@ export default function Home() {
         body: JSON.stringify({
           scenario_id: target,
           provider,
-          sandbox: "auto",
+          sandbox,
           consent_external: consent,
           simulate_bad_patch: simulateBadPatch,
           simulate_rollback: simulateRollback,
@@ -437,6 +442,9 @@ export default function Home() {
 
   function renderPanel() {
     switch (tab) {
+      case "evidence-intake": return <EvidenceIntake key={token} request={request} connected={liveConnected} />;
+      case "repository-scan": return <RepositoryScanner key={token} request={request} connected={liveConnected} />;
+      case "monitor-controls": return <MonitorControls key={token} request={request} connected={liveConnected} incident={incident} />;
       case "incident-war-room":
         return (
           <WarRoomView
@@ -586,6 +594,7 @@ export default function Home() {
               <span>{state.busy ? "Investigating" : isDemoMode ? "Demo" : liveConnected ? "Idle" : "Disconnected"}</span>
             </div>
 
+            <button type="button" className="btn" onClick={() => setTab("evidence-intake")}>+ Add Files</button>
             <NotificationBell items={notifications} onClear={() => setNotifications([])} />
 
             <button type="button" className="btn btn-primary" disabled={state.busy} onClick={() => setLauncherOpen(true)}>
@@ -651,6 +660,7 @@ export default function Home() {
               </select>
             </div>
 
+            <div className="field"><label htmlFor="sandbox-mode">Verification sandbox</label><select id="sandbox-mode" value={sandbox} onChange={e=>setSandbox(e.target.value)}><option value="auto">Auto</option><option value="docker">Require Docker</option><option value="local">Local fixture</option></select></div>
             <div className="check-row">
               <label>
                 <input type="checkbox" checked={simulateBadPatch} onChange={(e) => setSimulateBadPatch(e.target.checked)} />
@@ -673,7 +683,7 @@ export default function Home() {
                 Run Benchmark
               </button>
               <button type="button" className="btn btn-break" disabled={!canRun} onClick={() => void breakAndRun()}>
-                Break Production &amp; Run
+                Run Controlled Incident
               </button>
             </div>
           </div>

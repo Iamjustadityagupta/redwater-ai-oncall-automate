@@ -777,3 +777,17 @@ th {
     grid-template-columns: 1fr;
   }
 }
+
+/* Operator tools: reuse the command center palette. */
+.operator-stack { display:flex; flex-direction:column; gap:14px; }
+.operator-stack .card { display:flex; flex-direction:column; gap:12px; min-width:0; }
+.operator-stack textarea { width:100%; background:#111; color:inherit; border:1px solid #353535; border-radius:8px; padding:10px; font:inherit; resize:vertical; }
+.operator-drop { background:#151515; color:inherit; border:1px dashed #555; border-radius:10px; padding:25px 12px; cursor:pointer; width:100%; }
+.operator-drop span { display:block; font-size:32px; color:#35cda1; }
+.operator-drop small { color:#aaa; }
+.operator-drop:hover:not(:disabled) { border-color:#35cda1; }
+.operator-file { display:flex; align-items:center; justify-content:space-between; gap:8px; overflow-wrap:anywhere; }
+.operator-check { display:flex; align-items:flex-start; gap:8px; font-size:13px; }
+.operator-json { max-height:380px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; background:#111; border:1px solid #333; border-radius:8px; padding:12px; font-size:12px; }
+.operator-finding { border-bottom:1px solid #333; padding:8px 0; overflow-wrap:anywhere; }
+.operator-stack .kpi-card { overflow-wrap:anywhere; }

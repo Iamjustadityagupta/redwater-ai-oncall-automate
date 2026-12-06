@@ -320,3 +320,7 @@ async def stream(ws:WebSocket):
         while True:
             await ws.send_json(snapshot()); await asyncio.sleep(1)
     except (WebSocketDisconnect, asyncio.TimeoutError): return
+
+# Reuse the local evidence/repository engines under the authenticated control API.
+from importlib import import_module as _import_module
+app.include_router(_import_module('apps.public-api.operator_tools').operator_router(auth))
