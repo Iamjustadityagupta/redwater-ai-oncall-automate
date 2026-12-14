@@ -11,6 +11,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from starlette.concurrency import run_in_threadpool
+from oncall.diagnostics import diagnostics, lint, LOG_EXT, web_syntax
 from oncall.evidence import collect
 from oncall.intake import prepare_intake
 from oncall.repository import scan, ai_review, safe_path
@@ -90,6 +91,24 @@ def repository_scan(data):
         if query is not None and (not isinstance(query, str) or len(query) > 256):
             raise ValueError('Query must be at most 256 characters')
         report, sources = scan(target, deep=True, query=query or None)
+        report["quality"] = lint(sources)
+        report["web_syntax"] = web_syntax(sources)
+        if (report["web_syntax"] or {}).get("total"):
+            report["status"] = "FINDINGS"
+        logs = [{"name":s.path,"text":s.text} for s in sources
+                if s.text.strip() and Path(s.path).suffix.lower() in LOG_EXT - {".json"}]
+        selected, size = [], 0
+        for log in logs:
+            length = len(log['text'].encode())
+            if len(selected) >= 20 or size + length > 4*1024**2:
+                break
+            selected.append(log)
+            size += length
+        report["logs_skipped"] = len(logs) - len(selected)
+        if selected:
+            report["crashes"] = diagnostics(selected, sources=sources)
+        if report["quality"]["total"] or report.get("crashes",{}).get("hits"):
+            report["status"] = "FINDINGS"
         if data.get('ai') is True:
             mode = data.get('provider', 'local')
             consent = data.get('consent') is True
@@ -120,5 +139,21 @@ def operator_router(auth):
             raise HTTPException(502, str(exc)) from None
         except (ValueError, TypeError, OSError, zipfile.BadZipFile, binascii.Error, NotImplementedError) as exc:
             raise HTTPException(400, str(exc)) from None
+
+    @router.get('/ai/local-inventory')
+    def inventory():
+        return gateway.probe_local()
+
+    @router.post('/diagnostics')
+    async def analyze_reports(request: Request):
+        data = await bounded_json(request, 8 * 1024 * 1024)
+        if not _scan_slot.acquire(blocking=False):
+            raise HTTPException(409, 'Analysis in progress. Try again shortly.')
+        try:
+            return await run_in_threadpool(diagnostics, data.get("files"), data.get("platform", "Auto"))
+        except (ValueError,TypeError) as exc:
+            raise HTTPException(400,str(exc)) from None
+        finally:
+            _scan_slot.release()
 
     return router

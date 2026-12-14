@@ -51,6 +51,7 @@ export type Incident = {
   alert_windows?: MetricSummary[];
   failure_metrics?: string;
   recovery?: MetricSummary;
+  latency_budget_ms?: number;
   rollback?: MetricSummary;
   canary?: {
     candidate?: MetricSummary;
@@ -65,9 +66,12 @@ export type Incident = {
     next_check?: string;
     proposed_fix?: string;
     mode?: string;
-    diagnosed_correctly?: boolean;
+    diagnosed_correctly?: boolean | null;
+    assessment?: string;
+    observations?: string[];
+    citation_sources?: Array<{id:string;path:string;sha256?:string}>;
     evidence_quotes?: Array<{ id?: string; quote?: string }>;
-    ai_review?: { attempts?: Array<{ provider: string; status: string; reason?: string }> };
+    ai_review?: { selected_provider?: string; attempts?: Array<{ provider: string; status: string; reason?: string }> };
   };
   investigation?: {
     triage?: unknown;
@@ -87,6 +91,7 @@ export type Incident = {
     sha256?: string;
     diff?: string;
     model_generated?: boolean;
+    patch_provider?: string;
   };
   after_tests?: {
     passed?: boolean;
@@ -132,7 +137,9 @@ export type BenchmarkSummary = {
   sandbox?: string;
   total_incidents?: number;
   diagnosed_correctly?: number;
-  diagnosis_accuracy_pct?: number;
+  diagnosis_accuracy_pct?: number | null;
+  diagnoses_available?: number;
+  model_patches?: number;
   fixed_with_passing_tests?: number;
   fix_pass_rate_pct?: number;
   resolved_end_to_end?: number;
@@ -152,7 +159,7 @@ export type BenchmarkSummary = {
     service: string;
     incident_id: string;
     status: string;
-    diagnosed_correctly: boolean;
+    diagnosed_correctly: boolean | null;
     contract_passed: boolean;
     proof_valid: boolean;
     elapsed_seconds: number;

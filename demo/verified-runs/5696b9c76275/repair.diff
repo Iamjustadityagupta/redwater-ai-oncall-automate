@@ -1,0 +1,31 @@
+--- a/app.py
++++ b/app.py
+@@ -1,4 +1,4 @@
+-"""Orders service: breaks when upstream SDK returns {cents: int} amount objects."""
++"""Orders service: supports both legacy int and v2 {cents: int} amounts."""
+ import argparse
+ import json
+ import threading
+@@ -15,9 +15,10 @@
+         raise ValueError("lines must be a nonempty list")
+     total = 0
+     for line in lines:
+-        amt = line["amount"]  # BUG: upstream dependency sends {"cents": int} or int
+-        if type(amt) is bool:
+-            raise ValueError("amount cannot be bool")
++        raw = line["amount"]
++        amt = raw["cents"] if isinstance(raw, dict) else raw
++        if type(amt) is not int or amt < 0:
++            raise ValueError("amount must be a nonnegative integer")
+         total += amt
+     return {"sum_cents": total}
+ 
+@@ -26,7 +27,7 @@
+     parser = argparse.ArgumentParser()
+     parser.add_argument("--port", type=int, default=8080)
+     parser.add_argument("--log", type=Path, required=True)
+-    parser.add_argument("--revision", default="broken-v1")
++    parser.add_argument("--revision", default="healthy-v1")
+     parser.add_argument("--response-delay-ms", type=float, default=0)
+     args = parser.parse_args()
+     args.log.parent.mkdir(parents=True, exist_ok=True)

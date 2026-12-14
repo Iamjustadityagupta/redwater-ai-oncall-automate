@@ -1,0 +1,15 @@
+{
+  "status": "CONTRACT_PASSED_REVIEW_ONLY",
+  "baseline": {
+    "exit_code": 1,
+    "contract_marker": true
+  },
+  "candidate": {
+    "exit_code": 0,
+    "contract_marker": true
+  },
+  "approval_sha256": "a5eb3c7e28e717078f1e31c9b3a10631a55e8748e9b429c21c24a5b20e6f87f5",
+  "runner": "local_trusted_subprocess_not_docker",
+  "automatic_authority": false,
+  "note": "Local isolated subprocess verification (Docker not active); not a container sandbox."
+}

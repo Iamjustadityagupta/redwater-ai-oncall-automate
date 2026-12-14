@@ -1,13 +1,8 @@
-PYTHON ?= python
-.PHONY: demo test dashboard api doctor
-
-demo:
-	$(PYTHON) -m oncall demo
-test:
-	$(PYTHON) -m unittest discover -s tests
-dashboard:
+PYTHON ?= python3
+.PHONY: start test benchmark
+start:
 	$(PYTHON) start.py
-api:
-	$(PYTHON) -m apps.public-api.serve
-doctor:
-	$(PYTHON) -m oncall doctor
+test:
+	$(PYTHON) -m pytest -q
+benchmark:
+	$(PYTHON) evaluation/run_hackathon_benchmark.py

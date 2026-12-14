@@ -23,7 +23,7 @@ MAX_TOTAL = 12 * 1024 * 1024
 MAX_ZIP = 20 * 1024 * 1024
 MAX_FINDINGS = 500
 SKIP_DIRS = {'.git', '.hg', '.svn', 'node_modules', '.venv', 'venv', '__pycache__', 'dist', 'build', '.next', 'vendor', 'runs', '.idea', '.vscode', '.aws', '.ssh', '.secrets'}
-EXTENSIONS = {'.py', '.js', '.jsx', '.ts', '.tsx', '.json', '.toml', '.yaml', '.yml', '.log', '.jsonl', '.txt', '.sql', '.go', '.rs', '.java', '.c', '.cpp', '.h', '.cs', '.rb', '.php', '.sh', '.ps1'}
+EXTENSIONS = {'.kt', '.swift', '.dart', '.m', '.mm', '.ips', '.crash', '.wer', '.logcat', '.py', '.js', '.jsx', '.ts', '.tsx', '.json', '.toml', '.yaml', '.yml', '.log', '.jsonl', '.txt', '.sql', '.go', '.rs', '.java', '.c', '.cpp', '.h', '.cs', '.rb', '.php', '.sh', '.ps1'}
 SECRET_NAMES = re.compile(r'(?i)(^\.env(?:\.|$)|credential|secret|private.?key|^id_(?:rsa|ed25519)|^\.npmrc$|^\.pypirc$|^\.netrc$)')
 SENSITIVE = re.compile(r'(?i)(?:password|passwd|api[_-]?key|secret|access[_-]?token|authorization)\s*[\"\']?\s*[:=]\s*[\"\'][^\"\'\r\n]{4,}[\"\']')
 

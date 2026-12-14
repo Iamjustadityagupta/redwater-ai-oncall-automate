@@ -1,0 +1,40 @@
+--- a/app.py
++++ b/app.py
+@@ -1,4 +1,4 @@
+-"""Catalog service: defective N+1 unindexed lookup causing latency SLO violation."""
++"""Catalog service: indexed O(1) lookup."""
+ import argparse
+ import json
+ import threading
+@@ -10,6 +10,7 @@
+ from pathlib import Path
+ 
+ CATALOG_ROWS = [{"sku": f"sku-{i}", "price_cents": i * 100} for i in range(1, 21)]
++CATALOG_INDEX = {row["sku"]: row["price_cents"] for row in CATALOG_ROWS}
+ 
+ 
+ def process(payload):
+@@ -20,12 +21,8 @@
+     for sku in skus:
+         if not isinstance(sku, str):
+             raise ValueError("sku must be a string")
+-        # BUG: unindexed full scan with per-item DB query delay (~90ms per item)
+-        time.sleep(0.09)
+-        for row in CATALOG_ROWS:
+-            if row["sku"] == sku:
+-                matched.append(row["price_cents"])
+-                break
++        if sku in CATALOG_INDEX:
++            matched.append(CATALOG_INDEX[sku])
+     return {"count": len(matched), "prices_cents": matched}
+ 
+ 
+@@ -33,7 +30,7 @@
+     parser = argparse.ArgumentParser()
+     parser.add_argument("--port", type=int, default=8080)
+     parser.add_argument("--log", type=Path, required=True)
+-    parser.add_argument("--revision", default="broken-v1")
++    parser.add_argument("--revision", default="healthy-v1")
+     parser.add_argument("--response-delay-ms", type=float, default=0)
+     args = parser.parse_args()
+     args.log.parent.mkdir(parents=True, exist_ok=True)

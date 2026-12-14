@@ -5,7 +5,7 @@
   "service": "catalog",
   "severity": "P1",
   "target_file": "app.py",
-  "issue": "Catalog lookup executes a slow N+1 scan loop with sleep per item instead of indexed dict lookup, violating the 200ms p95 latency SLO.",
+  "issue": "Catalog lookup executes a slow N+1 scan loop with sleep per item instead of indexed dict lookup, violating the 100ms p95 latency SLO.",
   "olostep_query": "Python O(1) dictionary lookup vs linear scan N+1 query performance",
   "assumed_human_baseline_seconds": 1200,
   "baseline_requests": [

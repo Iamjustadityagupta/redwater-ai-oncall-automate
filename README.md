@@ -1,111 +1,60 @@
-# AEGIS OMEGA — Evidence-First AI On-Call Engineer
+# AEGIS OMEGA · AI on-call engineer
 
-AEGIS detects production-style failures, collects and redacts evidence, investigates root causes with local or free-tier AI failover, generates bounded patches, proves the fix via independent contract tests and a 20%/80% canary with auto-rollback, and seals a verifiable SHA-256 recovery proof before notifying Slack/n8n or opening a Draft PR.
+Investigate a checkout outage, inspect the proposed patch and verify recovery from saved HTTP measurements. This local rehearsal build uses bundled services and synthetic traffic. The default offline run uses a known repair, so you can evaluate the recovery checks without a model or API key.
 
-> **Safety boundary:** AEGIS is a controlled local reliability platform. Models have zero shell or merge authority—patches must pass independent verification contracts, exact SHA-256 approval digests, and canary recovery gates before promotion.
+## Review the demo in one minute
 
----
+Open **[DEMO.html](DEMO.html)** directly in a browser. Expand the checkout rollback and compare its candidate latency with the restored service. This report contains recorded results. To regenerate it from the included measurements, run the following command from the extracted project root. Only Python is required.
 
-## Architecture
-
-```mermaid
-flowchart LR
-    A["Fault Injection (6 Seeded Incidents)"] --> B["2-Window Error & Latency Detector"]
-    B --> C["Evidence Collector + Redaction"]
-    C --> D["AI Gateway (Gemini / Ollama / Docker Model / Offline)"]
-    C -. "Opt-in Public Query" .-> O["Olostep Knowledge API"]
-    D --> E["Bounded Patch Proposal (generic-python-v1)"]
-    E --> F["Independent Contract + Keploy Replay Gate"]
-    F -- "Fail" --> X["ESCALATED (Blocked)"]
-    F -- "Pass" --> G["Exact-Digest Draft PR (GitHub)"]
-    G --> H["20% Candidate / 80% Reference Canary"]
-    H -- "Gate Fail" --> R["Auto-Rollback (ROLLED_BACK)"]
-    H -- "Gate Pass" --> S["Sealed SHA-256 Proof + Recompute (RESOLVED)"]
-    S --> N["n8n Header-Auth Webhook -> Slack Summary"]
-```
-
----
-
-## Quick Start (Windows PowerShell / Linux / macOS)
-
-### 1. Python Setup & Unit Tests
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-api.txt httpx
-.\.venv\Scripts\python.exe -m unittest discover -s tests
+python -S evaluation/replay.py
 ```
 
-### 2. Run the Command Center UI (Standalone Demo Mode or Full-Stack)
+The replay checks seven unsigned bundles. It exits with an error if a required scenario, sample file or gate fails validation. The original local paths in error logs are private, so the portable copies omit failure logs and evidence excerpts and have fresh manifests. The raw canary and restoration samples are unchanged.
 
-**Frontend Standalone (No Backend Required — Built-in Demo Mode):**
-```powershell
-cd apps/command-center
-npm ci
-npm run dev
-```
-Open `http://127.0.0.1:3000`. The dashboard boots immediately in **Demo Mode** with `INC-001`, interactive scenario simulation (`Run Incident` → `Break Production & Run`), simulated notifications, Original vs. Fixed repair diff viewer, and an illustrative proof preview. Demo mode does not verify SHA-256 manifests or publish external actions.
+## Start here
 
-**Full-Stack Mode (FastAPI + Next.js):**
-Terminal 1 (repository root):
-```powershell
-.\.venv\Scripts\python.exe -m apps.public-api.serve
-```
-Copy the printed local bearer token, open `http://127.0.0.1:3000`, click **Run Incident**, paste the token into **Local API Bearer Token**, and click **Break Production & Run** or **Run Benchmark**.
+Extract the archive into a new writable folder. Install Python 3.12 and Node.js 22 or 24 with npm on your PATH. The first launch needs internet access for dependencies and may take several minutes.
 
-*(Legacy zero-dependency dashboard remains available via `python start.py` at `http://127.0.0.1:8765`.)*
+- **Windows** — Double-click **START-LIVE.cmd**. It runs `python start.py`.
+- **macOS or Linux** — Run `python3 start.py` from this folder.
 
-### Submission & Demo Materials
-- **Pitch Deck:** [docs/PITCH-DECK.md](docs/PITCH-DECK.md) & interactive slides `docs/pitch-deck.html`
-- **Demo Video Script:** [docs/DEMO-VIDEO-SCRIPT.md](docs/DEMO-VIDEO-SCRIPT.md)
-- **Linux CI Workflow:** [.github/workflows/ci.yml](.github/workflows/ci.yml)
+The launcher creates a virtual environment, installs dependencies, builds the dashboard and opens a paired browser tab. Keep the terminal open. Press Ctrl+C there to stop both services.
 
-### 3. Unified Single-Incident CLI & Phase 4 Benchmark
-```powershell
-# List all 6 seeded scenarios
-python -m oncall.orchestrator list
+**Already using port 3000 or 8000?** The launcher tries the next available pair on loopback. Use the tab it opens. If the browser stays closed, open the private one-use link from the terminal within two minutes. Keep the link out of screenshots. Restart the launcher for a fresh link.
 
-# Trigger a single fault and emit an alert payload
-python -m oncall.orchestrator break wrong-env-config
+## Walk through one incident
 
-# Run one incident end-to-end (offline deterministic or live local AI)
-python -m oncall.orchestrator run null-pointer-deploy --provider offline --sandbox auto
-python -m oncall.orchestrator run slow-query-regression --provider ollama --sandbox docker
+1. Wait for **Live API**. Choose **Configure checkout run**, leave the provider on **offline** and select **Run Controlled Incident**.
+2. Inspect the failing requests, diagnosis and diff. A separate contract must fail on the broken service and pass on the candidate. A canary checks a fraction of traffic before rollout.
+3. Open **Recovery Proof** and select **Recompute & Verify Proof**. Compare the decision from saved measurements with the integrity check. SHA-256 detects changes relative to the saved manifest. The manifest is unsigned, so it cannot authenticate its author or rule out replacement of the entire bundle.
+4. For the failure path, open **Run Incident**, enable **Simulate post-deploy fault** and run again. Look for **ROLLED_BACK**. Inspect both records in **Incident History**. Run artifacts live under `runs/`.
 
-# Simulate a post-deploy regression to exercise auto-rollback
-python -m oncall.orchestrator run null-pointer-deploy --simulate-rollback
+## Rehearse the safety paths
 
-# Run all 6 seeded scenarios + rollback safety drill (writes runs/benchmark-latest.json & .md)
-python evaluation/run_hackathon_benchmark.py
-```
+In **Run Incident**, select a checkout preset and then **Run Controlled Incident**. Each preset switches to offline mode and clears external actions. The benchmark always runs the six scenarios and the rollback drill offline.
 
----
+| Preset | Expected outcome | Evidence to inspect |
+|---|---|---|
+| Recover | RESOLVED | Broken contract fails, candidate passes, canary agrees with saved proof |
+| Block patch | ESCALATED | Ineffective patch fails the contract before a canary starts |
+| Roll back | ROLLED_BACK | Candidate latency fails, then ten probes check the restored service |
 
-## Measured Phase 4 Benchmark (Local `offline` Mode, Non-Docker Subprocess Verification)
+For an emergency stop, set `$env:AEGIS_DISABLE_REMEDIATION = '1'` before launching the API. This blocks new orchestrated runs and their draft PR publication. It does not terminate an already running subprocess. Remove the variable and restart to resume.
 
-Measured locally via `python evaluation/run_hackathon_benchmark.py` (`provider="offline"`, `sandbox="auto"`):
+AI diagnoses are hypotheses. The benchmark counts available diagnoses and model patches separately. Correctness requires review. A model diff that differs from the approved checkout or other scenario fixture is saved for review and blocked before host execution, even with Docker selected for the contract. This conservative policy can block a valid alternative fix.
 
-| Scenario | Failure Mode | Service | Outcome | Contract | Proof Integrity | Agent Time | Assumed Human Baseline |
-|---|---|---|---|---|---|---:|---:|
-| `null-pointer-deploy` | Missing key (`KeyError`) | `checkout` | `RESOLVED` | PASS | PASS | 10.86s | 900s |
-| `wrong-env-config` | Unparsed env string (`TypeError`) | `pricing` | `RESOLVED` | PASS | PASS | 11.06s | 720s |
-| `slow-query-regression` | N+1 unindexed scan (SLO breach) | `catalog` | `RESOLVED` | PASS | PASS | 16.78s | 1200s |
-| `division-zero-crash` | Empty-batch `ZeroDivisionError` | `billing` | `RESOLVED` | PASS | PASS | 10.94s | 600s |
-| `bad-dependency-schema` | Upstream `{cents}` payload bump | `orders` | `RESOLVED` | PASS | PASS | 11.09s | 1080s |
-| `memory-cache-leak` | Unbounded cache growth (`MemoryError`) | `session-cache` | `RESOLVED` | PASS | PASS | 11.28s | 1500s |
-| `null-pointer-deploy` *(drill)* | Injected post-deploy latency fault | `checkout` | `ROLLED_BACK` | PASS | PASS | 32.55s | — |
+## What the result establishes
 
-- **Resolved end-to-end:** `6/6` (`100.0%` contract pass rate in controlled local benchmark)
-- **Mean local MTTR:** `12.0s` (vs. `1000.0s` assumed human baseline)
-- **Safety rollback drill:** `ROLLED_BACK` cleanly restored known-good service
+**Live API** means a local backend is connected. A passing run measures one controlled service over a limited window. The dashboard starts without invented incidents or proof. No production deployment, autonomous merge or production MTTR is demonstrated.
 
----
+For an optional local model, use **Settings → Check Providers**, then choose **ollama** for a run. Check the recorded patch source before attributing a fix to AI. A listed model only confirms inventory. Leave cloud consent unchecked for local work.
 
-## Integrations & Sponsor Tools
+## Review the implementation
 
-- **GitHub Draft PR (`oncall/github_review.py`):** Supports both the synthetic checkout patch (`plan`/`publish`) and generalized `generic-python-v1` patches (`plan_generic`/`publish_generic`) with `--approve-sha256` + `--allow-external`. Never auto-merges.
-- **Keploy (`oncall/hackdays.py`):** Operator-consented replay wrapper (`keploy_replay`) integrated into the orchestrator's verification stage.
-- **Olostep (`oncall/hackdays.py`):** Opt-in public documentation lookup (`--allow-external` + `AEGIS_OLOSTEP_CREDITS_CONFIRMED=true`); kept separate from raw evidence.
-- **n8n + Slack (`integrations/hackdays/n8n-workflow.example.json`, `integrations/slack/adapter.py`):** Inactive Header-Auth (`X-Aegis-Token`) workflow template forwarding terminal incident summaries to `#oncall-incidents`, with run-ID deduplication in `oncall.hackdays.notification`.
-- **MCP & Bitsbee (`oncall/hackdays_mcp.py`, `integrations/hackdays/vscode-mcp.example.json`):** Read-only local stdio MCP server exposing `incident_summary`.
+- [Architecture](docs/Architecture.pdf) follows the request through detection, repair, rollout and verification.
+- [Validation](docs/VALIDATION.md) records the six scenarios, rollback drill and limits.
+- [Diagnostics](docs/DIAGNOSTICS.md) covers optional read-only crash reports and source matching.
+- Start with `oncall/orchestrator.py`, `apps/public-api/main.py` and `apps/command-center/app/page.tsx`. Older internal module names and the compatibility server remain for existing imports and tests.
 
-See [docs/HACKDAYS-INTEGRATIONS.md](docs/HACKDAYS-INTEGRATIONS.md), [docs/V68-BACKEND.md](docs/V68-BACKEND.md), and [docs/V69-BACKEND.md](docs/V69-BACKEND.md) for detailed configuration and security boundaries.
+After setup, use the Python executable in `.venv/Scripts/` on Windows or `.venv/bin/` on Unix with `-m pytest -q` for tests or `evaluation/run_hackathon_benchmark.py` for a fresh benchmark.

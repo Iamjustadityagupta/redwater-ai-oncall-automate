@@ -4,6 +4,7 @@ import difflib
 import hashlib
 import json
 import math
+import shlex
 import shutil
 import socket
 import sqlite3
@@ -29,6 +30,28 @@ gateway = domain("domains.04-agentic-intelligence.model-gateway.omega_ai")
 candidate_slot = domain("domains.08-deployment-and-recovery.traffic-management.engine").candidate_slot
 rollback_status = domain("domains.08-deployment-and-recovery.rollback-controller.engine").rollback_status
 recalculate = domain("domains.09-verification.evidence-integrity.recompute").recalculate
+
+
+assert_enabled = domain("domains.06-trust-and-security.emergency-kill-switch.engine").assert_enabled
+
+
+def check_local_candidate(candidate, healthy, broken, simulated):
+    """Only bundled bytes may reach a host subprocess, including after Docker checks."""
+    assert_enabled()
+    trusted = broken + "\n# simulated ineffective patch\n" if simulated else healthy
+    if candidate.replace(b"\r\n", b"\n") != trusted.encode("utf-8"):
+        raise PermissionError("Candidate differs from trusted fixture. Review the saved diff manually. Local execution blocked.")
+
+
+def observation_record(windows, budget):
+    """Expose numerical symptoms without leaking the seeded cause to the model."""
+    lines = []
+    for index, row in enumerate(windows, 1):
+        lines.append(f"Window {index}: {row['requests']} probes, {row['server_errors']} server errors, "
+                     f"{row['failed_assertions']} incorrect responses, p95 {row['p95_latency_ms']} ms "
+                     f"(budget {budget} ms).")
+    text = "\n".join(lines)
+    return {"id": "OBS", "path": "observations.txt", "text": text, "sha256": _sha(text.encode())}
 
 
 def _now():
@@ -263,6 +286,10 @@ def _verify_proposal(proposal_dir, contract_path, approval_sha256, *, sandbox="a
     if approval_sha256 != m.get("approval_sha256"):
         raise ValueError("Approval mismatch")
 
+    actual = hd.semantic(folder / "baseline", folder / "candidate", contract_path)
+    if any(actual[key] != m.get(key) for key in ("approval_sha256", "candidate_sha256", "baseline_sha256")):
+        raise ValueError("Proposal contents changed since approval")
+
     b_res = _run_contract(contract_path, folder / "baseline", sandbox="local")
     if b_res != {"exit_code": 1, "contract_marker": True}:
         result = {"status": "BLOCKED_BASELINE_NOT_REPRODUCED", "baseline": b_res, "runner": "local_trusted_subprocess_not_docker", "automatic_authority": False}
@@ -299,6 +326,7 @@ def _prepare_proposal(scenario, proposal_dir, *, provider="offline", consent_ext
             allow_external=consent_external,
         )
 
+    attempts = []
     if not simulate_bad_patch and provider == "auto":
         try:
             return b68.prepare(
@@ -311,8 +339,10 @@ def _prepare_proposal(scenario, proposal_dir, *, provider="offline", consent_ext
                 send=ai_send,
                 allow_external=consent_external,
             )
-        except Exception:
-            pass
+        except gateway.AIError:
+            # Preserve a safe account of provider failure without recording source or credentials.
+            attempts.append({"provider": "auto", "status": "FALLBACK",
+                             "reason": "No validated model patch. Using the known fixture."})
 
     # Deterministic proposal (offline mode, bad-patch simulation, or auto fallback after AI unavailable).
     _, entries, test_bytes = b68.clean_tree(sc_dir / "broken", contract_path)
@@ -337,7 +367,7 @@ def _prepare_proposal(scenario, proposal_dir, *, provider="offline", consent_ext
         "contract_sha256": _sha(test_bytes),
         "diff_sha256": _sha(diff_bytes),
         "ai": {"provider": "deterministic-fixture" if not simulate_bad_patch else "simulated-bad-patch", "mode": provider},
-        "attempts": [],
+        "attempts": attempts,
         "automatic_authority": False,
     }
     (out / "proposal.json").write_bytes(b68.dump(manifest).encode())
@@ -383,6 +413,23 @@ def break_target(scenario_id, output=ROOT / "runs"):
     return alert
 
 
+def _replay_candidate(command, candidate, expected):
+    # Only the generated command is eligible to authorize publication.
+    if command != "candidate":
+        result = hd.keploy_replay(command, consent=True)
+        return {**result, "candidate_sha256": None, "scope": "custom-diagnostic"}
+    app = candidate.resolve()
+    if candidate.is_symlink() or _sha(app.read_bytes()) != expected:
+        raise ValueError("Candidate changed before replay")
+    args = [sys.executable, "-I", "-B", str(app), "--port", "8080",
+            "--log", str(app.parent.parent / "keploy-service.jsonl")]
+    cmd = subprocess.list2cmdline(args) if sys.platform == "win32" else shlex.join(args)
+    result = hd.keploy_replay(cmd, consent=True)
+    if _sha(app.read_bytes()) != expected:
+        raise ValueError("Candidate changed during replay")
+    return {**result, "candidate_sha256": expected, "scope": "generated-candidate"}
+
+
 def _keploy_publication_allowed(incident, proposal_digest):
     """Require a successful replay receipt associated with this proposal.
 
@@ -395,7 +442,12 @@ def _keploy_publication_allowed(incident, proposal_digest):
             and isinstance(receipt, dict) and receipt.get("status") == "CLI_EXIT_ZERO"
             and type(receipt.get("exit_code")) is int and receipt["exit_code"] == 0
             and isinstance(proposal_digest, str) and bool(proposal_digest)
-            and receipt.get("proposal_sha256") == proposal_digest)
+            and receipt.get("proposal_sha256") == proposal_digest
+            and receipt.get("scope") == "generated-candidate"
+            and isinstance(incident.get("repair"), dict)
+            and isinstance(receipt.get("candidate_sha256"), str)
+            and len(receipt["candidate_sha256"]) == 64
+            and receipt["candidate_sha256"] == incident["repair"].get("candidate_sha256"))
 
 
 def run_incident(
@@ -424,6 +476,11 @@ def run_incident(
     from packages.local_config import load_local_env
 
     load_local_env()
+    assert_enabled()
+    if sandbox not in ("auto", "local", "docker"):
+        raise ValueError("Invalid verification sandbox")
+    if simulate_bad_patch and simulate_rollback:
+        raise ValueError("Choose only one fault drill")
     if provider not in gateway.MODES:
         raise ValueError(f"Unknown AI mode: {provider}")
     if provider in gateway.CLOUD and consent_external is not True:
@@ -447,6 +504,7 @@ def run_incident(
         "status": "RUNNING",
         "started_at": _now(),
         "provider": provider,
+        "postdeploy_fault_injected": simulate_rollback,
         "assumed_human_baseline_seconds": scenario.get("assumed_human_baseline_seconds", 900),
         "timeline": [],
         "sponsor_receipts": {},
@@ -500,6 +558,7 @@ def run_incident(
         w2 = _measure(active.port, scenario["fault_requests"], count=10, delay=0.005)
         incident["alert_windows"] = [w1, w2]
         budget = float(scenario.get("latency_budget_ms", 200.0))
+        incident["latency_budget_ms"] = budget
         fault_detected = any(
             (w.get("error_rate") or 0) >= 0.2 or w.get("failed_assertions", 0) > 0 or (w.get("p95_latency_ms") or 0) > budget
             for w in (w1, w2)
@@ -518,6 +577,9 @@ def run_incident(
 
         # 3. Evidence + AI diagnosis + optional Olostep
         evidence = collect(folder, ["failure.jsonl", "broken/app.py", "recent-change.txt"])
+        observations = observation_record([w1, w2], budget)
+        evidence["records"].insert(0, observations)
+        (folder / "observations.txt").write_bytes(observations["text"].encode())
         if monitor_context is not None:
             evidence["records"].extend(monitor_context["records"])
         (folder / "evidence.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")
@@ -525,8 +587,9 @@ def run_incident(
 
         if provider != "offline":
             try:
-                diag = gateway.analyze(evidence, provider, consent=consent_external)
-                diag["diagnosed_correctly"] = True
+                diag = gateway.analyze(evidence, provider, consent=consent_external, send=ai_send)
+                diag["diagnosed_correctly"] = None
+                diag["assessment"] = "Requires operator review"
             except Exception as exc:
                 diag = {
                     "suspected_cause": scenario["issue"],
@@ -534,7 +597,8 @@ def run_incident(
                     "next_check": "Verify candidate against contract",
                     "proposed_fix": "Apply minimal bounded fix",
                     "ai_error": type(exc).__name__,
-                    "diagnosed_correctly": False,
+                    "diagnosed_correctly": None,
+                    "assessment": "Diagnosis unavailable. Showing scenario description",
                 }
         else:
             diag = {
@@ -543,8 +607,13 @@ def run_incident(
                 "next_check": "Reproduce regression via independent contract",
                 "proposed_fix": f"Patch {scenario['service']} ({scenario['category']})",
                 "mode": "offline-deterministic",
-                "diagnosed_correctly": True,
+                "diagnosed_correctly": None,
+                "assessment": "Known scenario supplied",
             }
+        diag["observations"] = observations["text"].splitlines()
+        citations = {q["id"] for q in diag.get("evidence_quotes", [])}
+        diag["citation_sources"] = [{"id": r["id"], "path": r["path"], "sha256": r.get("sha256")}
+                                    for r in evidence["records"] if r["id"] in citations]
         incident["diagnosis"] = diag
 
         if allow_external and scenario.get("olostep_query"):
@@ -555,7 +624,7 @@ def run_incident(
         else:
             olostep_res = {"provider": "Olostep", "status": "SKIPPED_CONSENT_OR_OFFLINE"}
         incident["sponsor_receipts"]["olostep"] = olostep_res
-        event("DIAGNOSED", f"Root cause identified: {diag['suspected_cause'][:120]}")
+        event("DIAGNOSED", f"Suspected cause: {diag['suspected_cause'][:120]}")
 
         # 4. Patch proposal (generic-python-v1)
         proposal_dir = folder / "proposal"
@@ -567,6 +636,8 @@ def run_incident(
             simulate_bad_patch=simulate_bad_patch,
             ai_send=ai_send,
         )
+        if provider == "auto" and manifest["ai"].get("provider") == "deterministic-fixture":
+            event("PATCH_FALLBACK", "No validated model patch. Using the known fixture.")
         patch_diff = (proposal_dir / "patch.diff").read_text(encoding="utf-8")
         (folder / "repair.diff").write_text(patch_diff, encoding="utf-8")
         cand_dir = folder / "candidate"
@@ -580,10 +651,12 @@ def run_incident(
             "approval_sha256": manifest["approval_sha256"],
             "candidate_sha256": _sha(cand_bytes),
             "diff": patch_diff,
-            "model_generated": provider != "offline" and not simulate_bad_patch,
+            "model_generated": manifest["ai"].get("provider") not in ("deterministic-fixture", "simulated-bad-patch"),
+            "patch_provider": manifest["ai"].get("provider"),
         }
         event("PATCH_PROPOSED", f"Generated candidate patch (digest {manifest['approval_sha256'][:12]})")
 
+        check_local_candidate(cand_bytes, healthy_src, broken_src, simulate_bad_patch)
         # 5. Independent contract + Keploy verify gate
         verification = _verify_proposal(proposal_dir, sc_dir / "contract.py", manifest["approval_sha256"], sandbox=sandbox)
         incident["after_tests"] = {
@@ -594,9 +667,11 @@ def run_incident(
             "candidate": verification.get("candidate"),
         }
 
-        if keploy_command:
+        if not incident["after_tests"]["passed"]:
+            keploy_res = {"status": "SKIPPED_CONTRACT_FAILED"}
+        elif keploy_command:
             try:
-                keploy_res = hd.keploy_replay(keploy_command, consent=True)
+                keploy_res = _replay_candidate(keploy_command, cand_dir / "app.py", _sha(cand_bytes))
             except Exception as exc:
                 keploy_res = {"status": "CLI_FAILED", "reason": str(exc)}
         else:
@@ -620,16 +695,8 @@ def run_incident(
                     pr_receipt = {**pr_plan, "status": "BLOCKED_KEPLOY_REQUIRED",
                                   "reason": "Successful Keploy replay required before publication"}
                 elif approve_pr and allow_external:
-                    pr_receipt = github_review.publish_generic(
-                        proposal_dir,
-                        repo,
-                        target_path,
-                        pr_plan["approval_sha256"],
-                        allow_external=True,
-                        scenario_id=scenario_id,
-                        request=pr_request or github_review.api,
-                        verify_fn=lambda d: _verify_proposal(d, sc_dir / "contract.py", manifest["approval_sha256"], sandbox=sandbox),
-                    )
+                    # A pre-run flag cannot approve a digest that does not yet exist.
+                    pr_receipt = {**pr_plan, "reason": "Review the plan and approve its SHA-256 after recovery"}
                 else:
                     pr_receipt = pr_plan
                 incident["sponsor_receipts"]["github"] = pr_receipt
@@ -638,6 +705,7 @@ def run_incident(
                 incident["sponsor_receipts"]["github"] = {"status": "SKIPPED_NO_REPO"}
 
             # 7. Canary + recovery gate + auto-rollback
+            check_local_candidate((cand_dir / "app.py").read_bytes(), healthy_src, broken_src, simulate_bad_patch)
             active.stop()
             try:
                 active = LocalHttpService(
@@ -680,9 +748,16 @@ def run_incident(
                     active.stop()
                 event("ROLLBACK", str(exc))
                 active = LocalHttpService(folder / "healthy" / "app.py", folder / "rollback.jsonl", "rollback-known-good")
-                incident["rollback"] = _measure(active.port, scenario["fault_requests"], count=10, delay=0.005)
+                rollback_start = time.monotonic()
+                rows = [_probe_case(active.port, scenario["fault_requests"][i % len(scenario["fault_requests"])])
+                        for i in range(10)]
+                incident["rollback"] = _summarize(rows, time.monotonic() - rollback_start)
+                (folder / "rollback-samples.json").write_text(json.dumps(rows), encoding="utf-8")
                 incident["status"] = rollback_status(incident["rollback"])
-                event(incident["status"], "Auto-rollback restored known-good service")
+                if incident["rollback"]["p95_latency_ms"] > budget:
+                    incident["status"] = "ESCALATED"
+                event(incident["status"], "Known-good service restored" if incident["status"] == "ROLLED_BACK"
+                      else "Rollback checks failed. Operator intervention required")
     except Exception as exc:
         incident["status"] = "ESCALATED"
         incident["error"] = f"{type(exc).__name__}: {exc}"
@@ -714,6 +789,8 @@ def run_incident(
 
         incident["sponsor_receipts"]["slack_preview"] = slack_message(incident)
         if notify_n8n and allow_external:
+            # The webhook adapter reads the terminal record from disk.
+            (folder / "incident.json").write_text(json.dumps(incident, indent=2), encoding="utf-8")
             try:
                 incident["sponsor_receipts"]["n8n"] = hd.notification(
                     incident_id,
@@ -749,7 +826,11 @@ def _load_run_folder(incident_id, runs_dir=ROOT / "runs"):
     folder = (base / incident_id).resolve()
     if not folder.is_relative_to(base) or not (folder / "incident.json").is_file():
         raise ValueError("Incident not found")
+    if not verify_proof(folder)["valid"]:
+        raise ValueError("Incident proof integrity failed")
     incident = json.loads((folder / "incident.json").read_text(encoding="utf-8"))
+    if incident.get("id") != incident_id:
+        raise ValueError("Incident ID mismatch")
     return folder, incident
 
 
@@ -800,6 +881,18 @@ def publish_incident_pr(incident_id, repo, approved_sha256, *, allow_external=Fa
     m = b68.read_json(proposal_dir / "proposal.json")
     if not _keploy_publication_allowed(incident, m.get("approval_sha256")):
         raise ValueError("Publication blocked: successful Keploy replay required for this proposal")
+    assert_enabled()
+    proof = recalculate(folder)
+    if incident.get("status") != "RESOLVED" or not proof.get("valid") or proof.get("decision") != "PASS":
+        raise ValueError("Publication requires verified recovery")
+    if _sha((proposal_dir / "candidate" / "app.py").read_bytes()) != incident["repair"]["candidate_sha256"]:
+        raise ValueError("Candidate differs from replayed patch")
+    trusted = load_scenario(scenario_id)["folder"]
+    check_local_candidate((proposal_dir / "candidate" / "app.py").read_bytes(),
+                          (trusted / "healthy" / "app.py").read_text(encoding="utf-8"), "", False)
+    if (contract_path.read_bytes() != (trusted / "contract.py").read_bytes()
+            or (proposal_dir / "baseline" / "app.py").read_bytes() != (trusted / "broken" / "app.py").read_bytes()):
+        raise ValueError("Stored contract or baseline differs from trusted scenario")
     pr_receipt = github_review.publish_generic(
         proposal_dir,
         repo,
@@ -849,9 +942,11 @@ def run_benchmark(output=ROOT / "runs", *, provider="offline", consent_external=
             "service": sc["service"],
             "incident_id": inc["id"],
             "status": inc["status"],
-            "diagnosed_correctly": bool(inc.get("diagnosis", {}).get("diagnosed_correctly")),
+            "diagnosed_correctly": inc.get("diagnosis", {}).get("diagnosed_correctly"),
+            "diagnosis_available": bool(inc.get("diagnosis", {}).get("suspected_cause")) and not inc["diagnosis"].get("ai_error"),
+            "model_generated": inc.get("repair", {}).get("model_generated", False),
             "contract_passed": bool(inc.get("after_tests", {}).get("passed")),
-            "proof_valid": bool(inc.get("proof_integrity", {}).get("valid")),
+            "proof_valid": inc.get("proof_integrity", {}).get("valid") is True and inc.get("proof_recomputed", {}).get("valid") is True,
             "elapsed_seconds": inc["elapsed_seconds"],
             "assumed_human_baseline_seconds": inc["assumed_human_baseline_seconds"],
             "folder": str(folder),
@@ -870,7 +965,9 @@ def run_benchmark(output=ROOT / "runs", *, provider="offline", consent_external=
         "scenario_id": "null-pointer-deploy (postdeploy-rollback-drill)",
         "incident_id": rb_inc["id"],
         "status": rb_inc["status"],
-        "rolled_back_cleanly": rb_inc["status"] == "ROLLED_BACK",
+        "rolled_back_cleanly": (rb_inc["status"] == "ROLLED_BACK"
+                               and rb_inc.get("proof_integrity", {}).get("valid") is True
+                               and rb_inc.get("proof_recomputed", {}).get("valid") is True),
         "elapsed_seconds": rb_inc["elapsed_seconds"],
         "folder": str(rb_folder),
     }
@@ -888,7 +985,9 @@ def run_benchmark(output=ROOT / "runs", *, provider="offline", consent_external=
         "sandbox": sandbox,
         "total_incidents": total,
         "diagnosed_correctly": diagnosed,
-        "diagnosis_accuracy_pct": round(100.0 * diagnosed / total, 1) if total else 0.0,
+        "diagnosis_accuracy_pct": None,
+        "diagnoses_available": sum(r["diagnosis_available"] for r in records),
+        "model_patches": sum(r["model_generated"] for r in records),
         "fixed_with_passing_tests": fixed,
         "fix_pass_rate_pct": round(100.0 * fixed / total, 1) if total else 0.0,
         "resolved_end_to_end": resolved,
@@ -900,8 +999,22 @@ def run_benchmark(output=ROOT / "runs", *, provider="offline", consent_external=
         "note": "Human baseline seconds are reference assumptions per scenario; agent timings are measured locally.",
     }
     output.mkdir(parents=True, exist_ok=True)
-    (output / "benchmark-latest.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    tmp = output / f".benchmark-{uuid.uuid4().hex}.tmp"
+    try:
+        tmp.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+        tmp.replace(output / "benchmark-latest.json")
+    finally:
+        tmp.unlink(missing_ok=True)
     return summary
+
+
+def benchmark_passed(summary):
+    rows = summary["runs"]
+    return (len(rows) == summary["total_incidents"] == 6
+            and len({row["scenario_id"] for row in rows}) == 6
+            and all(row["status"] == "RESOLVED" and row["proof_valid"]
+                    and row["contract_passed"] and row.get("diagnosis_available", row.get("diagnosed_correctly")) for row in rows)
+            and summary["rollback_safety_drill"]["rolled_back_cleanly"] is True)
 
 
 def main():
@@ -920,10 +1033,10 @@ def main():
     run_p.add_argument("--simulate-bad-patch", action="store_true")
     run_p.add_argument("--simulate-rollback", action="store_true")
     run_p.add_argument("--repo")
-    run_p.add_argument("--approve-pr", action="store_true")
+    run_p.add_argument("--approve-pr", action="store_true", help="Compatibility flag. Publication requires separate review of the resulting SHA-256.")
     run_p.add_argument("--allow-external", action="store_true")
     run_p.add_argument("--notify-n8n", action="store_true")
-    run_p.add_argument("--keploy-command")
+    run_p.add_argument("--keploy-command", help="Use candidate to replay the generated app on port 8080. Custom commands are diagnostic only.")
 
     bm = sub.add_parser("benchmark", help="Run all 6 scenarios + rollback drill")
     bm.add_argument("--output", default=str(ROOT / "runs"))
@@ -957,7 +1070,7 @@ def main():
         return 0 if inc["status"] == "RESOLVED" else 2
     res = run_benchmark(args.output, provider=args.provider, consent_external=args.allow_external, sandbox=args.sandbox)
     print(json.dumps(res, indent=2))
-    return 0
+    return 0 if benchmark_passed(res) else 2
 
 
 if __name__ == "__main__":

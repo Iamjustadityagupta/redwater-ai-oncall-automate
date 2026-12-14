@@ -1,0 +1,3 @@
+EventType=APPCRASH
+AppName=Example.exe
+Exception Code: 0xc0000005

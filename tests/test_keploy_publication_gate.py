@@ -18,6 +18,11 @@ def test_gate_rejects_unverified_receipts(receipt):
 def test_gate_requires_contract_and_keploy():
     receipt = {"status": "CLI_EXIT_ZERO", "exit_code": 0, "proposal_sha256": "digest"}
     incident = {"after_tests": {"passed": True}, "sponsor_receipts": {"keploy": receipt}}
+    assert not orch._keploy_publication_allowed(incident, "digest")
+    incident["repair"] = {"candidate_sha256": "a" * 64}
+    receipt.update(scope="generated-candidate", candidate_sha256="b" * 64)
+    assert not orch._keploy_publication_allowed(incident, "digest")
+    receipt["candidate_sha256"] = "a" * 64
     assert orch._keploy_publication_allowed(incident, "digest")
     incident["after_tests"]["passed"] = False
     assert not orch._keploy_publication_allowed(incident, "digest")

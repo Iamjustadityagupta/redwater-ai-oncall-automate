@@ -1,0 +1,28 @@
+--- a/app.py
++++ b/app.py
+@@ -1,4 +1,4 @@
+-"""Session cache service: unbounded cache leak past capacity limit."""
++"""Session cache service: bounded FIFO eviction prevents capacity overflow."""
+ import argparse
+ import json
+ import threading
+@@ -16,8 +16,8 @@
+     sid = payload.get("session_id")
+     if not isinstance(sid, str) or not sid:
+         raise ValueError("session_id must be a nonempty string")
+-    if len(_CACHE) >= MAX_CACHE_ENTRIES:  # BUG: never evicts old entries before appending
+-        raise MemoryError("session cache exceeded capacity")
++    while len(_CACHE) >= MAX_CACHE_ENTRIES:
++        _CACHE.pop(0)
+     _CACHE.append({"session_id": sid, "user": payload.get("user", "anon")})
+     return {"cached": True, "cache_size": len(_CACHE)}
+ 
+@@ -26,7 +26,7 @@
+     parser = argparse.ArgumentParser()
+     parser.add_argument("--port", type=int, default=8080)
+     parser.add_argument("--log", type=Path, required=True)
+-    parser.add_argument("--revision", default="broken-v1")
++    parser.add_argument("--revision", default="healthy-v1")
+     parser.add_argument("--response-delay-ms", type=float, default=0)
+     args = parser.parse_args()
+     args.log.parent.mkdir(parents=True, exist_ok=True)

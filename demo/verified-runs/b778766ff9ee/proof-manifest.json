@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "algorithm": "sha256",
+  "files": {
+    "incident.json": "854dd16a3350ccc339ec1cca2ec4f2765f47c3babd9d37e7636a9f1c99bf9228",
+    "audit.jsonl": "15ec176770d5a00c3dacecf4410d91ee941b67c689f93e20e59f5dd34399b66e",
+    "repair.diff": "d2e445b910fbbc0ad50922e2b3a47d80f6e331ab5aca3a754dfa6d621525604f",
+    "baseline.jsonl": "a3c66fb2865af8d3f3bc51d419022eb0389691d8188db79883295f26fa34532b",
+    "recovery.jsonl": "9768556d50d1be9aa18f3328b7a3bec08a7178e6667fae0e8548d3a798acd806",
+    "reference.jsonl": "00f3bb7af4a3ab480a13fb1796ddb1f92737cd70a02270336df869654eb82d9f",
+    "canary-samples.json": "82b40e5824f35033ab2e48c0d8706624ca8cdbd65cbf8628df92dfc35a9de7b7",
+    "verification-contract.py": "769b68618da82a9922b5975e89968b8556be9936674c3313c04777876d33c408",
+    "proposal/proposal.json": "736f3f9d524aae954c26146ef51c1620b041d8d13437cd68a58f1e633d22e183",
+    "proposal/patch.diff": "3f22607cd5551495a30f35f3374fce168f2d003da5bf30c27b8fba8cf28e8975",
+    "proposal/verification.json": "f63b1d2ab071ecd4478195148dc11ce7bbcd22b52ecef5d4a9d28bf426e19061",
+    "proposal/baseline/app.py": "b6bb82bfff5dffd8cd8d5a11ceb133f8876d95dff4aa256652e37a93dedf1bfc",
+    "proposal/candidate/app.py": "58899f38601454eeee0d70698abcf2dde1aefa8190f9bd217a19b9bb9701d7e5",
+    "candidate/app.py": "58899f38601454eeee0d70698abcf2dde1aefa8190f9bd217a19b9bb9701d7e5",
+    "broken/app.py": "8be483954e795e6af6813dc3ebfe485f79b776c43d1dd681c7bdc0b953dbfede",
+    "healthy/app.py": "f1e7f67a394083aa18c7ee5fa803d9f680648f037bc5a5339f3e5f3ad558a54f"
+  },
+  "notice": "Integrity relative to this manifest; unsigned, not a tamper-proof or authenticity guarantee."
+}

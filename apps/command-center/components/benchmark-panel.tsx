@@ -21,30 +21,30 @@ export default function BenchmarkPanel({
       <div className="card">
         <div className="card-head">
           <div>
-            <h2>Phase 4 Multi-Incident Benchmark</h2>
+            <h2>Multi-Incident Benchmark</h2>
             <p className="muted" style={{ margin: "4px 0 0", fontSize: 12 }}>
-              Runs all 6 seeded failure modes plus a post-deploy rollback drill and records measured diagnosis, test pass rate, and MTTR.
+              Runs all 6 seeded failure modes plus a post-deploy rollback drill and records diagnosis availability, test pass rate, and MTTR.
             </p>
           </div>
           <button className="btn btn-primary" disabled={!canRun || busy} onClick={onRunBenchmark}>
-            {busy ? "Running…" : "Run Phase 4 Benchmark"}
+            {busy ? "Running…" : "Run Benchmark"}
           </button>
         </div>
 
         {!benchmark?.available && !benchmark?.runs?.length ? (
           <p className="muted">
-            No benchmark file found yet (`runs/benchmark-latest.json`). Click <strong>Run Phase 4 Benchmark</strong> or run{" "}
+            No benchmark file found yet (`runs/benchmark-latest.json`). Click <strong>Run Benchmark</strong> or run{" "}
             <span className="mono">python evaluation/run_hackathon_benchmark.py</span>.
           </p>
         ) : (
           <>
-            <div className="hero-banner" style={{ gridTemplateColumns: "repeat(4, minmax(140px, 1fr))" }}>
+            <div className="hero-banner" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 165px), 1fr))" }}>
               <div className="kpi-card">
-                <span className="kpi-label">Diagnosed Correctly</span>
+                <span className="kpi-label">Diagnoses available</span>
                 <div className="kpi-value">
-                  {benchmark.diagnosed_correctly}/{benchmark.total_incidents}
+                  {benchmark.diagnoses_available ?? '—'}/{benchmark.total_incidents}
                 </div>
-                <span className="kpi-sub">{benchmark.diagnosis_accuracy_pct}% accuracy</span>
+                <span className="kpi-sub">{benchmark.model_patches ?? '—'} model patches · Accuracy unscored</span>
               </div>
               <div className="kpi-card">
                 <span className="kpi-label">Fixed w/ Passing Tests</span>
@@ -57,7 +57,7 @@ export default function BenchmarkPanel({
                 <span className="kpi-label">Mean MTTR (Local)</span>
                 <div className="kpi-value">{benchmark.mean_resolution_seconds}s</div>
                 <span className="kpi-sub">
-                  vs {benchmark.assumed_human_baseline_mean_seconds}s assumed human ({benchmark.speedup_vs_assumed_human_baseline}x)
+                  Measured on this machine
                 </span>
               </div>
               <div className="kpi-card">
@@ -80,7 +80,7 @@ export default function BenchmarkPanel({
                     <th>Contract</th>
                     <th>Proof</th>
                     <th>Time (s)</th>
-                    <th>Human Baseline</th>
+                    <th>Assumed baseline</th>
                     <th>Action</th>
                   </tr>
                 </thead>
@@ -103,7 +103,7 @@ export default function BenchmarkPanel({
                       <td className="mono">{row.assumed_human_baseline_seconds}s</td>
                       <td>
                         <button className="btn" disabled={!canRun || busy} onClick={() => onRunScenario(row.scenario_id)}>
-                          Replay
+                          Configure replay
                         </button>
                       </td>
                     </tr>

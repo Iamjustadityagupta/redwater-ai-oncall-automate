@@ -1,0 +1,16 @@
+{
+  "status": "AWAITING_EXACT_DIGEST_APPROVAL",
+  "approval_sha256": "41dd25ba53b4f0be71ef92a99ab9a83597c101d2b678517e3ad214c5c399a2e7",
+  "baseline_sha256": "34629fafc8e3f808af0cc78385ae4a6cc18d8320e18a6b51f0f79d51e325202f",
+  "candidate_sha256": "b575470ae46102ea24b22d501111776d8d7e37fc9e3de884387ce4d7b251a40a",
+  "adapter": "generic-python-v1",
+  "path": "app.py",
+  "contract_sha256": "d583a7d8d106cb2bbeba25722f19776f3d48db1b859b5a8fa78b8728a17babad",
+  "diff_sha256": "4ec06e6e7fafe4ef4512d05d4dc4050e2a86a11e04e5cd29c1ba4dc24fe66684",
+  "ai": {
+    "provider": "deterministic-fixture",
+    "mode": "offline"
+  },
+  "attempts": [],
+  "automatic_authority": false
+}

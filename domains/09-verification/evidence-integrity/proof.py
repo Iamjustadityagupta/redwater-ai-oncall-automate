@@ -33,10 +33,12 @@ class AuditTrail:
 
 def seal(folder):
     folder = Path(folder)
-    selected = ["incident.json", "audit.jsonl", "evidence.json", "repair.diff",
+    selected = ["incident.json", "audit.jsonl", "observations.txt", "evidence.json", "repair.diff",
                 "baseline.jsonl", "failure.jsonl", "recovery.jsonl", "rollback.jsonl",
                 "reference.jsonl", "canary-samples.json",
-                "verification-contract.py",
+                "verification-contract.py", "rollback-samples.json",
+                "proposal/proposal.json", "proposal/patch.diff", "proposal/verification.json",
+                "proposal/baseline/app.py", "proposal/candidate/app.py",
                 "candidate/app.py", "broken/app.py", "healthy/app.py"]
     manifest = {"version": 1, "algorithm": "sha256", "files": {
         name: digest((folder/name).read_bytes()) for name in selected if (folder/name).is_file()},
@@ -73,7 +75,7 @@ def verify_proof(folder):
         incident = json.loads((folder/"incident.json").read_text(encoding="utf-8"))
         if not observed or incident.get("timeline", []) != observed:
             errors.append("Audit events differ from incident timeline")
-    except (OSError, ValueError, KeyError, TypeError, UnboundLocalError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError) as exc:
         errors.append(f"Invalid proof bundle: {type(exc).__name__}")
     return {"valid": not errors, "errors": errors,
             "meaning": "File integrity only. Review recovery gates separately; this is not a digital signature."}

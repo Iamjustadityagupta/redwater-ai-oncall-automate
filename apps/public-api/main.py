@@ -8,6 +8,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from oncall.workflow import execute
+from .pairing import browser
 from oncall import orchestrator
 from oncall.monitor import DemoMonitor, MonitorConflict, recompute_target_recovery
 from oncall.proof import verify_proof
@@ -32,6 +33,13 @@ async def lifespan(app):
 app=FastAPI(title="Aegis Omega local control API",version="0.1.0",lifespan=lifespan)
 app.add_middleware(TrustedHostMiddleware,allowed_hosts=["localhost","127.0.0.1","testserver","api"])
 
+def require_enabled():
+    try:
+        orchestrator.assert_enabled()
+    except PermissionError as exc:
+        raise HTTPException(403, str(exc)) from exc
+
+
 class Analysis(BaseModel):
     model_config=ConfigDict(extra="forbid")
     provider: Literal["auto","local","gemini","gemini-alt","ollama","docker-model"]
@@ -55,6 +63,7 @@ class IncidentRun(BaseModel):
     simulate_rollback: bool=False
     repo: str | None=None
     approve_pr: bool=False
+    replay_candidate: bool=False
     allow_external: bool=False
     notify_n8n: bool=False
 
@@ -76,7 +85,8 @@ class NotifyRequest(BaseModel):
     force: bool=False
 
 def auth(authorization: str=Header(default="")):
-    if not secrets.compare_digest(authorization.encode(),("Bearer "+TOKEN).encode()): raise HTTPException(401,"Unauthorized")
+    if not secrets.compare_digest(authorization.encode(), ("Bearer "+TOKEN).encode()) and not browser.accepts(authorization):
+        raise HTTPException(401,"Unauthorized")
 
 def snapshot():
     with LOCK: state = json.loads(json.dumps(STATE))
@@ -115,6 +125,7 @@ def monitor_start(body: MonitorStart):
 
 @app.post("/v1/monitor/fault", dependencies=[Depends(auth)])
 def monitor_fault():
+    require_enabled()
     try: return MONITOR.inject_fault()
     except MonitorConflict as exc: raise HTTPException(409, str(exc)) from None
 
@@ -152,7 +163,7 @@ def incident_worker(body:IncidentRun):
             simulate_bad_patch=body.simulate_bad_patch,
             simulate_rollback=body.simulate_rollback,
             repo=body.repo,
-            approve_pr=body.approve_pr,
+            keploy_command="candidate" if body.replay_candidate else None,
             allow_external=body.allow_external,
             notify_n8n=body.notify_n8n,
             on_event=update,
@@ -189,6 +200,7 @@ def state(): return snapshot()
 
 @app.post("/v1/runs",status_code=202,dependencies=[Depends(auth)])
 def run(body:Run):
+    require_enabled()
     if (body.gemini or body.provider in gateway.CLOUD) and not body.consent_external: raise HTTPException(400,"External evidence transmission requires explicit consent")
     if body.provider not in (None,"offline") and not gateway.readiness()[body.provider]: raise HTTPException(400,"Selected AI provider is not configured")
     with LOCK:
@@ -206,9 +218,14 @@ def scenarios():
 
 @app.post("/v1/incidents/run",status_code=202,dependencies=[Depends(auth)])
 def run_orchestrated(body:IncidentRun):
+    if body.simulate_bad_patch and body.simulate_rollback:
+        raise HTTPException(400, "Choose only one fault drill")
+    require_enabled()
     if body.provider in gateway.CLOUD and not body.consent_external:
         raise HTTPException(400,"External evidence transmission requires explicit consent")
-    if (body.approve_pr or body.notify_n8n) and not body.allow_external:
+    if body.approve_pr:
+        raise HTTPException(400,"Use the PR approval endpoint with the reviewed SHA-256 after recovery")
+    if body.notify_n8n and not body.allow_external:
         raise HTTPException(400,"External publication/notification requires allow_external consent")
     if body.provider!="offline" and not gateway.readiness()[body.provider]:
         raise HTTPException(400,"Selected AI provider is not configured")
@@ -225,10 +242,17 @@ def run_orchestrated(body:IncidentRun):
 def get_benchmark():
     path=RUNS/"benchmark-latest.json"
     if not path.is_file(): return {"available":False}
-    return {"available":True,**json.loads(path.read_text(encoding="utf-8"))}
+    try:
+        report=json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(report,dict) or not isinstance(report.get("runs"),list):
+            raise ValueError("Invalid report")
+    except (ValueError,OSError):
+        return {"available":False,"error":"Unreadable benchmark. Run the benchmark again."}
+    return {**report,"available":True}
 
 @app.post("/v1/benchmark",status_code=202,dependencies=[Depends(auth)])
 def start_benchmark():
+    require_enabled()
     with LOCK:
         if STATE["busy"]: raise HTTPException(409,"Run already active")
         STATE.update(busy=True,error=None)
@@ -251,6 +275,7 @@ def plan_pr(incident_id:str,body:PRPlanRequest):
 
 @app.post("/v1/incidents/{incident_id}/pr",dependencies=[Depends(auth)])
 def publish_pr(incident_id:str,body:PRPublishRequest):
+    require_enabled()
     if not body.allow_external:
         raise HTTPException(400,"External Draft PR publication requires allow_external consent")
     try:
@@ -286,6 +311,8 @@ def history(status: str | None=None, service: str | None=None, scenario_id: str 
         except (OSError,ValueError): continue
         if not isinstance(row,dict): continue
         if any(value is not None and row.get(key)!=value for key,value in (("status",status),("service",service),("scenario_id",scenario_id))): continue
+        row["proof_integrity"] = verify_proof(p.parent)
+        row["proof_recomputed"] = orchestrator.recalculate(p.parent)
         rows.append(row)
         if len(rows)>=30: break
     return rows
@@ -324,3 +351,18 @@ async def stream(ws:WebSocket):
 # Reuse the local evidence/repository engines under the authenticated control API.
 from importlib import import_module as _import_module
 app.include_router(_import_module('apps.public-api.operator_tools').operator_router(auth))
+
+@app.get("/v1/rehearsal", dependencies=[Depends(auth)])
+def rehearsal():
+    """Read-only, separate from live history. Recheck the packaged samples on demand."""
+    from evaluation.replay import verify
+    try:
+        runs = verify(ROOT / "demo" / "verified-runs")
+        return [{"id": r["id"], "title": r["scenario_title"], "status": r["status"],
+                 "elapsed": r["elapsed_seconds"], "candidate": r["canary"]["candidate"],
+                 "reference": r["canary"]["reference"], "rollback": r.get("rollback"),
+                 "budget": r["latency_budget_ms"], "gates": r["recovery_proof"]["gates"],
+                 "diff": r["repair"]["diff"], "cause": r["diagnosis"]["suspected_cause"]}
+                for r in runs]
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+        raise HTTPException(409, "Saved rehearsal failed verification. Check the original archive.") from exc

@@ -1,0 +1,328 @@
+{
+  "id": "5696b9c76275",
+  "scenario_id": "bad-dependency-schema",
+  "scenario_title": "Upstream SDK bump sends structured amount object",
+  "category": "dependency-bump",
+  "service": "orders",
+  "status": "RESOLVED",
+  "started_at": "2026-12-14T21:22:22.991260+00:00",
+  "provider": "offline",
+  "assumed_human_baseline_seconds": 1080,
+  "timeline": [
+    {
+      "time": "2026-12-14T21:22:24.894412+00:00",
+      "stage": "BASELINE",
+      "detail": "10 baseline requests passed on orders"
+    },
+    {
+      "time": "2026-12-14T21:22:26.472148+00:00",
+      "stage": "FAULT_INJECTED",
+      "detail": "Injected dependency-bump fault: Upstream SDK bump sends structured amount object"
+    },
+    {
+      "time": "2026-12-14T21:22:27.126371+00:00",
+      "stage": "DETECTED",
+      "detail": "Alert fired on orders (errors=5/10, p95=28.818ms)"
+    },
+    {
+      "time": "2026-12-14T21:22:27.158181+00:00",
+      "stage": "DIAGNOSED",
+      "detail": "Suspected cause: Upstream payment SDK bump wraps line amounts as {\"cents\": int}; direct addition causes TypeError."
+    },
+    {
+      "time": "2026-12-14T21:22:27.184454+00:00",
+      "stage": "PATCH_PROPOSED",
+      "detail": "Generated candidate patch (digest 0dc202ba9b32)"
+    },
+    {
+      "time": "2026-12-14T21:22:27.926013+00:00",
+      "stage": "VERIFIED",
+      "detail": "Contract passed (local_trusted_subprocess_not_docker); baseline failed, candidate passed"
+    },
+    {
+      "time": "2026-12-14T21:22:31.091436+00:00",
+      "stage": "CANARY_STARTED",
+      "detail": "Canary routing 20% candidate / 80% reference"
+    },
+    {
+      "time": "2026-12-14T21:22:35.668390+00:00",
+      "stage": "RECOVERY_DECISION",
+      "detail": "PASS: Declare verified in local staging"
+    },
+    {
+      "time": "2026-12-14T21:22:35.674314+00:00",
+      "stage": "RESOLVED",
+      "detail": "Verified recovery on orders in 12.68s"
+    },
+    {
+      "time": "2026-12-14T21:22:35.682487+00:00",
+      "stage": "FINISHED",
+      "detail": "Replay services stopped; sealing recovery proof"
+    }
+  ],
+  "sponsor_receipts": {
+    "olostep": {
+      "provider": "Olostep",
+      "status": "SKIPPED_CONSENT_OR_OFFLINE"
+    },
+    "keploy": {
+      "status": "SKIPPED_NO_APP_COMMAND",
+      "proposal_sha256": "0dc202ba9b3281389787cb028c615a6833a6fa06abce0bacb8b295007ffdbd3d"
+    },
+    "github": {
+      "status": "SKIPPED_NO_REPO"
+    },
+    "slack_preview": {
+      "text": "Aegis incident `5696b9c76275` (bad-dependency-schema): *RESOLVED* | Root cause: Upstream payment SDK bump wraps line amounts as {\"cents\": int}; direct addition causes TypeError. | Duration: 12.687s",
+      "unfurl_links": false,
+      "unfurl_media": false
+    },
+    "n8n": {
+      "status": "SKIPPED_CONSENT_OR_OFFLINE"
+    }
+  },
+  "baseline": {
+    "requests": 10,
+    "server_errors": 0,
+    "failed_assertions": 0,
+    "correct_responses": 10,
+    "error_rate": 0.0,
+    "observation_seconds": 0.299,
+    "p95_latency_ms": 27.249,
+    "latency_samples": 10,
+    "throughput_rps": 33.41
+  },
+  "alert_windows": [
+    {
+      "requests": 10,
+      "server_errors": 5,
+      "failed_assertions": 5,
+      "correct_responses": 5,
+      "error_rate": 0.5,
+      "observation_seconds": 0.315,
+      "p95_latency_ms": 30.979,
+      "latency_samples": 10,
+      "throughput_rps": 31.76
+    },
+    {
+      "requests": 10,
+      "server_errors": 5,
+      "failed_assertions": 5,
+      "correct_responses": 5,
+      "error_rate": 0.5,
+      "observation_seconds": 0.312,
+      "p95_latency_ms": 28.818,
+      "latency_samples": 10,
+      "throughput_rps": 32.05
+    }
+  ],
+  "latency_budget_ms": 200.0,
+  "failure_metrics": "# TYPE requests_total counter\nrequests_total 20\n# TYPE errors_total counter\nerrors_total 10\n",
+  "evidence": [
+    {
+      "id": "E1",
+      "path": "failure.jsonl",
+      "sha256": "cf65300895d8caa422f4c3d7b8e7c3da580b65ff3f4aec31a7757311659ebb36"
+    },
+    {
+      "id": "E2",
+      "path": "broken\\app.py",
+      "sha256": "2cb84f3b8e67738432a63c958dc25b7d017f840127c7372c734822acaedd6971"
+    },
+    {
+      "id": "E3",
+      "path": "recent-change.txt",
+      "sha256": "d1bdec35f0b3592b1564f6503c136dc1c41268797df944a18f8686f6c58bc8f5"
+    }
+  ],
+  "diagnosis": {
+    "suspected_cause": "Upstream payment SDK bump wraps line amounts as {\"cents\": int}; direct addition causes TypeError.",
+    "evidence_ids": [
+      "E1",
+      "E2"
+    ],
+    "next_check": "Reproduce regression via independent contract",
+    "proposed_fix": "Patch orders (dependency-bump)",
+    "mode": "offline-deterministic",
+    "diagnosed_correctly": null,
+    "assessment": "Known scenario supplied"
+  },
+  "verification_contract_sha256": "ecc3c1827b289ef1e11137c074d8674f64b0647b6f5e11f90a05d1cff335522f",
+  "repair": {
+    "kind": "generic-python-v1",
+    "approval_sha256": "0dc202ba9b3281389787cb028c615a6833a6fa06abce0bacb8b295007ffdbd3d",
+    "candidate_sha256": "e94a77304a2d1dad3799485195322408b964cf88d537ad608ac9a6fdfe779e22",
+    "diff": "--- a/app.py\n+++ b/app.py\n@@ -1,4 +1,4 @@\n-\"\"\"Orders service: breaks when upstream SDK returns {cents: int} amount objects.\"\"\"\n+\"\"\"Orders service: supports both legacy int and v2 {cents: int} amounts.\"\"\"\n import argparse\n import json\n import threading\n@@ -15,9 +15,10 @@\n         raise ValueError(\"lines must be a nonempty list\")\n     total = 0\n     for line in lines:\n-        amt = line[\"amount\"]  # BUG: upstream dependency sends {\"cents\": int} or int\n-        if type(amt) is bool:\n-            raise ValueError(\"amount cannot be bool\")\n+        raw = line[\"amount\"]\n+        amt = raw[\"cents\"] if isinstance(raw, dict) else raw\n+        if type(amt) is not int or amt < 0:\n+            raise ValueError(\"amount must be a nonnegative integer\")\n         total += amt\n     return {\"sum_cents\": total}\n \n@@ -26,7 +27,7 @@\n     parser = argparse.ArgumentParser()\n     parser.add_argument(\"--port\", type=int, default=8080)\n     parser.add_argument(\"--log\", type=Path, required=True)\n-    parser.add_argument(\"--revision\", default=\"broken-v1\")\n+    parser.add_argument(\"--revision\", default=\"healthy-v1\")\n     parser.add_argument(\"--response-delay-ms\", type=float, default=0)\n     args = parser.parse_args()\n     args.log.parent.mkdir(parents=True, exist_ok=True)\n",
+    "model_generated": false,
+    "patch_provider": "deterministic-fixture"
+  },
+  "after_tests": {
+    "passed": true,
+    "status": "CONTRACT_PASSED_REVIEW_ONLY",
+    "runner": "local_trusted_subprocess_not_docker",
+    "baseline": {
+      "exit_code": 1,
+      "contract_marker": true
+    },
+    "candidate": {
+      "exit_code": 0,
+      "contract_marker": true
+    }
+  },
+  "canary": {
+    "candidate": {
+      "requests": 30,
+      "server_errors": 0,
+      "failed_assertions": 0,
+      "correct_responses": 30,
+      "error_rate": 0.0,
+      "observation_seconds": 4.547,
+      "p95_latency_ms": 27.196,
+      "latency_samples": 30,
+      "throughput_rps": 6.6
+    },
+    "reference": {
+      "requests": 120,
+      "server_errors": 0,
+      "failed_assertions": 0,
+      "correct_responses": 120,
+      "error_rate": 0.0,
+      "observation_seconds": 4.547,
+      "p95_latency_ms": 27.31,
+      "latency_samples": 120,
+      "throughput_rps": 26.39
+    },
+    "candidate_share": 0.2,
+    "routing": "Local sequential synthetic canary (20% candidate / 80% reference)"
+  },
+  "recovery": {
+    "requests": 30,
+    "server_errors": 0,
+    "failed_assertions": 0,
+    "correct_responses": 30,
+    "error_rate": 0.0,
+    "observation_seconds": 4.547,
+    "p95_latency_ms": 27.196,
+    "latency_samples": 30,
+    "throughput_rps": 6.6
+  },
+  "recovery_metrics": "# TYPE requests_total counter\nrequests_total 30\n# TYPE errors_total counter\nerrors_total 0\n",
+  "recovery_proof": {
+    "decision": "PASS",
+    "passed": true,
+    "gates": [
+      {
+        "name": "Protected tests",
+        "state": "PASS",
+        "observed": true,
+        "required": true
+      },
+      {
+        "name": "Request sample",
+        "state": "PASS",
+        "observed": 30,
+        "required": 30
+      },
+      {
+        "name": "Observation window",
+        "state": "PASS",
+        "observed": 4.547,
+        "required": ">= 1.0s"
+      },
+      {
+        "name": "Correct results",
+        "state": "PASS",
+        "observed": 30,
+        "required": 30
+      },
+      {
+        "name": "Server errors",
+        "state": "PASS",
+        "observed": 0,
+        "required": 0
+      },
+      {
+        "name": "p95 latency",
+        "state": "PASS",
+        "observed": 27.196,
+        "required": "<= 200.0ms"
+      }
+    ],
+    "checks": {
+      "Protected tests": true,
+      "Request sample": true,
+      "Observation window": true,
+      "Correct results": true,
+      "Server errors": true,
+      "p95 latency": true
+    },
+    "action": "Declare verified in local staging",
+    "scope": "Local synthetic canary; thresholds are demo policy, not a production SLO or statistical guarantee"
+  },
+  "reference_proof": {
+    "decision": "PASS",
+    "passed": true,
+    "gates": [
+      {
+        "name": "Protected tests",
+        "state": "PASS",
+        "observed": true,
+        "required": true
+      },
+      {
+        "name": "Request sample",
+        "state": "PASS",
+        "observed": 120,
+        "required": 30
+      },
+      {
+        "name": "Observation window",
+        "state": "PASS",
+        "observed": 4.547,
+        "required": ">= 1.0s"
+      },
+      {
+        "name": "Correct results",
+        "state": "PASS",
+        "observed": 120,
+        "required": 120
+      },
+      {
+        "name": "Server errors",
+        "state": "PASS",
+        "observed": 0,
+        "required": 0
+      },
+      {
+        "name": "p95 latency",
+        "state": "PASS",
+        "observed": 27.31,
+        "required": "<= 200.0ms"
+      }
+    ],
+    "checks": {
+      "Protected tests": true,
+      "Request sample": true,
+      "Observation window": true,
+      "Correct results": true,
+      "Server errors": true,
+      "p95 latency": true
+    },
+    "action": "Declare verified in local staging",
+    "scope": "Local synthetic canary; thresholds are demo policy, not a production SLO or statistical guarantee"
+  },
+  "elapsed_seconds": 12.687,
+  "finished_at": "2026-12-14T21:22:35.682476+00:00",
+  "proof_integrity": {
+    "valid": true,
+    "errors": [],
+    "meaning": "File integrity only. Review recovery gates separately; this is not a digital signature."
+  },
+  "proof_recomputed": {
+    "valid": true,
+    "latency_budget_ms": 200.0,
+    "decision": "PASS",
+    "status": "RESOLVED",
+    "notice": "Recomputed from recorded samples and recorded elapsed time; does not authenticate the source or rerun tests."
+  }
+}

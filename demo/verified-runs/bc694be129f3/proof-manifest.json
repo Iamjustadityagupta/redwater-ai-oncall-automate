@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "algorithm": "sha256",
+  "files": {
+    "incident.json": "02be0746b780171082c3e9df54e9903e5d6f538ffdef355e26fef973a6c79cf9",
+    "audit.jsonl": "04807d584087627a701d3170ae11c9c5dcfa427a231926ac409dab516b59b6b3",
+    "repair.diff": "7625e386d2cac9d5e37d0c4fc6f8758650a3a85bab90263579844a2ea31c2572",
+    "baseline.jsonl": "775ee467b4d174099b049278228ebed76f6ed3af779dbd48813d7318ae355281",
+    "recovery.jsonl": "fb5c68a1a2ae446b4b04b7206a18b539850ba6c687443dc886d0890b7f2db343",
+    "rollback.jsonl": "1fc65ac67182184b61f7cf7cd958a31079ca666af1f97d60757d1ac64346bba3",
+    "reference.jsonl": "0693c95e28168e9972f84c18ef470e20b84ab0eb9454324dfe72aa8ef864429a",
+    "canary-samples.json": "080cffc4bcad6f7dc641367e6c61db6c6e6798c03440f03cad6fe2bf235c03f3",
+    "verification-contract.py": "a7409a14b6a6fab1cc4d5168995b76f90ed75816f34bd6a17f9ef69a448bcd5f",
+    "rollback-samples.json": "d1d8f3c31f3cbf417518ab9d9f5fcbfbe27ab4373215e4598205a592527d79a7",
+    "proposal/proposal.json": "867620168936616a2f9a42024379fe794afc9f71e3a46e9c728baab7a6bb0822",
+    "proposal/patch.diff": "14d24fec9116f26c442c32bd121f1d48a95922b006a1739e4aec9a3feb441207",
+    "proposal/verification.json": "b2b5d22fb18ffe64ee610855c0109741d4a03bcee61d99a19723e37ac9a6c178",
+    "proposal/baseline/app.py": "f424f4219da766bf8da92e3b2e87ca431c8bf6544e670ca9ef92cb80a07930f2",
+    "proposal/candidate/app.py": "364bb8afb2fa38b901666e5d87e3923d06b73fd7a443e9a4acdf0589450bd9d6",
+    "candidate/app.py": "364bb8afb2fa38b901666e5d87e3923d06b73fd7a443e9a4acdf0589450bd9d6",
+    "broken/app.py": "3591cdae8232f8a41e7167d10e0dfe2c875d4f975895d7900bd9bbbc28c80228",
+    "healthy/app.py": "4ed9ae64ccf5338c9d13575f7647de6f57e4bffedae1c6e79b00809d00e34562"
+  },
+  "notice": "Integrity relative to this manifest; unsigned, not a tamper-proof or authenticity guarantee."
+}

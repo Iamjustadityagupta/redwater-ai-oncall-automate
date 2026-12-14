@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import type { Incident } from "../app/types";
 import { StatusBadge } from "../components/shared";
 
@@ -14,6 +15,10 @@ export default function View({
   onInspectIncident: (inc: Incident) => void;
   canLoad: boolean;
 }) {
+  const [term,setTerm]=useState("");
+  const [status,setStatus]=useState("");
+  const matches=(history||[]).filter(r=>(!status || r.status===status) &&
+    [r.id,r.scenario_id,r.service,r.scenario_title].join(" ").toLowerCase().includes(term.trim().toLowerCase()));
   return (
     <div className="card">
       <div className="card-head">
@@ -22,11 +27,19 @@ export default function View({
           Refresh History
         </button>
       </div>
+      <div className="filters">
+        <input type="search" aria-label="Search history" placeholder="Search service, scenario or ID" value={term} onChange={e=>setTerm(e.target.value)}/>
+        <select aria-label="Filter by outcome" value={status} onChange={e=>setStatus(e.target.value)}>
+          <option value="">All outcomes</option>
+          {Array.from(new Set(history?.map(r=>r.status))).map(s=><option key={s}>{s}</option>)}
+        </select>
+        <small role="status">{matches.length} of {history?.length ?? 0} recent runs</small>
+      </div>
       {!history ? (
         <p className="muted">Click Refresh History to load sealed runs from the API.</p>
       ) : history.length === 0 ? (
         <p className="muted">No incidents recorded yet.</p>
-      ) : (
+      ) : !matches.length ? <p>No matching runs. Clear the search or change the outcome.</p> : (
         <div className="table-wrap">
           <table>
             <thead>
@@ -41,16 +54,16 @@ export default function View({
               </tr>
             </thead>
             <tbody>
-              {history.map((inc) => (
+              {matches.map((inc) => (
                 <tr key={inc.id}>
                   <td className="mono">{inc.id}</td>
                   <td className="mono">{inc.scenario_id || "checkout-legacy"}</td>
                   <td>{inc.service || "checkout"}</td>
                   <td><StatusBadge status={inc.status} /></td>
                   <td className="mono">{inc.elapsed_seconds != null ? `${inc.elapsed_seconds}s` : "—"}</td>
-                  <td><StatusBadge status={inc.proof_integrity?.valid ? "PASS" : "STANDBY"} /></td>
+                  <td><StatusBadge status={inc.proof_integrity?.valid === false ? "FAIL" : inc.proof_recomputed?.valid ? "PASS" : inc.canary ? "FAIL" : "NO CANARY"} /></td>
                   <td>
-                    <button className="btn" onClick={() => onInspectIncident(inc)}>
+                    <button className="btn" disabled={!canLoad} aria-label={"Open run "+inc.id} onClick={() => onInspectIncident(inc)}>
                       Open
                     </button>
                   </td>
