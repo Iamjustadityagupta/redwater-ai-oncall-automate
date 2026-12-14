@@ -1,4 +1,4 @@
-"""Single-operator local API. Explicit bearer token; never bind publicly."""
+"""Single-operator API. Use the cloud factory for hosted deployments."""
 import os, secrets, threading, json, asyncio
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -30,8 +30,13 @@ async def lifespan(app):
     finally:
         await asyncio.to_thread(shutdown_monitor)
 
-app=FastAPI(title="Aegis Omega local control API",version="0.1.0",lifespan=lifespan)
-app.add_middleware(TrustedHostMiddleware,allowed_hosts=["localhost","127.0.0.1","testserver","api"])
+HOSTED = os.environ.get("AEGIS_HOSTED") == "1"
+app = FastAPI(title="Aegis Omega control API", version="0.1.0", lifespan=lifespan,
+              openapi_url=None if HOSTED else "/openapi.json")
+allowed_hosts = ["localhost", "127.0.0.1"]
+allowed_hosts.extend([os.environ["AEGIS_PUBLIC_HOST"]] if HOSTED else ["testserver", "api"])
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts)
+
 
 def require_enabled():
     try:
@@ -186,7 +191,12 @@ def benchmark_worker():
 def health(): return {"status":"ok","scope":"local-demo"}
 
 @app.get("/v1/ai/providers",dependencies=[Depends(auth)])
-def providers(): return gateway.readiness()
+def providers():
+    ready = gateway.readiness()
+    if HOSTED:
+        for name in ("local", "ollama", "docker-model"):
+            ready[name] = False
+    return ready
 
 @app.post("/v1/ai/analyze",dependencies=[Depends(auth)])
 def analyze(body:Analysis):
@@ -366,3 +376,14 @@ def rehearsal():
                 for r in runs]
     except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
         raise HTTPException(409, "Saved rehearsal failed verification. Check the original archive.") from exc
+
+
+@app.get("/v1/public/replay")
+def public_replay():
+    # No operator state, logs or credentials. Only the seven bundled fixtures.
+    from evaluation.public_demo import snapshot
+    try:
+        return JSONResponse({"schema": 1, "recordings": snapshot()},
+                            headers={"Cache-Control": "no-store"})
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        raise HTTPException(409, "Recording verification failed") from None

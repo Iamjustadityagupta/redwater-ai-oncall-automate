@@ -35,7 +35,7 @@ export function ProbeComparison({candidate, reference, rollback, budget}: {
   </div>;
 }
 
-export default function Rehearsal({request}: {request:<T>(path:string)=>Promise<T>}) {
+export default function Rehearsal({request,bundled=false}: {bundled?:boolean;request:<T>(path:string)=>Promise<T>}) {
   const [rows,setRows] = useState<Sample[]>([]);
   const [selected,select] = useState(0);
   const [error,setError] = useState("");
@@ -52,9 +52,9 @@ export default function Rehearsal({request}: {request:<T>(path:string)=>Promise<
     <div className="card-head">
       <div><small className="eyebrow">RECORDED RUNS / OFFLINE</small>
         <h2>{rows.length ? rows.filter(r=>r.status==="RESOLVED").length+" recoveries · 1 rollback" : "Rehearsal archive"}</h2>
-        <p className="muted">Saved samples rechecked on open. Fixture repairs only. No live changes.</p>
+        <p className="muted">{bundled ? "Bundled measurements from the verified offline benchmark." : "Saved samples rechecked on open."} Fixture repairs only. No live changes.</p>
       </div>
-      <button className="btn" disabled={!error&&!rows.length} onClick={()=>refresh(n=>n+1)}>Recheck archive</button>
+      {!bundled && <button className="btn" disabled={!error&&!rows.length} onClick={()=>refresh(n=>n+1)}>Recheck archive</button>}
     </div>
     {error ? <div className="notice-err" role="alert">{error}</div> : !run ? <p role="status">Checking manifests and replaying gates…</p> :
       <div className="archive">

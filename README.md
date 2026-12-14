@@ -2,6 +2,10 @@
 
 Investigate a checkout outage, inspect the proposed patch and verify recovery from saved HTTP measurements. This local rehearsal build uses bundled services and synthetic traffic. The default offline run uses a known repair, so you can evaluate the recovery checks without a model or API key.
 
+## Hosted command center
+
+Visitors can inspect seven recorded incidents without credentials. The operator can connect to a hosted Python worker for live synthetic incident runs, model requests and verification. See [deployment and smoke tests](docs/HOSTED.md). Keep the original Vercel project and its domain.
+
 ## Review the demo in one minute
 
 Open **[DEMO.html](DEMO.html)** directly in a browser. Expand the checkout rollback and compare its candidate latency with the restored service. This report contains recorded results. To regenerate it from the included measurements, run the following command from the extracted project root. Only Python is required.
