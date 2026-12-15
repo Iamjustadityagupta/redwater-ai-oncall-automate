@@ -109,5 +109,6 @@ export function usePublicWorkspace(active:boolean) {
     return {integrity:row.proof_integrity,recomputed:row.proof_recomputed};
   }
 
-  return {ready,state,start,verify,history:[...runs,...saved],isSaved:(id:string)=>saved.some(r=>r.id===id)};
+  function dismissError() { setState(previous=>({...previous,error:null})); }
+  return {ready,state,start,verify,dismissError,history:[...runs,...saved],isSaved:(id:string)=>saved.some(r=>r.id===id)};
 }

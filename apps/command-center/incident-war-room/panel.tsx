@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import type { Incident, ScenarioInfo } from "../app/types";
 import { outcome, recoveryVerified } from "../components/outcome";
 import { DiffViewer, LiveErrorRateChartSVG } from "../components/shared";
@@ -16,6 +17,8 @@ export default function WarRoomPanel({
   busy?: boolean;
   retryLocal?: ()=>void;
 }) {
+  const [localTime, setLocalTime] = useState(false);
+  useEffect(() => setLocalTime(true), []);
   const isDegraded = incident?.status === "ESCALATED" || incident?.status === "ROLLED_BACK";
 
   const invalidProof = incident?.proof_integrity?.valid === false || incident?.proof_recomputed?.valid === false;
@@ -41,7 +44,7 @@ export default function WarRoomPanel({
       : event.stage === "ESCALATED" ? "Repair blocked"
       : event.stage.toLowerCase().replaceAll("_"," "),
     detail: event.detail,
-    time:new Date(event.time).toLocaleTimeString(),
+    time:localTime ? new Date(event.time).toLocaleTimeString() : new Date(event.time).toISOString().slice(11,19) + " UTC",
     state:event.stage.toUpperCase()==="ESCALATED" ? "failed" : "done",
   }));
   const causeSummary =
@@ -129,7 +132,7 @@ export default function WarRoomPanel({
                   <span className={`stage-dot ${st.state}`} style={st.state==="failed"?{background:"#f87171",boxShadow:"none"}:undefined} />
                   <span className="stage-name">{st.stage}</span>
                 </div>
-                {st.time && <span suppressHydrationWarning className="stage-time">{st.time}</span>}
+                {st.time && <span className="stage-time">{st.time}</span>}
               </div>
             ))}
           </div>

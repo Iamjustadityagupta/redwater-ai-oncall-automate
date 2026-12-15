@@ -34,7 +34,11 @@ def test_public_pricing_isolated(monkeypatch):
         run = state["incident"]
         assert run["service"] == "pricing" and run["status"] == "RESOLVED"
         assert run["provider"] == "offline" and run["after_tests"]["passed"]
-        assert run["recovery"]["correct_responses"] == 30
+        # Faster workers may finish 30 probes before the minimum observation window.
+        measured = run["recovery"]
+        assert measured["correct_responses"] == measured["requests"] >= 30
+        assert measured["observation_seconds"] >= 1.0 and measured["server_errors"] == 0
+        assert run["canary"]["reference"]["requests"] == 4 * measured["requests"]
         assert not ({"evidence", "sponsor_receipts", "error", "folder"} & set(run))
         verification = client.get(url+"/proof").json()
         assert verification["integrity"]["valid"]

@@ -131,7 +131,7 @@ export function LiveErrorRateChartSVG({ incident }: { incident: Incident | null 
       {[35,90,145].map(y=><line key={y} x1="25" x2="535" y1={y} y2={y} stroke="#414345" strokeDasharray="3 4"/>)}
       <polyline fill="none" stroke="#87939e" strokeWidth="2" points={pts.map(p=>p.x+","+p.y).join(" ")}/>
       {pts.map(({x,y,rate,label,sample})=><g key={label} textAnchor="middle" fontSize="12">
-        <title>{label} · {sample?.requests} requests · {sample?.server_errors} server errors</title>
+        <title>{`${label} · ${sample?.requests} requests · ${sample?.server_errors} server errors`}</title>
         <circle cx={x} cy={y} r="5" fill={rate>0?"#fb977f":"#39dab0"}/>
         <text x={x} y={y-12} fill="#fafafa">{Number((100*rate).toFixed(1))}%</text>
         <text x={x} y="171" fill="#c0c6cc">{label}</text>

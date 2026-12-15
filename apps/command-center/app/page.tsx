@@ -664,19 +664,24 @@ export default function Home() {
         {connectionError && <div className="notice-err" role="alert">{connectionError}</div>}
         {!connectionError && metadataError && <div className="notice-err" role="alert">{metadataError}</div>}
         {(error || state.error) && <div className="notice-err" role="alert">{error || state.error}
-          {error && <button className="btn" onClick={() => setError("")}>Dismiss</button>}</div>}
+          {(error || visitor) && <button className="btn" onClick={() => {setError(""); if (visitor) workspace.dismissError();}}>Dismiss</button>}</div>}
 
         {visitor && recordedView && <div className="saved-note">Saved {incident.service} run · <button type="button" onClick={()=>setTab("incident-memory")}>Incident History</button></div>}
         {!liveConnected && !visitor ? (
           <section className="card intro" role="status">
-            <small>AEGIS OMEGA / LOCAL WORKSPACE</small>
+            <small>AEGIS OMEGA / {remote ? "OPERATOR WORKSPACE" : "LOCAL WORKSPACE"}</small>
             <h2>{connecting || (token && !connectionError) ? "Connecting to the API…" : "Connect to your incident workspace"}</h2>
             <p>{remote ? "Use the private operator token to connect, or disconnect to return to public runs." : <>Start the project with <code>python start.py</code> and use the tab it opens. If your API is already running separately, connect with its token.</>}</p>
             <div><button className="btn btn-primary" disabled={connecting} onClick={()=>setLauncherOpen(true)}>Connect to backend</button></div>
           </section>
+        ) : visitor && tab === "incident-war-room" && !incident ? (
+          <section className="card intro" role="status">
+            <h2>Collecting measurements…</h2>
+            <p>Starting the selected synthetic service. The timeline will update as each check finishes.</p>
+          </section>
         ) : tab === "incident-war-room" && !incident ? (
           <section className="card intro">
-            <small>LOCAL SERVICES / SYNTHETIC TRAFFIC</small>
+            <small>{remote ? "HOSTED" : "LOCAL"} SERVICES / SYNTHETIC TRAFFIC</small>
             <h2>{state.busy ? "Collecting measurements…" : "Trace a checkout failure from alert to recovery"}</h2>
             <p>Run the bundled checkout service, reproduce the missing quantity error and verify the local fix. No model or API key needed.</p>
             <div className="walkthrough">{[
