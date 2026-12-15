@@ -18,6 +18,9 @@ def create_app():
     if api.TOKEN != token:
         raise RuntimeError("Restart the process after rotating the API token")
     app = api.app
+    from .public_runs import router
+    app.include_router(router())
+
     @app.middleware("http")
     async def private_responses(request, call_next):
         response = await call_next(request)

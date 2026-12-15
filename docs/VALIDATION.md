@@ -1,30 +1,45 @@
-# Local validation
+# Checkout recovery verification
 
-## Windows rehearsal
+The checks below ran on Linux with Python 3.12, Node.js 24 and a production Next.js build in headless Chromium. The sample counts and elapsed times describe these local runs only.
 
-The current offline run resolved six of six scenarios in a mean of 13.642 seconds. The separate checkout rollback took 33.072 seconds. All ten restored responses were correct with 16.485 ms p95 latency. The report in [DEMO.html](../DEMO.html) shows the per-run timings and diffs. No live model generated a patch in this run. These are synthetic measurements under local load.
+## Reproducing the reported failures
 
-Run `python -S evaluation/replay.py` from the project root for independent sample checks. Run `python evaluation/run_hackathon_benchmark.py` after installing dependencies to repeat the HTTP experiment. Results vary by machine. The original Linux measurements below predate the changes to the proof and diagnosis reporting.
+With the earlier API defaults, a checkout request that omitted the fallback flag stopped before producing a repair when Ollama refused the connection or Gemini returned HTTP 503. Both cases now use the built-in fix. The original provider error remains available in the incident record.
 
-## Earlier Linux baseline
+| Browser test | Result | Contract | Checkout errors | Proof |
+|---|---|---|---|---|
+| Automatic checkout on startup | Recovered | Passed | 50% to 0% | PASS |
+| Ollama connection refused on loopback | Recovered | Passed | 50% to 0% | PASS |
+| Simulated Gemini HTTP 503 | Recovered | Passed | 50% to 0% | PASS |
+| Simulated alternate route outage and cooldown | Recovered | Passed | 50% to 0% | PASS |
 
-Six controlled failures were run on Linux with the offline provider. Each run exercised a known repair against a local service. The table records elapsed wall time and the checks returned by the benchmark.
+The dashboard showed the verified outcome in the status indicator, timeline, results card and notifications. A strict provider test remained blocked without a patch. Its local retry produced a fresh verified incident. Changing the saved canary samples in a temporary test copy invalidated the proof. Recomputing it removed the Recovered label.
 
-| Scenario | Seconds | Outcome | Contract | Proof |
+## Six controlled services
+
+The offline benchmark ran the same contract and recovery checks for each scenario with local verification.
+
+| Scenario | Seconds | Contract | Recovery | Recomputed proof |
 |---|---:|---|---|---|
-| bad-dependency-schema | 2.149 | RESOLVED | Pass | Pass |
-| division-zero-crash | 1.896 | RESOLVED | Pass | Pass |
-| memory-cache-leak | 1.919 | RESOLVED | Pass | Pass |
-| null-pointer-deploy | 1.822 | RESOLVED | Pass | Pass |
-| slow-query-regression | 8.210 | RESOLVED | Pass | Pass |
-| wrong-env-config | 2.489 | RESOLVED | Pass | Pass |
+| bad-dependency-schema | 1.817 | Passed | Recovered | PASS |
+| division-zero-crash | 1.897 | Passed | Recovered | PASS |
+| memory-cache-leak | 1.959 | Passed | Recovered | PASS |
+| null-pointer-deploy | 1.889 | Passed | Recovered | PASS |
+| slow-query-regression | 8.238 | Passed | Recovered | PASS |
+| wrong-env-config | 1.938 | Passed | Recovered | PASS |
 
-Offline mode supplied each expected cause directly. Mean elapsed time was **3.081 seconds** on this machine. A separate post-deployment fault rolled back cleanly in 21.918 seconds. It is excluded from the mean.
+All six recovered in a mean of 2.956 seconds. A separate rollback drill restored the known-good service in 21.833 seconds. Its injected latency failure correctly excluded that run from the recovery average.
 
-The benchmark's human estimates average 1,000 seconds across six scenarios. The 900-second value belongs to one scenario. No human operators were timed. These results cannot establish a production speedup or an AI model's accuracy.
+## Automated checks
 
-## Browser checks
+- The Python suite passed 282 tests and 12 subtests. Starlette issued one deprecation warning for its HTTP test client.
+- TypeScript checking and the production dashboard build passed.
+- The launcher started a single offline incident without contacting a model. Regression tests covered requests without a fallback flag, a real checkout contract, the recorded traffic, independent proof recomputation and refusal of unapproved cloud requests.
+- Windows execution, Docker verification, live Gemini inference and generation by a running Ollama model were outside this test environment. The Gemini tests used simulated transport responses. The local checkout and reference services handled real HTTP requests over loopback.
 
-Production Next.js build, Node 24 and Chromium on Linux. With port 3000 occupied the launcher opened port 3001. An unpaired tab could not run an incident. The paired tab completed checkout recovery. Changing a saved patch in a temporary run caused the next integrity check to fail.
+To repeat the automated checks after installation, run the following from the project root on Windows.
 
-Windows and macOS launch, live model inference, Docker and external integrations were outside this validation.
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m oncall.orchestrator benchmark --provider offline --sandbox local
+```

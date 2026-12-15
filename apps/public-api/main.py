@@ -63,6 +63,9 @@ class IncidentRun(BaseModel):
     scenario_id: Literal["null-pointer-deploy","wrong-env-config","slow-query-regression","division-zero-crash","bad-dependency-schema","memory-cache-leak"]="null-pointer-deploy"
     provider: Literal["offline","auto","local","gemini","gemini-alt","ollama","docker-model"]="offline"
     sandbox: Literal["auto","docker","local"]="auto"
+    # Older clients omit this field. Only the six bundled incidents have a known repair.
+    allow_fixture_fallback: bool=True
+    allow_gemini_switch: bool=False
     consent_external: bool=False
     simulate_bad_patch: bool=False
     simulate_rollback: bool=False
@@ -165,6 +168,8 @@ def incident_worker(body:IncidentRun):
             provider=body.provider,
             consent_external=body.consent_external,
             sandbox=body.sandbox,
+            allow_fixture_fallback=body.allow_fixture_fallback,
+            allow_gemini_switch=body.allow_gemini_switch,
             simulate_bad_patch=body.simulate_bad_patch,
             simulate_rollback=body.simulate_rollback,
             repo=body.repo,
@@ -179,13 +184,24 @@ def incident_worker(body:IncidentRun):
     finally:
         with LOCK: STATE["busy"]=False
 
-def benchmark_worker():
+class BenchmarkRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    provider: Literal["offline", "ollama"] = "offline"
+
+
+def benchmark_worker(provider):
+    def progress(done, total, label):
+        with LOCK:
+            STATE["benchmark_progress"] = dict(provider=provider, done=done, total=total, label=label)
+
     try:
-        orchestrator.run_benchmark(output=RUNS,provider="offline",sandbox="auto")
+        orchestrator.run_benchmark(output=RUNS,provider=provider,sandbox="auto",progress=progress)
     except Exception as exc:
         with LOCK: STATE["error"]=type(exc).__name__
     finally:
-        with LOCK: STATE["busy"]=False
+        with LOCK:
+            STATE["busy"]=False
+            STATE.pop("benchmark_progress", None)
 
 @app.get("/health")
 def health(): return {"status":"ok","scope":"local-demo"}
@@ -197,6 +213,92 @@ def providers():
         for name in ("local", "ollama", "docker-model"):
             ready[name] = False
     return ready
+
+@app.get("/v1/ai/setup",dependencies=[Depends(auth)])
+def provider_setup():
+    result = {}
+    for name in gateway.CLOUD:
+        try:
+            cfg = gateway.config(name)
+            result[name] = {"configured":True,"model":cfg.model}
+        except gateway.AIError as exc:
+            result[name] = {"configured":False,"reason":str(exc)}
+    if result["gemini"].get("model") and result["gemini"].get("model") == result["gemini-alt"].get("model"):
+        result["gemini-alt"] = {"configured":False,"reason":"Choose a different fallback model."}
+    return result
+
+
+class CloudProbe(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    provider: Literal["gemini","gemini-alt"]
+    consent_external: bool = False
+
+
+@app.post("/v1/ai/test-gemini",dependencies=[Depends(auth)])
+def check_gemini(body:CloudProbe):
+    if not body.consent_external:
+        raise HTTPException(400,"Consent required for a fixed cloud test prompt")
+    with LOCK:
+        if STATE["busy"]:
+            raise HTTPException(409,"Wait for the active run to finish")
+    if not gateway.SLOTS.acquire(blocking=False):
+        raise HTTPException(409,"AI gateway busy")
+    try:
+        entry = provider_setup()[body.provider]
+        if not entry["configured"]:
+            return {"ok":False,"message":entry["reason"]}
+        cfg = gateway.config(body.provider)
+        value,_ = gateway.call(cfg, 'Return exactly this JSON object {"ready":true}')
+        if value.get("ready") is not True:
+            return {"ok":False,"message":"Unexpected response format. Retry the generation check."}
+        return {"ok":True,"message":cfg.model+" returned valid JSON."}
+    except gateway.AIError as exc:
+        reason = gateway.scrub(str(exc))[:240]
+        for code,hint in [("400","Check the key and request format."),("401","Check the API key."),("403","Check project permissions."),("404","Model unavailable. Try the other Gemini model."),("429","Quota or rate limit reached. Retry later.")]:
+            if "HTTP "+code in reason:
+                reason = "HTTP "+code+" — "+hint
+                break
+        return {"ok":False,"message":reason}
+    finally:
+        gateway.SLOTS.release()
+
+
+@app.get("/v1/verification/docker",dependencies=[Depends(auth)])
+def docker_setup():
+    info = orchestrator.doctor()
+    ready = bool(info["docker_ready"] and info["image_ready"])
+    return {"ready":ready,"message":"Docker contract runner ready" if ready else
+            "Start Docker Desktop with Linux containers." if not info["docker_ready"] else
+            "Run docker pull python:3.12-slim, then check again."}
+
+
+@app.post("/v1/ai/test-ollama",dependencies=[Depends(auth)])
+def test_ollama_connection():
+    """One fixed loopback request with no incident data or uploaded code."""
+    with LOCK:
+        if STATE["busy"]:
+            raise HTTPException(409, "Wait for the active run to finish")
+    if not gateway.SLOTS.acquire(blocking=False):
+        raise HTTPException(409, "AI gateway busy")
+    try:
+        cfg = gateway.config("ollama")
+        wait = gateway.cooldown(("ollama", cfg.model))
+        if wait > 0:
+            return {"ok":False, "message":f"Temporary cooldown. Retry after {int(wait)+1} seconds."}
+        item = gateway.probe_local()["ollama"]
+        if item["state"] == "UNREACHABLE":
+            return {"ok":False, "message":"Open Ollama and check that 127.0.0.1:11434/api/tags responds."}
+        if item["state"] != "MODEL_LISTED":
+            return {"ok":False, "message":f"Model {cfg.model} is missing from the local inventory. Check ollama list."}
+        value, _ = gateway.call(cfg, 'Return exactly this JSON object {"ready":true}', local_format="json")
+        if value.get("ready") is not True:
+            return {"ok":False, "message":"Model responded but failed the requested JSON format."}
+        return {"ok":True, "message":f"{cfg.model} returned valid JSON. Run a new checkout incident to test repair."}
+    except gateway.AIError as exc:
+        return {"ok":False, "message":gateway.scrub(str(exc))[:360]}
+    finally:
+        gateway.SLOTS.release()
+
 
 @app.post("/v1/ai/analyze",dependencies=[Depends(auth)])
 def analyze(body:Analysis):
@@ -228,9 +330,13 @@ def scenarios():
 
 @app.post("/v1/incidents/run",status_code=202,dependencies=[Depends(auth)])
 def run_orchestrated(body:IncidentRun):
+    require_enabled()
     if body.simulate_bad_patch and body.simulate_rollback:
         raise HTTPException(400, "Choose only one fault drill")
-    require_enabled()
+    if body.sandbox=="docker":
+        setup = docker_setup()
+        if not setup["ready"]:
+            raise HTTPException(409,setup["message"])
     if body.provider in gateway.CLOUD and not body.consent_external:
         raise HTTPException(400,"External evidence transmission requires explicit consent")
     if body.approve_pr:
@@ -261,16 +367,16 @@ def get_benchmark():
     return {**report,"available":True}
 
 @app.post("/v1/benchmark",status_code=202,dependencies=[Depends(auth)])
-def start_benchmark():
+def start_benchmark(body: BenchmarkRequest = BenchmarkRequest()):
     require_enabled()
     with LOCK:
         if STATE["busy"]: raise HTTPException(409,"Run already active")
         STATE.update(busy=True,error=None)
-    try: threading.Thread(target=benchmark_worker,daemon=True).start()
+    try: threading.Thread(target=benchmark_worker,args=(body.provider,),daemon=True).start()
     except Exception:
         with LOCK: STATE["busy"]=False
         raise
-    return {"accepted":True,"scope":"Phase 4 seeded benchmark"}
+    return {"accepted":True,"provider":body.provider,"scope":"local controlled benchmark"}
 
 @app.post("/v1/incidents/{incident_id}/pr/plan",dependencies=[Depends(auth)])
 def plan_pr(incident_id:str,body:PRPlanRequest):

@@ -2,8 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EvidenceIntake, RepositoryScanner, MonitorControls } from "../components/operator-tools";
-import Rehearsal from "../components/rehearsal";
-import { demoTabs, mode, replayRequest, samples, useDemo } from "./demo";
 import Diagnostics from "../components/diagnostics";
 import WarRoomView from "../incident-war-room/panel";
 import ObservabilityView from "../live-observability/panel";
@@ -15,12 +13,16 @@ import RecoveryProofView from "../recovery-proof/panel";
 import HistoryView from "../incident-memory/panel";
 import SettingsView from "../admin-settings/panel";
 import BenchmarkView from "../components/benchmark-panel";
+import { outcome, recoveryVerified } from "../components/outcome";
 import { NotificationBell, ToastStack, type NotificationItem } from "../components/notifications";
 import type { ApiState, BenchmarkSummary, Incident, ScenarioInfo } from "./types";
 
+import { hosted, remote, usePublicWorkspace } from "./public-workspace";
+import PublicLauncher from "../components/public-launcher";
+
 const PAIR_KEY = "aegis.local.session";
-const UNAVAILABLE = "Operator API unavailable. Showing saved recordings while reconnecting.";
-const INVALID = "Session expired or token rejected. Connect with a current operator token.";
+const UNAVAILABLE = remote ? "Hosted API unavailable. Retrying." : "Local API unavailable. Keep the launcher running. The dashboard will retry.";
+const INVALID = remote ? "Operator token rejected. Check your token or disconnect to return to public runs." : "Session expired or token rejected. Restart the launcher after stopping the old server, or paste the current API token.";
 
 const NAV_ITEMS = [
   { id: "incident-war-room", label: "Command Center", title: "Incident Command Center" },
@@ -32,7 +34,6 @@ const NAV_ITEMS = [
   { id: "incident-memory", label: "Incident History", title: "Incident History" },
   { id: "approvals", label: "Approvals", title: "Approvals & Policy" },
   { id: "benchmark", label: "Benchmark", title: "Incident Benchmark" },
-  { id: "rehearsal", label: "Demo Replay", title: "Verified demo replay" },
   { id: "evidence-intake", label: "Logs & Evidence", title: "Incident Evidence" },
   { id: "repository-scan", label: "Repository Scan", title: "Repository Scan" },
   { id: "diagnostics", label: "Crash Diagnostics", title: "Crash Diagnostics" },
@@ -43,34 +44,41 @@ const NAV_ITEMS = [
 type TabId = (typeof NAV_ITEMS)[number]["id"];
 
 export default function Home() {
-  const [menuOpen, setMenuOpen] = useState(false);
   const [token, setToken] = useState("");
   const [draft, setDraft] = useState("");
   const [connecting, setConnecting] = useState(false);
   const [paired, setPaired] = useState(false);
   const initialized = useRef(false);
   const [tab, setTab] = useState<TabId>("incident-war-room");
-  useEffect(()=>{setMenuOpen(false);window.scrollTo(0,0);},[tab]);
   const [launcherOpen, setLauncherOpen] = useState(false);
 
   const [scenarios, setScenarios] = useState<ScenarioInfo[]>([]);
   const [scenarioId, setScenarioId] = useState("null-pointer-deploy");
   const [provider, setProvider] = useState("offline");
+  const [geminiPlan, setGeminiPlan] = useState("local");
+  const [docker,setDocker] = useState<{ready:boolean;message:string}|null>(null);
+  const [inventory,setInventory] = useState<Record<string,{state:string;model?:string}>>({});
+  const [cloud,setCloud] = useState<Record<string,{configured:boolean;model?:string;reason?:string}>>({});
   const [sandbox, setSandbox] = useState("auto");
   const [consent, setConsent] = useState(false);
-  const [simulateBadPatch, setSimulateBadPatch] = useState(false);
-  const [simulateRollback, setSimulateRollback] = useState(false);
+  const [drill, setDrill] = useState<"none" | "bad-patch" | "rollback" | "strict">("none");
+  const simulateBadPatch = drill === "bad-patch";
+  const simulateRollback = drill === "rollback";
 
   const [repo, setRepo] = useState("");
   const [allowExternal, setAllowExternal] = useState(false);
   const [replayCandidate, setReplayCandidate] = useState(false);
   const [notifyN8n, setNotifyN8n] = useState(false);
 
-  const [state, setState] = useState<ApiState>({
+  const [privateState, setState] = useState<ApiState>({
     busy: false,
     incident: null,
     error: null,
   });
+  const visitor = remote && !token;
+  const workspace = usePublicWorkspace(visitor);
+  const state = visitor ? workspace.state : privateState;
+  const [publicLauncher, setPublicLauncher] = useState(false);
   const [inspectedIncident, setInspectedIncident] = useState<Incident | null>(null);
   const [history, setHistory] = useState<Incident[] | null>(null);
   const [benchmark, setBenchmark] = useState<BenchmarkSummary | null>(null);
@@ -87,50 +95,11 @@ export default function Home() {
   const [toasts, setToasts] = useState<NotificationItem[]>([]);
 
   const wasBusyRef = useRef(false);
-  const launcher = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!launcherOpen) return;
-    const previous = document.activeElement;
-    const panel = launcher.current;
-    const focusable = () => Array.from(panel?.querySelectorAll<HTMLElement>(
-      "button:enabled, input:enabled, select:enabled, a[href]"
-    ) || []);
-    focusable()[0]?.focus();
-    const key = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { setDraft(""); setLauncherOpen(false); }
-      if (event.key !== "Tab") return;
-      const items = focusable();
-      const first = items[0], last = items[items.length - 1];
-      if (!panel?.contains(document.activeElement) || document.activeElement === (event.shiftKey ? first : last)) {
-        event.preventDefault();
-        (event.shiftKey ? last : first)?.focus();
-      }
-    };
-    document.addEventListener("keydown", key);
-    return () => {
-      document.removeEventListener("keydown", key);
-      if (previous instanceof HTMLElement) previous.focus();
-    };
-  }, [launcherOpen]);
-
-  function preset(drill: "resolve" | "block" | "rollback") {
-    setProvider("offline");
-    setConsent(false);
-    setSandbox("local");
-    setRepo("");
-    setAllowExternal(false);
-    setReplayCandidate(false);
-    setNotifyN8n(false);
-    setScenarioId("null-pointer-deploy");
-    setSimulateBadPatch(drill === "block");
-    setSimulateRollback(drill === "rollback");
-  }
+  const lastReported = useRef("");
   const [liveConnected, setLiveConnected] = useState(false);
-  const demo = useDemo(!liveConnected);
-  const activeTab = liveConnected || demoTabs.has(tab) ? tab : "incident-war-room";
 
   useEffect(() => {
-    if (initialized.current || mode !== "local") return;
+    if (remote || initialized.current) return;
     initialized.current = true;
     const code = new URLSearchParams(window.location.hash.slice(1)).get("pair");
     if (code) {
@@ -185,6 +154,9 @@ export default function Home() {
     session.current++;
     setConnectionError("");
     setMetadataError("");
+    lastReported.current = "";
+    setDrill("none");
+    setGeminiPlan("local");
     setReplayCandidate(false);
     setConsent(false);
     setAllowExternal(false);
@@ -201,7 +173,7 @@ export default function Home() {
     setHistory(null);
     setScenarios([]);
     setBenchmark(null);
-    setProviders(null);
+    setProviders(null); setCloud({}); setInventory({}); setProvider("offline");
   }
 
   const pushNotification = useCallback((title: string, detail: string, level: "ok" | "warn" | "err" = "ok") => {
@@ -220,6 +192,19 @@ export default function Home() {
       setToasts((prev) => prev.filter((t) => t.id !== item.id));
     }, 4500);
   }, []);
+
+  useEffect(() => {
+    const run = state.incident;
+    if ((!liveConnected && !visitor) || state.busy || !run?.finished_at || lastReported.current === run.id) return;
+    lastReported.current = run.id;
+    setToasts([]);
+    if (recoveryVerified(run)) {
+      const source = run.repair?.model_generated ? run.repair.patch_provider : "local repair";
+      pushNotification("Recovered", `${run.service} · ${source} · Contract and recovery checks passed.`);
+    } else {
+      pushNotification(outcome(run), `${run.service} · Review the recorded recovery checks.`, "warn");
+    }
+  }, [liveConnected, visitor, state, pushNotification]);
 
   const request = useCallback(
     async <T,>(path: string, options: RequestInit = {}): Promise<T> => {
@@ -258,6 +243,7 @@ export default function Home() {
   const loadMetadata = useCallback(async () => {
     if (!token.trim()) return;
     const current = session.current;
+    void request<typeof cloud>("ai/setup").then(value=>{if(session.current===current)setCloud(value)}).catch(()=>{if(session.current===current)setCloud({})});
     const [sc, bm, hist, prov] = await Promise.allSettled([
       request<ScenarioInfo[]>("scenarios"),
       request<BenchmarkSummary & { error?: string }>("benchmark"),
@@ -278,7 +264,6 @@ export default function Home() {
     if (!token.trim()) return;
     let stopped = false;
     let connected = false;
-    let failures = 0;
     let timer: ReturnType<typeof setTimeout>;
     async function tick() {
       try {
@@ -286,22 +271,15 @@ export default function Home() {
         if (!stopped) {
           if (!connected) void loadMetadata();
           connected = true;
-          failures = 0;
           setState(s);
           setLiveConnected(true);
           setConnectionError("");
         }
       } catch (e) {
         connected = false;
-        failures++;
-        if (!stopped && e instanceof Error && e.message === INVALID) {
-          changeToken("");
-          setConnectionError(INVALID);
-          return;
-        }
         if (!stopped) { setLiveConnected(false); setConnectionError(e instanceof Error && e.message === INVALID ? INVALID : UNAVAILABLE); }
       }
-      if (!stopped) timer = setTimeout(tick, failures ? Math.min(30000, 2000 * failures) : mode === "hosted" ? 3000 : 1000);
+      if (!stopped) timer = setTimeout(tick, 1000);
     }
     void tick();
     return () => {
@@ -317,9 +295,39 @@ export default function Home() {
     wasBusyRef.current = state.busy;
   }, [state.busy, token, loadMetadata]);
 
-  async function breakAndRun() {
+  useEffect(()=>{
+    if (!launcherOpen || !liveConnected || !["ollama","docker-model"].includes(provider)) return;
+    let active=true;
+    setInventory({});
+    void request<typeof inventory>("ai/local-inventory").then(data=>{if(active)setInventory(data)}).catch(()=>{});
+    return ()=>{active=false};
+  },[launcherOpen,liveConnected,provider,request]);
+  useEffect(()=>{
+    setDocker(null);
+    if (!launcherOpen || !liveConnected || sandbox!=="docker") return;
+    let active=true;
+    void request<{ready:boolean;message:string}>("verification/docker").then(data=>{if(active)setDocker(data)})
+      .catch(()=>{if(active)setDocker({ready:false,message:"Docker preflight unavailable. Reopen the launcher to retry."})});
+    return ()=>{active=false};
+  },[launcherOpen,liveConnected,sandbox,request]);
+  // Closing the launcher ends any opt-in drill. It cannot affect the next incident.
+  useEffect(() => {
+    if (!launcherOpen) setDrill("none");
+  }, [launcherOpen]);
+
+  function publicRun(target:string, mode="none") {
+    setPublicLauncher(false);
+    setInspectedIncident(null);
+    setProofCheck(null);
     setError("");
-    const target = scenarioId;
+    setTab("incident-war-room");
+    pushNotification("Incident requested", target + " · Synthetic service", "warn");
+    void workspace.start(target, mode);
+  }
+
+  async function breakAndRun(overrideScenario?: string, localRetry=false) {
+    setError("");
+    const target = overrideScenario || scenarioId;
     setLauncherOpen(false);
     setProofCheck(null);
     setActionMessage("");
@@ -329,10 +337,15 @@ export default function Home() {
     try {
       await request("incidents/run", {
         method: "POST",
-        body: JSON.stringify({
+        body: JSON.stringify(localRetry ? {
+          scenario_id: target, provider:"offline", sandbox:incident?.recovery_plan?.sandbox || (incident ? sandbox : "local"),
+          consent_external:false, allow_external:false
+        } : {
           scenario_id: target,
           provider,
           sandbox,
+          allow_fixture_fallback: drill !== "strict" && !simulateBadPatch && provider !== "offline",
+          allow_gemini_switch: Boolean(isCloud && alternate && geminiPlan==="resilient" && consent && drill!=="strict" && !simulateBadPatch),
           consent_external: consent,
           simulate_bad_patch: simulateBadPatch,
           simulate_rollback: simulateRollback,
@@ -343,18 +356,18 @@ export default function Home() {
         }),
       });
       setState(await request<ApiState>("state"));
-      pushNotification("Live Incident Started", `Triggered ${target} on local API.`, "warn");
+      pushNotification("Live Incident Started", `Triggered ${target} on the connected API.`, "warn");
       setTab("incident-war-room");
     } catch (e) {
       setError(String(e));
     }
   }
 
-  async function runBenchmark() {
+  async function runBenchmark(mode: "offline" | "ollama") {
     setError("");
     if (!liveConnected) return;
     try {
-      await request("benchmark", { method: "POST" });
+      await request("benchmark", { method: "POST", body: JSON.stringify({provider:mode}) });
       setState(await request<ApiState>("state"));
       setTab("benchmark");
     } catch (e) {
@@ -374,11 +387,14 @@ export default function Home() {
 
   async function verifyProof() {
     setError("");
-    if (!incident) return;
-    if (!liveConnected) return;
+    if (!incident || (!liveConnected && !visitor)) return;
+    const current = session.current;
     try {
-      const check = await request<ProofResult>(`proofs/${encodeURIComponent(incident.id)}`);
+      const check = visitor ? await workspace.verify(incident.id) : await request<ProofResult>(`proofs/${encodeURIComponent(incident.id)}`);
+      if (current !== session.current) return;
       setProofCheck({...check, incidentId:incident.id});
+      setHistory(rows => rows?.map(row => row.id === incident.id
+        ? {...row, proof_integrity:check.integrity, proof_recomputed:check.recomputed} : row) ?? null);
     } catch (e) {
       setError(String(e));
     }
@@ -443,14 +459,18 @@ export default function Home() {
     }
   }
 
-  const recorded = !liveConnected ? demo.run : state.busy ? state.incident : inspectedIncident || state.incident;
-  const incident = liveConnected && recorded && proofCheck?.incidentId === recorded.id
+  const recorded = state.busy ? state.incident : inspectedIncident || state.incident;
+  const incident = recorded && proofCheck?.incidentId === recorded.id
     ? { ...recorded, proof_integrity: proofCheck.integrity, proof_recomputed: proofCheck.recomputed }
     : recorded;
   useEffect(() => { setProofCheck(null); }, [incident?.id]);
+  const status = outcome(incident, state.busy);
+  const recordedView = visitor && incident && workspace.isSaved(incident.id);
   const isCloud = ["gemini", "gemini-alt"].includes(provider);
-  const canRun = !connecting && !draft.trim() && liveConnected && scenarios.length > 0 && !state.busy && !(isCloud && !consent);
-  const activeNav = NAV_ITEMS.find((n) => n.id === activeTab) || NAV_ITEMS[0];
+  const alternate = cloud[provider==="gemini"?"gemini-alt":"gemini"]?.configured ? (provider==="gemini"?"gemini-alt":"gemini") : null;
+  const enabled = (p:string) => p.startsWith("gemini") ? !!cloud[p]?.configured : providers?.[p] !== false;
+  const canRun = enabled(provider) && (sandbox!=="docker" || docker?.ready===true) && !connecting && !draft.trim() && liveConnected && scenarios.length > 0 && !state.busy && !(isCloud && !consent);
+  const activeNav = NAV_ITEMS.find((n) => n.id === tab) || NAV_ITEMS[0];
 
   const activeMetrics = {
     baseline: incident?.baseline,
@@ -460,20 +480,30 @@ export default function Home() {
   };
 
   function renderPanel() {
-    switch (activeTab) {
-      case "evidence-intake": return <EvidenceIntake key={session.current} request={request} connected={liveConnected} />;
-      case "rehearsal": return <Rehearsal request={liveConnected ? request : replayRequest} bundled={!liveConnected}/>;
+    if (visitor && ["monitor-controls","evidence-intake","repository-scan","diagnostics","admin-settings","approvals","benchmark"].includes(tab)) {
+      return <section className="card intro">
+        <h2>{activeNav.title}</h2>
+        <p>Connect as an operator to use this tool. Public runs use isolated synthetic services and the built-in repair.</p>
+        <div className="actions">
+          {hosted && <button className="btn btn-primary" onClick={()=>setLauncherOpen(true)}>Operator access</button>}
+          <button className="btn" onClick={()=>setTab("incident-war-room")}>Back to Command Center</button>
+        </div>
+      </section>;
+    }
+    switch (tab) {
+      case "evidence-intake": return <EvidenceIntake cloud={cloud} key={session.current} request={request} connected={liveConnected} />;
       case "diagnostics": return <Diagnostics key={session.current} request={request} connected={liveConnected} />;
-      case "repository-scan": return <RepositoryScanner key={session.current} request={request} connected={liveConnected} />;
+      case "repository-scan": return <RepositoryScanner cloud={cloud} key={session.current} request={request} connected={liveConnected} />;
       case "monitor-controls": return <MonitorControls key={session.current} request={request} connected={liveConnected} incident={incident} />;
       case "incident-war-room":
         return (
           <WarRoomView
             incident={incident}
+            retryLocal={incident?.scenario_id && !state.busy && (liveConnected || visitor && hosted) ? ()=>visitor ? publicRun(incident.scenario_id!) : void breakAndRun(incident.scenario_id,true) : undefined}
             scenarios={scenarios}
             selectedScenarioId={scenarioId}
             onSelectScenario={(id) => setScenarioId(id)}
-            busy={liveConnected && state.busy}
+            busy={state.busy}
           />
         );
       case "live-observability":
@@ -483,7 +513,7 @@ export default function Home() {
       case "ai-investigation-console":
         return <AIConsoleView incident={incident} />;
       case "remediation-workbench":
-        return <RemediationView readOnly={!liveConnected} incident={incident} onOpenApprovals={() => setTab("approvals")} />;
+        return <RemediationView incident={incident} onOpenApprovals={() => setTab("approvals")} />;
       case "approvals":
         return (
           <ApprovalsView
@@ -501,41 +531,44 @@ export default function Home() {
         return (
           <RecoveryProofView
             incident={incident}
-            proofCheck={liveConnected ? proofCheck : null}
+            proofCheck={proofCheck}
             onVerifyProof={verifyProof}
-            canVerify={Boolean(incident && !state.busy && liveConnected)}
+            canVerify={Boolean(incident && !state.busy && (liveConnected || (visitor && hosted)))}
           />
         );
       case "benchmark":
         return (
           <BenchmarkView
             benchmark={benchmark}
-            busy={liveConnected && state.busy}
+            progress={state.benchmark_progress}
+            busy={state.busy}
             canRun={!state.busy && liveConnected}
             onRunBenchmark={runBenchmark}
-            onRunScenario={(id) => {
-              preset("resolve");
-              setScenarioId(id);
-              setLauncherOpen(true);
+            onInspect={(id) => {
+              const run = history?.find(item => item.id === id);
+              if (!run) { setError("Run unavailable in recent history. Refresh Incident History."); return; }
+              setInspectedIncident(run);
+              setTab("recovery-proof");
             }}
           />
         );
       case "incident-memory":
         return (
           <HistoryView
-            history={history}
+            history={visitor ? workspace.history : history}
             onLoadHistory={loadHistory}
             onInspectIncident={(inc) => {
               setInspectedIncident(inc);
               setProofCheck(null);
               setTab("incident-war-room");
             }}
-            canLoad={true}
+            canLoad={!visitor && !state.busy}
           />
         );
       case "admin-settings":
         return (
           <SettingsView key={session.current} request={request}
+            cloud={cloud}
             providers={providers}
             provider={provider}
             consent={consent}
@@ -558,43 +591,27 @@ export default function Home() {
 
   return (
     <div className="shell">
-      <aside className={menuOpen?"sidebar expanded":"sidebar"}>
+      <aside className="sidebar">
         <div className="brand">
           <div className="brand-mark" aria-hidden="true">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 2 3 6v6q0 6 9 10 9-4 9-10V6Z M6 12h3l2-4 2 8 2-4h3"/>
+              <polyline points="20 6 9 17 4 12" />
             </svg>
           </div>
           <div>
             <div className="brand-title">AEGIS OMEGA</div>
           </div>
-          <button className="btn menu-toggle" aria-expanded={menuOpen} aria-controls="workspace-nav" onClick={()=>setMenuOpen(v=>!v)}>{menuOpen?"Close menu":"Menu"}</button>
         </div>
 
-        <nav id="workspace-nav" className="nav-list" aria-label="Command Center Navigation">
-          {NAV_ITEMS.map((item,index) => !liveConnected && !demoTabs.has(item.id) ? null : (
+        <nav className="nav-list" aria-label="Command Center Navigation">
+          {NAV_ITEMS.map((item) => (
             <button
               key={item.id}
               type="button"
-              className={`nav-item ${activeTab === item.id ? "active" : ""}`} aria-current={activeTab===item.id?"page":undefined}
-              onClick={() => {setTab(item.id);setMenuOpen(false);}}
+              className={`nav-item ${tab === item.id ? "active" : ""}`} aria-current={tab===item.id?"page":undefined}
+              onClick={() => setTab(item.id)}
             >
-              <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                <path d={[
-                  "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
-                  "M2 12h5l3-8 4 16 3-8h5","M3 4v16h18 M6 15l5-6 4 3 6-8",
-                  "M10 3a7 7 0 1 0 .01 0 M15 15l6 6 M7 10h6 M10 7v6",
-                  "M8 5l-6 7 6 7 M16 5l6 7-6 7 M14 3l-4 18",
-                  "M12 2 3 6v6q0 6 9 10 9-4 9-10V6Z M8 12l3 3 5-6",
-                  "M3 10a9 9 0 1 1 2 8 M3 4v6h6 M12 7v6l3 2",
-                  "M5 3h14v18H5z M8 12l3 3 5-6","M4 20V9h3v11z M11 20V3h3v17z M18 20v-7h3v7z",
-                  "M12 2a10 10 0 1 0 .01 0 M10 8l6 4-6 4z",
-                  "M5 2h10l4 4v16H5z M8 10h8 M8 14h8 M8 18h5",
-                  "M2 6h8l2 3h10v11H2z M7 13h10","M4 4h16v16H4z M8 9h8 M8 13h5 M8 16h2",
-                  "M9 2h6v6H9z M2 16h6v6H2z M16 16h6v6h-6z M12 8v4H5v4 M12 12h7v4",
-                  "M3 6h5m4 0h9 M3 18h10m4 0h4 M8 4h4v4H8z M13 16h4v4h-4z"
-                ][index]}/>
-              </svg>
+              <span className="nav-dot" aria-hidden="true" />
               <span>{item.label}</span>
             </button>
           ))}
@@ -603,21 +620,21 @@ export default function Home() {
         <div className="sidebar-foot">
           <div className="agent-card">
             <div className="agent-head">
-              <span>{liveConnected ? "LIVE API" : "RECORDED DEMO"}</span>
-              <span className={`dot ${!liveConnected ? "busy" : state.busy ? "busy" : "ok"}`} />
+              <span>{visitor ? recordedView ? "SAVED RUN" : "SYNTHETIC RUN" : liveConnected ? "LIVE API" : "API DISCONNECTED"}</span>
+              <span className={`dot ${!liveConnected && !visitor ? "err" : state.busy ? "busy" : "ok"}`} />
             </div>
-            {!liveConnected ? <div className="stat-row"><span>Saved incidents</span><strong>{samples.length}</strong></div> : <> <div className="stat-row">
-              <span>Pass Rate</span>
+            <div className="stat-row">
+              <span>Contract pass rate</span>
               <strong>{benchmark?.fix_pass_rate_pct != null ? `${benchmark.fix_pass_rate_pct}%` : "—"}</strong>
             </div>
             <div className="stat-row">
-              <span>Mean recovery</span>
+              <span>Mean MTTR</span>
               <strong>{benchmark?.mean_resolution_seconds != null ? `${benchmark.mean_resolution_seconds}s` : "—"}</strong>
             </div>
             <div className="stat-row">
               <span>Runs</span>
-              <strong>{history ? history.length : "—"}</strong>
-            </div></>}
+              <strong>{visitor ? workspace.history.length : history ? history.length : "—"}</strong>
+            </div>
           </div>
         </div>
       </aside>
@@ -627,85 +644,75 @@ export default function Home() {
           <h1 className="page-title">{activeNav.title}</h1>
 
           <div className="topbar-actions">
-            {mode !== "demo" && <button type="button" className="btn" disabled={connecting} onClick={() => setLauncherOpen(true)}>
-              {connecting ? "Connecting…" : liveConnected ? "Live API" : "Operator access"}
-            </button>}
+            <button type="button" className="btn" disabled={connecting || (visitor && !hosted)} onClick={() => setLauncherOpen(true)}>
+              {visitor ? workspace.ready ? "Live API" : hosted ? "Operator access" : "Saved runs" : connecting ? "Connecting…" : liveConnected ? "Live API" : "Connect API"}
+            </button>
             <div className="status-indicator">
-              <span className={`dot ${!liveConnected ? "busy" : state.busy ? "busy" : incident?.status === "ESCALATED" ? "err" : "ok"}`} />
-              <span>{!liveConnected ? "Recorded demo" : state.busy ? "Investigating" : "Idle"}</span>
+              <span className={`dot ${!liveConnected && !visitor ? "err" : state.busy ? "busy" : incident && !recoveryVerified(incident) ? "err" : "ok"}`} />
+              <span>{state.benchmark_progress ? "Benchmark" : state.busy ? "Investigating" : liveConnected || visitor ? status : "Disconnected"}</span>
             </div>
 
-            {liveConnected && <><button type="button" className="btn" disabled={!liveConnected} onClick={() => setTab("evidence-intake")}>+ Add Files</button>
+            <button type="button" className="btn" disabled={!liveConnected && !hosted} onClick={() => { setTab("evidence-intake"); if (visitor) setLauncherOpen(true); }}>+ Add Files</button>
             <NotificationBell items={notifications} onClear={() => setNotifications([])} />
 
-            <button type="button" className="btn btn-primary" disabled={!liveConnected || state.busy} onClick={() => setLauncherOpen(true)}>
+            <button type="button" className="btn btn-primary" disabled={(!liveConnected && !visitor) || state.busy} onClick={() => visitor ? setPublicLauncher(true) : setLauncherOpen(true)}>
               {state.busy ? "Running…" : "Run Incident"}
-            </button></>}
+            </button>
           </div>
         </header>
 
         {connectionError && <div className="notice-err" role="alert">{connectionError}</div>}
-        {liveConnected && !connectionError && metadataError && <div className="notice-err" role="alert">{metadataError}</div>}
-        {liveConnected && (error || state.error) && <div className="notice-err" role="alert">{error || state.error}
+        {!connectionError && metadataError && <div className="notice-err" role="alert">{metadataError}</div>}
+        {(error || state.error) && <div className="notice-err" role="alert">{error || state.error}
           {error && <button className="btn" onClick={() => setError("")}>Dismiss</button>}</div>}
 
-        {!liveConnected && <section className="source-strip" aria-label="Recorded incident controls">
-          <strong>Recorded demo · No live actions</strong>
-          <span role="status">{demo.status}</span>
-          {activeTab!=="rehearsal" && <label className="field">Incident
-            <select value={demo.index} onChange={e=>demo.select(Number(e.target.value))}>
-              {samples.map((r,i)=><option key={r.id} value={i}>{r.rollback?"Checkout rollback":r.scenario_title}</option>)}
-            </select>
-          </label>}
-          {mode!=="demo" && <button className="btn" onClick={demo.refresh}>Recheck evidence</button>}
-          <button className="btn btn-primary" onClick={()=>setTab(activeTab==="rehearsal"?"incident-war-room":"rehearsal")}>
-            {activeTab==="rehearsal"?"Command Center":"Explore all seven runs"}
-          </button>
-        </section>}
-        {incident && activeTab === "incident-war-room" && (
-          <nav className="source-strip" aria-label="Review this incident">
-            <strong>{incident.scenario_title || incident.id}</strong>
-            <button className="btn" onClick={()=>setTab("ai-investigation-console")}>01 · Diagnosis</button>
-            <button className="btn" onClick={()=>setTab("remediation-workbench")}>02 · Patch</button>
-            <button className="btn" onClick={()=>setTab("recovery-proof")}>03 · Proof</button>
-          </nav>
-        )}
-        {liveConnected && tab === "incident-war-room" && !incident ? (
+        {visitor && recordedView && <div className="saved-note">Saved {incident.service} run · <button type="button" onClick={()=>setTab("incident-memory")}>Incident History</button></div>}
+        {!liveConnected && !visitor ? (
+          <section className="card intro" role="status">
+            <small>AEGIS OMEGA / LOCAL WORKSPACE</small>
+            <h2>{connecting || (token && !connectionError) ? "Connecting to the API…" : "Connect to your incident workspace"}</h2>
+            <p>{remote ? "Use the private operator token to connect, or disconnect to return to public runs." : <>Start the project with <code>python start.py</code> and use the tab it opens. If your API is already running separately, connect with its token.</>}</p>
+            <div><button className="btn btn-primary" disabled={connecting} onClick={()=>setLauncherOpen(true)}>Connect to backend</button></div>
+          </section>
+        ) : tab === "incident-war-room" && !incident ? (
           <section className="card intro">
-            <small>LOCAL WORKSPACE · SYNTHETIC TRAFFIC</small>
-            <h2>{state.busy ? "Collecting measurements…" : "From checkout failure to verified recovery"}</h2>
-            <p>Start a controlled run against the bundled service. AEGIS sends HTTP requests, injects a missing field and checks the repair against a separate contract.</p>
+            <small>LOCAL SERVICES / SYNTHETIC TRAFFIC</small>
+            <h2>{state.busy ? "Collecting measurements…" : "Trace a checkout failure from alert to recovery"}</h2>
+            <p>Run the bundled checkout service, reproduce the missing quantity error and verify the local fix. No model or API key needed.</p>
             <div className="walkthrough">{[
               ["01","Detect","Compare two windows of failing requests."],
               ["02","Repair","Inspect the cause, patch source and test results."],
               ["03","Verify","Check the canary and recompute the saved proof."]
             ].map(([n,title,body])=><div key={n}><small>{n}</small><h3>{title}</h3><p>{body}</p></div>)}</div>
-            <div className="actions"><button className="btn btn-primary" disabled={state.busy} onClick={()=>{preset("resolve");setLauncherOpen(true);}}>Configure checkout run</button>
-            <button className="btn" onClick={()=>setTab("rehearsal")}>Explore recorded runs →</button></div>
+            <div className="actions">
+            <button className="btn btn-primary" disabled={state.busy} onClick={()=>void breakAndRun("null-pointer-deploy",true)}>Run checkout recovery</button>
+            <button className="btn" onClick={()=>setTab("incident-memory")}>Open incident history</button></div>
           </section>
         ) : renderPanel()}
       </main>
 
+      {visitor && publicLauncher && <PublicLauncher onClose={()=>setPublicLauncher(false)} onRun={publicRun}
+        onInspect={()=>{setPublicLauncher(false);setTab("incident-memory");}} />}
       {launcherOpen && (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Incident Launcher & API Connection">
-          <div ref={launcher} className="modal-card">
+          <div className="modal-card">
             <div className="card-head">
-              <h2>{liveConnected ? "Run a controlled incident" : "Operator access"}</h2>
+              <h2>{liveConnected ? "Run a controlled incident" : remote ? "Operator access" : "Connect local API"}</h2>
               <button type="button" className="btn" onClick={() => { setDraft(""); setLauncherOpen(false); }}>
                 Close
               </button>
             </div>
 
             <div className="field">
-              <div role="status">{liveConnected ? "The API runs synthetic traffic on the backend. Offline mode uses a known repair. Select a configured model to request an AI patch." :
-                connecting || (token && !connectionError) ? "Checking the local API…" :
-                mode==="hosted" ? "Use the private token from the backend environment. It stays in memory for this tab." : "For automatic connection, run python start.py. For a separately started API, paste its terminal token below."}</div>
+              <div role="status">{liveConnected ? "Offline uses the bundled repair. If a model is unavailable, AEGIS verifies the same local repair automatically." :
+                remote ? "Use the private backend token for operator tools. It stays in memory for this tab." : connecting || (token && !connectionError) ? "Checking the local API…" :
+                "For automatic connection, run python start.py. For a separately started API, paste its terminal token below."}</div>
               {connectionError && <div className="notice-err" role="alert">{connectionError}</div>}
-              {!liveConnected && !connecting && <><label htmlFor="api-token">Operator bearer token</label>
+              {!liveConnected && !connecting && <><label htmlFor="api-token">{remote ? "Operator bearer token" : "Local API bearer token"}</label>
               <input
                 id="api-token"
                 type="password"
-                placeholder="Paste operator token"
+                placeholder={remote ? "Paste operator token" : "Paste the token from the local API terminal"}
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter") connectManual(); }}
@@ -716,29 +723,17 @@ export default function Home() {
             </div>
 
             {liveConnected && <>
-            <fieldset className="drills">
-              <legend>Checkout rehearsal</legend>
-              <p>Presets use local fixtures and turn off external actions. Review settings before starting.</p>
-              <div>{(["resolve","block","rollback"] as const).map((drill,i) =>
-                <button type="button" key={drill} onClick={() => preset(drill)}>
-                  <small>0{i+1}</small>{["Recover","Block patch","Roll back"][i]}
-                </button>)}</div>
-              <p role="status">{simulateBadPatch ? "Expected outcome · Contract rejects the patch" :
-                simulateRollback ? "Expected outcome · Reject the canary and check restoration" :
-                "Expected outcome · Verify the candidate against the reference"}</p>
-            </fieldset>
             <div className="field">
               <label htmlFor="scenario-select">Seeded Incident Scenario</label>
               <select id="scenario-select" value={scenarioId} onChange={(e) => setScenarioId(e.target.value)}>
                 {scenarios.map((sc) => (
                   <option key={sc.id} value={sc.id}>
-                    {sc.title} · {sc.service}
+                    {sc.id} ({sc.service})
                   </option>
                 ))}
               </select>
             </div>
 
-            <small className="run-summary">{scenarios.find(s=>s.id===scenarioId)?.service} · {provider} · {sandbox} verification · {allowExternal || consent ? "External access enabled" : "Local only"}</small>
             <div className="field">
               <label htmlFor="ai-mode">AI Provider Mode</label>
               <select
@@ -746,45 +741,58 @@ export default function Home() {
                 value={provider}
                 onChange={(e) => {
                   setProvider(e.target.value);
+                  setDrill("none");
+                  setGeminiPlan("local");
                   setConsent(false);
                 }}
               >
-                {["offline", "auto", "local", "ollama", "docker-model", "gemini", "gemini-alt"].map((p) => (
-                  <option key={p} value={p} disabled={providers?.[p]===false}>
-                    {p}{providers?.[p]===false ? " (not configured)" : ""}
+                {["offline", "auto", "local", "ollama", "docker-model", "gemini", "gemini-alt"].filter(enabled).map((p) => (
+                  <option key={p} value={p}>
+                    {p === "offline" ? "Offline · Built-in local repair" : p}{cloud[p]?.model ? " · "+cloud[p].model : ""}
                   </option>
                 ))}
               </select>
             </div>
 
-            {provider !== "offline" && <small className="muted">
-              The model proposes a diff. Only the approved fixture can run on this host.
-              Other patches stop for manual review.
+            {!cloud.gemini?.configured && !cloud["gemini-alt"]?.configured && <small>Gemini is optional. See Settings to connect a key.</small>}
+            {["ollama","docker-model"].includes(provider) && <small role="status">
+              {inventory[provider] ? [inventory[provider].model,inventory[provider].state.replaceAll("_"," ")].join(" · ") : "Checking local model inventory…"}
+              {inventory[provider]?.state==="UNREACHABLE" && drill!=="strict" && " · Local repair available"}
             </small>}
             <div className="field"><label htmlFor="sandbox-mode">Verification sandbox</label><select id="sandbox-mode" value={sandbox} onChange={e=>setSandbox(e.target.value)}><option value="auto">Auto</option><option value="docker">Require Docker</option><option value="local">Local fixture</option></select></div>
+            {sandbox==="docker" && <small role="status">{docker?.message || "Checking Docker and python:3.12-slim…"}</small>}
+            {isCloud && alternate && !simulateBadPatch && drill!=="strict" && <div className="field">
+              <label htmlFor="recovery-plan">If Gemini is unavailable</label>
+              <select id="recovery-plan" value={geminiPlan} onChange={e=>{setGeminiPlan(e.target.value);setConsent(false)}}>
+                <option value="local">Verify the built-in local repair</option>
+                <option value="resilient">Try {alternate} first, then verify the local repair</option>
+              </select>
+            </div>}
             <div className="check-row">
-              <label>
-                <input type="checkbox" checked={simulateBadPatch} onChange={(e) => {setSimulateBadPatch(e.target.checked); setSimulateRollback(false);}} />
-                Simulate bad patch (blocks at contract gate)
-              </label>
-              <label>
-                <input type="checkbox" checked={simulateRollback} onChange={(e) => {setSimulateRollback(e.target.checked); setSimulateBadPatch(false);}} />
-                Simulate post-deploy fault (triggers auto-rollback)
-              </label>
-              {provider !== "offline" && (
+              {(isCloud || provider==="auto") && (
                 <label>
                   <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-                  Allow cloud AI to inspect redacted evidence, the issue and bundled source code
+                  Allow cloud AI to inspect synthetic evidence and fixture source{isCloud && alternate && geminiPlan==="resilient" && drill!=="strict" && !simulateBadPatch ? " using "+provider+" and "+alternate+" during an outage" : ""}
                 </label>
               )}
             </div>
 
+            <details className="drill-options" onToggle={e=>{if(!e.currentTarget.open)setDrill("none")}}>
+              <summary>Optional failure drills{drill!=="none" ? " · Active for this run" : ""}</summary>
+              <div className="check-row">
+                <label><input type="radio" name="drill" checked={drill==="none"} onChange={()=>setDrill("none")} />Normal recovery</label>
+                <label><input type="radio" name="drill" checked={simulateBadPatch} onChange={()=>setDrill("bad-patch")} />Simulate bad patch (contract should block it)</label>
+                <label><input type="radio" name="drill" checked={simulateRollback} onChange={()=>setDrill("rollback")} />Simulate post-deploy fault (expect rollback)</label>
+                {provider!=="offline" && provider!=="auto" &&
+                  <label><input type="radio" name="drill" checked={drill==="strict"} onChange={()=>setDrill("strict")} />Strict provider test (stop if the model fails)</label>}
+              </div>
+            </details>
             <div className="actions" style={{ justifyContent: "flex-end" }}>
-              <button type="button" className="btn" disabled={!liveConnected || state.busy} onClick={() => { setLauncherOpen(false); void runBenchmark(); }}>
-                Run offline benchmark
+              <button type="button" className="btn" disabled={!canRun} onClick={() => { setLauncherOpen(false); setTab("benchmark"); }}>
+                Configure benchmark
               </button>
-              <button type="button" className="btn btn-break" disabled={!canRun} onClick={() => void breakAndRun()}>
-                Run Controlled Incident
+              <button type="button" className={drill==="none" ? "btn btn-primary" : "btn btn-break"} disabled={!canRun} onClick={() => void breakAndRun()}>
+                {drill==="none" ? "Run Controlled Incident" : "Run failure drill"}
               </button>
             </div>
             </>}

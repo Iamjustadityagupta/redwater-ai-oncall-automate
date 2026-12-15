@@ -7,8 +7,6 @@ __pycache__/
 runs/
 evidence.json
 diagnosis.json
-
-.venv/
 node_modules/
 .next/
 *.tsbuildinfo
@@ -18,7 +16,7 @@ repository-report*.json
 
 incident-memory.sqlite3*
 
- # Generated artifacts and local configuration
+# Generated artifacts and local configuration
 *.backup-*
 *.bak
 *.log
@@ -38,3 +36,5 @@ hosts.yml
 credentials.json
 secrets.json
 tmp*/
+.vercel/
+/DEMO.html

@@ -35,6 +35,9 @@ export type RecoveryProof = {
 export type Incident = {
   id: string;
   scenario_id?: string;
+  recovery_plan?: {known_repair:boolean; alternate_gemini:boolean; sandbox:string};
+  provider_switch?: {from:string;to:string;step:string;reason:string};
+  fallback_reason?: string;
   scenario_title?: string;
   category?: string;
   service?: string;
@@ -51,7 +54,6 @@ export type Incident = {
   alert_windows?: MetricSummary[];
   failure_metrics?: string;
   recovery?: MetricSummary;
-  latency_budget_ms?: number;
   rollback?: MetricSummary;
   canary?: {
     candidate?: MetricSummary;
@@ -61,15 +63,14 @@ export type Incident = {
   };
   evidence?: Array<{ id?: string; path?: string; sha256?: string; bytes?: number }>;
   diagnosis?: {
+    ai_error?: string;
+    ai_reason?: string;
     suspected_cause?: string;
     evidence_ids?: string[];
     next_check?: string;
     proposed_fix?: string;
     mode?: string;
     diagnosed_correctly?: boolean | null;
-    assessment?: string;
-    observations?: string[];
-    citation_sources?: Array<{id:string;path:string;sha256?:string}>;
     evidence_quotes?: Array<{ id?: string; quote?: string }>;
     ai_review?: { selected_provider?: string; attempts?: Array<{ provider: string; status: string; reason?: string }> };
   };
@@ -136,14 +137,13 @@ export type BenchmarkSummary = {
   provider?: string;
   sandbox?: string;
   total_incidents?: number;
-  diagnosed_correctly?: number;
+  diagnosed_correctly?: number | null;
   diagnosis_accuracy_pct?: number | null;
-  diagnoses_available?: number;
-  model_patches?: number;
   fixed_with_passing_tests?: number;
   fix_pass_rate_pct?: number;
+  ollama_verified?: number;
   resolved_end_to_end?: number;
-  mean_resolution_seconds?: number;
+  mean_resolution_seconds?: number | null;
   assumed_human_baseline_mean_seconds?: number;
   speedup_vs_assumed_human_baseline?: number | null;
   rollback_safety_drill?: {
@@ -160,6 +160,9 @@ export type BenchmarkSummary = {
     incident_id: string;
     status: string;
     diagnosed_correctly: boolean | null;
+    patch_provider?: string;
+    diagnosis_source?: string;
+    verified?: boolean;
     contract_passed: boolean;
     proof_valid: boolean;
     elapsed_seconds: number;
@@ -169,6 +172,7 @@ export type BenchmarkSummary = {
 };
 
 export type ApiState = {
+  benchmark_progress?: {done:number; total:number; label:string; provider:string};
   busy: boolean;
   incident: Incident | null;
   error: string | null;

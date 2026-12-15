@@ -72,9 +72,20 @@ def build_if_needed(node, env):
     marker.write_text(fingerprint)
 
 
+def start_checkout(api):
+    """Run exactly one local rehearsal, with no model, webhook or repository actions."""
+    return api.run_orchestrated(api.IncidentRun(
+        scenario_id="null-pointer-deploy", provider="offline", sandbox="local",
+    ))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--no-open", action="store_true", help="Print the one-use link instead of opening a browser")
+    parser.add_argument("--recover", action="store_true",
+                        help="Start a checkout incident and verify the built-in repair when ready")
+    parser.add_argument("--gemini", action="store_true", help="Enter a Gemini key for this session only")
+    parser.add_argument("--ollama-model", help="Use a locally installed model tag for this session")
     args = parser.parse_args()
     os.chdir(ROOT)
     if sys.version_info < (3, 11):
@@ -99,6 +110,18 @@ def main():
             env.pop(key)
     env["NEXT_TELEMETRY_DISABLED"] = "1"
     build_if_needed(node, env)
+    if args.ollama_model:
+        os.environ["OLLAMA_MODEL"] = args.ollama_model
+    if args.gemini:
+        import getpass
+        if not sys.stdin.isatty():
+            raise SystemExit("Use an interactive terminal for Gemini setup.")
+        if input("Confirm this is a non-billed Gemini project by typing YES: ").strip() != "YES":
+            raise SystemExit("Gemini setup cancelled. Start normally for local mode.")
+        key = getpass.getpass("Google AI Studio key (hidden for this session): ").strip()
+        if not key or not key.isascii() or any(ch.isspace() for ch in key):
+            raise SystemExit("Invalid key format.")
+        os.environ.update(GEMINI_API_KEY=key, GEMINI_FREE_PROJECT_CONFIRMED="true")
     api = importlib.import_module("apps.public-api.main")
     api.browser.register(api.app, origin=url)
     server = uvicorn.Server(uvicorn.Config(api.app, host=HOST, port=api_port, access_log=False))
@@ -128,6 +151,12 @@ def main():
             except OSError:
                 continue
             opened = True
+            if args.recover:
+                try:
+                    start_checkout(api)
+                    print("Checkout recovery started. Watch the contract and live checks in the dashboard.", flush=True)
+                except Exception as exc:
+                    print(f"Could not start checkout ({type(exc).__name__}). Use Run checkout recovery in the dashboard.", flush=True)
             link = url + "/#pair=" + api.browser.issue()
             print("Ready. Keep this window open. Press Ctrl+C to stop both services.", flush=True)
             if args.no_open or not webbrowser.open(link):

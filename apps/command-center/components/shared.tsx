@@ -6,14 +6,14 @@ import type { Incident, MetricSummary, RecoveryProof } from "../app/types";
 export function StatusBadge({ status }: { status?: string | null }) {
   const s = (status || "STANDBY").toUpperCase();
   const cls =
-    s === "RESOLVED" || s === "PASS" || s === "HEALTHY" || s === "DRAFT_PR_CREATED" || s === "CONTRACT_PASSED_REVIEW_ONLY"
+    s === "RECOVERED" || s === "RESOLVED" || s === "PASS" || s === "HEALTHY" || s === "DRAFT_PR_CREATED" || s === "CONTRACT_PASSED_REVIEW_ONLY"
       ? "badge ok"
-      : s === "ROLLED_BACK" || s === "INCONCLUSIVE" || s === "RUNNING" || s === "INVESTIGATING" || s === "AWAITING_PUBLICATION_APPROVAL"
+      : s === "ROLLED_BACK" || s === "ROLLED BACK" || s === "UNVERIFIED" || s === "INCONCLUSIVE" || s === "RUNNING" || s === "INVESTIGATING" || s === "AWAITING_PUBLICATION_APPROVAL"
       ? "badge warn"
-      : s === "ESCALATED" || s === "FAIL" || s === "DEGRADED" || s === "CONTRACT_FAILED"
+      : s === "BLOCKED" || s === "ESCALATED" || s === "FAIL" || s === "DEGRADED" || s === "CONTRACT_FAILED"
       ? "badge err"
       : "badge info";
-  return <span className={cls}>{s}</span>;
+  return <span className={cls}>{s === "RECOVERED" ? "Recovered" : s}</span>;
 }
 
 export function DiffViewer({ diff, allowSplit = false }: { diff?: string; allowSplit?: boolean }) {
@@ -113,53 +113,32 @@ export function DiffViewer({ diff, allowSplit = false }: { diff?: string; allowS
 }
 
 export function LiveErrorRateChartSVG({ incident }: { incident: Incident | null }) {
-  const stages = [incident?.baseline, ...(incident?.alert_windows || []), incident?.recovery];
-  const rawSeries = stages.map((stage) => stage?.error_rate).filter((rate): rate is number => typeof rate === "number" && Number.isFinite(rate));
-  if (rawSeries.length < 2) return <p className="muted">Not enough recorded error-rate observations.</p>;
-
-  const width = 560;
-  const height = 165;
-  const padX = 18;
-  const topY = 18;
-  const bottomY = 132;
-  const maxVal = Math.max(0.5, ...rawSeries);
-
-  const coords = rawSeries.map((val, idx) => {
-    const x = padX + (idx / (rawSeries.length - 1)) * (width - padX * 2);
-    const y = bottomY - (val / maxVal) * (bottomY - topY);
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  const stages = [
+    {label:"Baseline", sample:incident?.baseline},
+    ...(incident?.alert_windows || []).map((sample,i)=>({label:"Alert "+(i+1), sample})),
+    // The seeded run reuses its candidate samples for the recovery gate.
+    {label:"Canary", sample:incident?.scenario_id && incident?.recovery ? undefined : incident?.canary?.candidate},
+    {label:"Recovery", sample:incident?.recovery},
+    {label:"Rollback", sample:incident?.rollback},
+  ].flatMap(({label,sample})=>{
+    const rate=sample?.error_rate;
+    return typeof rate==="number" && Number.isFinite(rate) ? [{label,rate,sample}] : [];
   });
-
-  const strokeColor = incident?.status === "ESCALATED" ? "#f87171" : "#34d399";
-
-  return (
-    <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Recorded stage error rate chart" style={{ width: "100%", height: "auto" }}>
-      {[0.25, 0.5, 0.75, 1].map((pct) => {
-        const y = bottomY - pct * (bottomY - topY);
-        return <line key={pct} x1={padX} y1={y} x2={width - padX} y2={y} stroke="#2a2a2a" strokeWidth="1" />;
-      })}
-      <line x1={padX} y1={bottomY} x2={width - padX} y2={bottomY} stroke="#2a2a2a" strokeWidth="1" />
-
-      <polyline
-        fill="none"
-        stroke={strokeColor}
-        strokeWidth="2.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        points={coords.join(" ")}
-      />
-
-      <text x={padX} y={154} fill="#9b9b9b" fontSize="11.5">
-        First recorded stage
-      </text>
-      <text x={width * 0.44} y={154} fill="#9b9b9b" fontSize="11.5" textAnchor="middle">
-        Intermediate stages
-      </text>
-      <text x={width - padX - 48} y={154} fill="#9b9b9b" fontSize="11.5" textAnchor="end">
-        Latest stage
-      </text>
+  if(stages.length<2) return <p className="muted">Waiting for two recorded request windows.</p>;
+  const pts=stages.map((s,i)=>({...s,x:48+464*i/(stages.length-1),y:145-s.rate*110}));
+  return <div>
+    <svg viewBox="0 0 560 185" role="img" aria-label={pts.map(p=>p.label+" "+(p.rate*100).toFixed(1)+"%").join(", ")} style={{width:"100%"}}>
+      {[35,90,145].map(y=><line key={y} x1="25" x2="535" y1={y} y2={y} stroke="#414345" strokeDasharray="3 4"/>)}
+      <polyline fill="none" stroke="#87939e" strokeWidth="2" points={pts.map(p=>p.x+","+p.y).join(" ")}/>
+      {pts.map(({x,y,rate,label,sample})=><g key={label} textAnchor="middle" fontSize="12">
+        <title>{label} · {sample?.requests} requests · {sample?.server_errors} server errors</title>
+        <circle cx={x} cy={y} r="5" fill={rate>0?"#fb977f":"#39dab0"}/>
+        <text x={x} y={y-12} fill="#fafafa">{Number((100*rate).toFixed(1))}%</text>
+        <text x={x} y="171" fill="#c0c6cc">{label}</text>
+      </g>)}
     </svg>
-  );
+    <div className="run-facts">{pts.map(({label,sample})=><span key={label}>{label} p95 <b>{sample?.p95_latency_ms==null?"—":sample.p95_latency_ms.toFixed(1)+" ms"}</b></span>)}</div>
+  </div>;
 }
 
 export function MetricComparisonSVG({

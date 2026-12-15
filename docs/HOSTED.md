@@ -1,17 +1,21 @@
 # Hosted command center
 
-The Next.js app ships a read-only snapshot of six recoveries and a rollback. It starts without a network request to the operator API when Vercel has no backend configured. When configured, the API recomputes the packaged measurements and the browser compares them with its copy. An outage leaves the snapshot usable. No live operations are queued for later.
+The existing [production URL](https://command-center-five-sand.vercel.app/) serves the Next.js dashboard from `apps/command-center`. The production branch is `main`. The Vercel project uses `AEGIS_API_ORIGIN` to rewrite `/control/*` to the Python worker's HTTPS `/v1/*`. The origin must have no credentials or path. Never expose an operator token or a model key through a public environment variable.
 
-## Deployment
+## Public and operator access
 
-1. In Render, create a Blueprint from this repository using the main branch and render.yaml. Use the free plan. The Python service uses one Uvicorn worker, a generated AEGIS_API_TOKEN and ephemeral storage. Do not scale horizontally without shared locking and storage.
-2. Check the service URL at /health and /v1/public/replay. Expect a healthy response and seven recorded incidents. A request to /v1/state without authorization must return 401.
-3. In the existing Vercel command-center project, keep the production domain, set the Git repository to this repo, production branch to main and root directory to apps/command-center. Set AEGIS_API_ORIGIN to the exact HTTPS service origin with no path. Use the preview scope first, test, then production and rebuild. Never put an API key or operator token in a NEXT_PUBLIC variable. Without an origin the Vercel build remains read-only.
-4. Open Operator access on the trusted deployment. Enter the generated backend bearer token only there. The hosted app holds it in memory until refresh or disconnect. Select offline to exercise an actual synthetic incident with a known repair. Check Recovery Proof and recompute. For the rollback drill, select Roll back and confirm ten successful restoration probes.
-5. For model inference set GEMINI_API_KEY in Render only. Confirm a non-billed project before setting GEMINI_FREE_PROJECT_CONFIRMED=true. Choose an available model from the gateway allowlist using GEMINI_MODEL if needed. Select Gemini and explicitly consent to sending redacted evidence and fixture source. Check the recorded provider before attributing a patch to AI. Alternative model patches require manual review.
+The first view shows a saved pricing recovery. It is pre-rendered so a cold worker does not block the dashboard. Live API indicates that the synthetic run endpoint is available. Select Run Incident to start a new measurement. The public worker accepts only six named scenarios and three recovery modes. It uses the offline provider, local fixture verification, no custom code, no uploads and no external actions.
 
-## Operations
+Public jobs run separately from the operator directory. Each job has a random lookup key. One job runs at a time, with up to five starts per minute across the worker. The latest twelve jobs live in temporary storage until eviction or restart. Public history for new runs is held in the tab. Refreshing returns to the saved pricing run. The seven packaged runs are rechecked by `python -S evaluation/replay.py`. Regenerate the public JSON with `python -S evaluation/public_demo.py` after any changes to those fixtures.
 
-Free instances may sleep. Cold starts can leave the page in recorded mode while the service wakes. Run files disappear on restarts or redeploys. Only use synthetic inputs for this rehearsal. Keep external actions off unless explicitly needed. Rotate a compromised operator token in Render and restart. Set AEGIS_DISABLE_REMEDIATION=1 to block new controlled runs. To revert to the read-only dashboard remove AEGIS_API_ORIGIN and rebuild.
+Use the API button or a protected tool to open Operator access. The backend bearer token remains in memory until refresh or disconnect. Only enter it on the trusted deployment. For local pairing, use `python start.py` or `python start.py --recover`. The hosted client does not redeem local pairing links.
 
-The public export is limited to the fixed demo/verified-runs directory. Live logs, uploads and operator history are never read by that endpoint. The unsigned replay checks measurements, not authorship. Regenerate the snapshot with python -S evaluation/public_demo.py after changing fixtures. Run python -m pytest -q tests/test_hosted.py to check the public and private boundary.
+## Deployment and smoke test
+
+1. Keep the existing Vercel project and Python service connected to this repository. Render uses the cloud factory in `render.yaml`, one worker, a generated `AEGIS_API_TOKEN` and temporary storage. Avoid horizontal scaling without shared job and evidence storage.
+2. Verify that the Python deployment tracks the intended commit. Check `/health` and `/v1/public/capabilities`. Unauthenticated requests to `/v1/state` and `/v1/history` must return 401.
+3. Open the production URL and check the saved pricing run. Run a fresh normal pricing incident, confirm a different incident ID and inspect all 30 candidate responses. Recompute the proof. Repeat with a failure drill if needed.
+4. Set `AEGIS_DISABLE_REMEDIATION=1` on the worker to block new remediation. Existing work can finish. To serve only packaged results, remove the API origin from Vercel and redeploy.
+5. To revert the release, revert the Git commit on main and verify both deployments. An immediate Vercel rollback affects only the dashboard.
+
+The local standalone report, generated test logs, environment files and working directories are excluded from Git. A verified synthetic incident describes the seeded service only.

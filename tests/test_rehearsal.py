@@ -46,3 +46,12 @@ def test_recompute_and_model_review(tmp_path):
 def test_invalid_manifest_shape(tmp_path):
     (tmp_path / "proof-manifest.json").write_text("[]")
     assert not o.verify_proof(tmp_path)["valid"]
+
+
+def test_only_approved_model_body_is_accepted():
+    original = "def process(payload):\n    return payload['quantity']\n"
+    fixed = "def process(payload):\n    return payload.get('quantity', 1)\n"
+    o.check_local_candidate((fixed+'# comment').encode(), fixed, original, False)
+    for changed in (fixed.replace('1)', '2)'), fixed+'extra = 0', original):
+        with pytest.raises(PermissionError):
+            o.check_local_candidate(changed.encode(), fixed, original, False)

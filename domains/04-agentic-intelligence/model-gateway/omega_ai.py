@@ -66,7 +66,7 @@ def config(provider):
         if os.getenv('GEMINI_FREE_PROJECT_CONFIRMED','').lower() != 'true':
             raise AIError('Confirm a non-billed Gemini free-tier project first')
         key = os.getenv('GEMINI_API_KEY','')
-        model = os.getenv('GEMINI_MODEL','gemini-3.5-flash') if provider=='gemini' else os.getenv('GEMINI_FALLBACK_MODEL','gemini-3.5-flash-lite')
+        model = os.getenv('GEMINI_MODEL','gemini-3.5-flash-lite') if provider=='gemini' else os.getenv('GEMINI_FALLBACK_MODEL','gemini-3.1-flash-lite')
         if not key or key.startswith('replace_'): raise AIError('Gemini key not configured')
         if model not in FREE_MODELS: raise AIError('Gemini model not in free-tier candidate allowlist')
         return Config(provider,model,key)
@@ -165,6 +165,12 @@ def transport(url, headers, payload):
     except urllib.error.HTTPError as exc:
         raise AIError(f'Provider HTTP {exc.code}; check model access, quota or backend') from None
     except (OSError,ValueError,RecursionError) as exc:
+        if url == 'http://127.0.0.1:11434/api/chat':
+            reason = getattr(exc, 'reason', exc)
+            if isinstance(reason, ConnectionRefusedError):
+                raise AIError('Ollama connection refused on 127.0.0.1:11434. Open Ollama and retry.') from None
+            if isinstance(reason, TimeoutError):
+                raise AIError('Ollama timed out after 90 seconds. Check model load and available memory.') from None
         raise AIError('Provider transport or JSON response failed') from None
 
 

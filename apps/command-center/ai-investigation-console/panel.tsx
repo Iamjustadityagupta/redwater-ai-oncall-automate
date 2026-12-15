@@ -19,13 +19,6 @@ export default function View({ incident }: { incident: Incident | null }) {
           <p className="muted">No AI investigation output yet.</p>
         ) : (
           <>
-            <div className="source-strip" role="status">
-              <span>Diagnosis <strong>{diag.ai_review?.selected_provider || diag.mode || "Scenario fallback"}</strong></span>
-              <span>Patch <strong>{incident?.repair?.patch_provider || "Pending"}</strong></span>
-              <span>{diag.assessment || "Review against the evidence"}</span>
-            </div>
-            {diag.observations?.length ? <section className="obs"><h3>Measured symptoms</h3>
-              {diag.observations.map(line=><p key={line}>{line}</p>)}</section> : null}
             <div className="bento-2">
               <div className="kpi-card">
                 <span className="kpi-label">Suspected Root Cause</span>
@@ -42,14 +35,9 @@ export default function View({ incident }: { incident: Incident | null }) {
             {diag.evidence_quotes?.length ? (
               <div>
                 <span className="kpi-label">Verbatim Evidence Quotes</span>
-                {diag.evidence_quotes.map((q,i)=>{
-                  const source=diag.citation_sources?.find(s=>s.id===q.id);
-                  return <blockquote className="citation" key={i}>
-                    <strong>{q.id} · {source?.path || "Cited record"}</strong>
-                    <p>{q.quote}</p>
-                    {source?.sha256 && <small>SHA-256 {source.sha256}</small>}
-                  </blockquote>;
-                })}
+                <pre className="raw" style={{ marginTop: 6 }}>
+                  {JSON.stringify(diag.evidence_quotes, null, 2)}
+                </pre>
               </div>
             ) : null}
             {attempts.length > 0 && (
