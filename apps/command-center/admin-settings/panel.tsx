@@ -19,7 +19,9 @@ export default function View({
   onAllowExternalChange,
   onRefreshProviders,
   canRefresh,
+  onOwnerAccess,
 }: {
+  onOwnerAccess?: () => void;
   request: <T>(path:string, options?: RequestInit)=>Promise<T>;
   cloud: Record<string,{configured:boolean;model?:string;reason?:string}>;
   providers: Record<string, boolean> | null;
@@ -73,8 +75,8 @@ export default function View({
             {checking?"Checking…":"Check Providers"}
           </button>
         </div>
-        <p className="muted">Configuration status only. Check Providers queries local model lists without generating a response.</p>
-        <button className="btn btn-primary" disabled={!canRefresh||checking} onClick={testOllama}>Test Ollama</button>
+        <p className="muted">Check Providers reads the API server’s model lists without generating a response. Hosted sessions cannot reach models on your laptop.</p>
+        <button className="btn btn-primary" disabled={!canRefresh||checking||!providers?.ollama} onClick={testOllama}>Test Ollama</button>
         <small> Sends a fixed JSON prompt to the local model. No incident data is included.</small>
         {probe && <div role="status" className={probe.ok?"muted":"notice-err"}>{probe.ok?"Generation passed":"Generation unavailable"} · {probe.message}</div>}
         {error&&<p role="alert">{error}</p>}
@@ -90,7 +92,7 @@ export default function View({
               </div>
             ))
           ) : (
-            <p className="muted">Enter local bearer token and click Check Providers.</p>
+            <p className="muted">Waiting for provider details…</p>
           )}
         </div>
       </div>
@@ -113,7 +115,12 @@ export default function View({
         </div>
       </section>
 
-      <div className="card">
+      {onOwnerAccess ? <section className="card">
+        <h2>Operator session</h2>
+        <p className="muted">Your runs and proofs are isolated in this tab. Download the evidence before refreshing. Monitoring stops after three minutes.</p>
+        <p className="muted">Only the project owner can access private runs, publish pull requests or send webhooks.</p>
+        <button className="btn" onClick={onOwnerAccess}>Owner sign-in</button>
+      </section> : <div className="card">
         <div className="card-head">
           <h2>External Integrations (Explicit Opt-In Only)</h2>
           <StatusBadge status={allowExternal ? "ACTIVE" : "LOCAL_ONLY"} />
@@ -147,7 +154,7 @@ export default function View({
         <p className="muted" style={{ margin: 0, fontSize: 12 }}>
           Active AI mode: <span className="mono">{provider}</span> · Cloud AI consent: <span className="mono">{String(consent)}</span> · No automatic merge or production mutation.
         </p>
-      </div>
+      </div>}
     </div>
   );
 }

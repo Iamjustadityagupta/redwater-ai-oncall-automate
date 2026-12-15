@@ -210,8 +210,7 @@ def health(): return {"status":"ok","scope":"local-demo"}
 def providers():
     ready = gateway.readiness()
     if HOSTED:
-        for name in ("local", "ollama", "docker-model"):
-            ready[name] = False
+        ready["local"] = ready["ollama"] or ready["docker-model"]
     return ready
 
 @app.get("/v1/ai/setup",dependencies=[Depends(auth)])
@@ -343,7 +342,7 @@ def run_orchestrated(body:IncidentRun):
         raise HTTPException(400,"Use the PR approval endpoint with the reviewed SHA-256 after recovery")
     if body.notify_n8n and not body.allow_external:
         raise HTTPException(400,"External publication/notification requires allow_external consent")
-    if body.provider!="offline" and not gateway.readiness()[body.provider]:
+    if body.provider != "offline" and not gateway.readiness()[body.provider] and not body.allow_fixture_fallback:
         raise HTTPException(400,"Selected AI provider is not configured")
     with LOCK:
         if STATE["busy"]: raise HTTPException(409,"Run already active")
@@ -420,9 +419,13 @@ def notify_run(incident_id:str,body:NotifyRequest):
 
 @app.get("/v1/history",dependencies=[Depends(auth)])
 def history(status: str | None=None, service: str | None=None, scenario_id: str | None=None):
+    return read_history(RUNS, status, service, scenario_id)
+
+
+def read_history(root, status=None, service=None, scenario_id=None):
     rows=[]
-    for p in sorted(RUNS.glob("*/incident.json"),key=lambda p:p.stat().st_mtime,reverse=True):
-        if p.is_symlink() or not p.resolve().is_relative_to(RUNS): continue
+    for p in sorted(root.glob("*/incident.json"),key=lambda p:p.stat().st_mtime,reverse=True):
+        if p.is_symlink() or not p.resolve().is_relative_to(root): continue
         try: row=json.loads(p.read_text(encoding="utf-8"))
         except (OSError,ValueError): continue
         if not isinstance(row,dict): continue
@@ -435,10 +438,14 @@ def history(status: str | None=None, service: str | None=None, scenario_id: str 
 
 @app.get("/v1/proofs/{incident_id}",dependencies=[Depends(auth)])
 def proof(incident_id:str):
+    return read_proof(RUNS, incident_id)
+
+
+def read_proof(root, incident_id):
     import re
     if not re.fullmatch(r"[a-zA-Z0-9_-]{1,100}",incident_id): raise HTTPException(400,"Invalid incident ID")
-    folder=(RUNS/incident_id).resolve()
-    if not folder.is_relative_to(RUNS) or not folder.is_dir(): raise HTTPException(404,"Incident not found")
+    folder=(root/incident_id).resolve()
+    if not folder.is_relative_to(root) or not folder.is_dir(): raise HTTPException(404,"Incident not found")
     integrity=verify_proof(folder)
     result={"integrity":integrity,"recomputed":domain("domains.09-verification.evidence-integrity.recompute").recalculate(folder)}
     if integrity["valid"]:

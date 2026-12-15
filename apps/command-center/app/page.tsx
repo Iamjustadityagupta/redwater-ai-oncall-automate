@@ -22,7 +22,17 @@ import PublicLauncher from "../components/public-launcher";
 
 const PAIR_KEY = "aegis.local.session";
 const UNAVAILABLE = remote ? "Hosted API unavailable. Retrying." : "Local API unavailable. Keep the launcher running. The dashboard will retry.";
-const INVALID = remote ? "Operator token rejected. Check your token or disconnect to return to public runs." : "Session expired or token rejected. Restart the launcher after stopping the old server, or paste the current API token.";
+const INVALID = remote ? "Owner token rejected. Check your token or disconnect to return to the operator workspace." : "Session expired or token rejected. Restart the launcher after stopping the old server, or paste the current API token.";
+
+const PROVIDER_LABELS: Record<string,string> = {
+  offline: "Offline · Built-in local repair",
+  auto: "Auto · Available models, then built-in repair",
+  local: "Local · Ollama or Docker Model Runner",
+  ollama: "Ollama",
+  "docker-model": "Docker Model Runner",
+  gemini: "Gemini",
+  "gemini-alt": "Gemini Alt",
+};
 
 const NAV_ITEMS = [
   { id: "incident-war-room", label: "Command Center", title: "Incident Command Center" },
@@ -75,7 +85,10 @@ export default function Home() {
     incident: null,
     error: null,
   });
-  const visitor = remote && !token;
+  const [owner, setOwner] = useState(false);
+  const [ownerForm, setOwnerForm] = useState(false);
+  const judge = hosted && !owner;
+  const visitor = remote && !hosted && !token;
   const workspace = usePublicWorkspace(visitor);
   const state = visitor ? workspace.state : privateState;
   const [publicLauncher, setPublicLauncher] = useState(false);
@@ -97,6 +110,31 @@ export default function Home() {
   const wasBusyRef = useRef(false);
   const lastReported = useRef("");
   const [liveConnected, setLiveConnected] = useState(false);
+
+  useEffect(() => {
+    if (!judge || token) return;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    async function join() {
+      try {
+        const response = await fetch("/control/operator/session", {
+          method: "POST", cache: "no-store", credentials: "omit",
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(65000)])
+        });
+        if (!response.ok) throw Error(UNAVAILABLE);
+        const data = await response.json();
+        if (data.scope !== "operator" || typeof data.session !== "string" || !data.session) throw Error(UNAVAILABLE);
+        if (!controller.signal.aborted) changeToken(data.session);
+      } catch {
+        if (!controller.signal.aborted) {
+          setConnectionError("The hosted worker is starting or busy. Retrying automatically…");
+          timer = setTimeout(join, 5000);
+        }
+      }
+    }
+    void join();
+    return () => { controller.abort(); clearTimeout(timer); };
+  }, [judge, token]);
 
   useEffect(() => {
     if (remote || initialized.current) return;
@@ -135,6 +173,9 @@ export default function Home() {
     }).catch(() => {});
     try { sessionStorage.removeItem(PAIR_KEY); } catch {}
     setPaired(false);
+    setOwner(false);
+    setOwnerForm(false);
+    setLauncherOpen(false);
     setDraft("");
     changeToken("");
     setConnectionError("");
@@ -144,6 +185,8 @@ export default function Home() {
     if (!draft.trim()) return;
     try { sessionStorage.removeItem(PAIR_KEY); } catch {}
     setPaired(false);
+    setOwner(hosted);
+    setOwnerForm(false);
     setLauncherOpen(false);
     changeToken(draft.trim().replace(/^Bearer +/i, ""));
     setDraft("");
@@ -157,6 +200,8 @@ export default function Home() {
     lastReported.current = "";
     setDrill("none");
     setGeminiPlan("local");
+    setRepo("");
+    setSandbox("auto");
     setReplayCandidate(false);
     setConsent(false);
     setAllowExternal(false);
@@ -209,7 +254,7 @@ export default function Home() {
   const request = useCallback(
     async <T,>(path: string, options: RequestInit = {}): Promise<T> => {
       const current = session.current;
-      const response = await fetch("/control/" + path, {
+      const response = await fetch("/control/" + (judge ? "operator/" : "") + path, {
         signal: AbortSignal.timeout(path === "state" ? 8000 : 240000),
         ...options,
         headers: {
@@ -237,7 +282,7 @@ export default function Home() {
       if (current !== session.current) throw Error("Session changed");
       return result;
     },
-    [token]
+    [token, judge]
   );
 
   const loadMetadata = useCallback(async () => {
@@ -277,16 +322,20 @@ export default function Home() {
         }
       } catch (e) {
         connected = false;
+        if (!stopped && judge && e instanceof Error && e.message === INVALID) {
+          changeToken("");
+          return;
+        }
         if (!stopped) { setLiveConnected(false); setConnectionError(e instanceof Error && e.message === INVALID ? INVALID : UNAVAILABLE); }
       }
-      if (!stopped) timer = setTimeout(tick, 1000);
+      if (!stopped) timer = setTimeout(tick, document.hidden ? 12000 : 1200);
     }
     void tick();
     return () => {
       stopped = true;
       clearTimeout(timer);
     };
-  }, [token, request, loadMetadata]);
+  }, [token, judge, request, loadMetadata]);
 
   useEffect(() => {
     if (wasBusyRef.current && !state.busy && token.trim()) {
@@ -342,17 +391,17 @@ export default function Home() {
           consent_external:false, allow_external:false
         } : {
           scenario_id: target,
-          provider,
+          provider: offlineOnly ? "offline" : provider,
           sandbox,
           allow_fixture_fallback: drill !== "strict" && !simulateBadPatch && provider !== "offline",
           allow_gemini_switch: Boolean(isCloud && alternate && geminiPlan==="resilient" && consent && drill!=="strict" && !simulateBadPatch),
           consent_external: consent,
           simulate_bad_patch: simulateBadPatch,
           simulate_rollback: simulateRollback,
-          repo: repo.trim() || null,
-          replay_candidate: replayCandidate,
-          allow_external: allowExternal,
-          notify_n8n: notifyN8n,
+          repo: judge ? null : repo.trim() || null,
+          replay_candidate: !judge && replayCandidate,
+          allow_external: !judge && allowExternal,
+          notify_n8n: !judge && notifyN8n,
         }),
       });
       setState(await request<ApiState>("state"));
@@ -469,7 +518,10 @@ export default function Home() {
   const isCloud = ["gemini", "gemini-alt"].includes(provider);
   const alternate = cloud[provider==="gemini"?"gemini-alt":"gemini"]?.configured ? (provider==="gemini"?"gemini-alt":"gemini") : null;
   const enabled = (p:string) => p.startsWith("gemini") ? !!cloud[p]?.configured : providers?.[p] !== false;
-  const canRun = enabled(provider) && (sandbox!=="docker" || docker?.ready===true) && !connecting && !draft.trim() && liveConnected && scenarios.length > 0 && !state.busy && !(isCloud && !consent);
+  const unconfigured = Boolean(providers && !enabled(provider));
+  // Never send evidence to an unconfigured cloud provider, even if the server changes during a run.
+  const offlineOnly = unconfigured && isCloud;
+  const canRun = (!unconfigured || (drill !== "strict" && !simulateBadPatch)) && (sandbox!=="docker" || docker?.ready===true) && !connecting && !draft.trim() && liveConnected && scenarios.length > 0 && !state.busy && !(isCloud && !offlineOnly && !consent);
   const activeNav = NAV_ITEMS.find((n) => n.id === tab) || NAV_ITEMS[0];
 
   const activeMetrics = {
@@ -520,11 +572,11 @@ export default function Home() {
             incident={incident}
             repo={repo}
             onRepoChange={setRepo}
-            canAct={Boolean(incident && !state.busy && liveConnected)}
+            canAct={Boolean(incident && !state.busy && liveConnected && !judge)}
             onPlanPr={planPrForIncident}
             onPublishPr={publishPrForIncident}
             onNotify={notifyForIncident}
-            actionMessage={actionMessage}
+            actionMessage={judge ? "External actions are reserved for the project owner. This session can review the recovery." : actionMessage}
           />
         );
       case "recovery-proof":
@@ -568,6 +620,7 @@ export default function Home() {
       case "admin-settings":
         return (
           <SettingsView key={session.current} request={request}
+            onOwnerAccess={judge ? () => {setOwnerForm(true); setLauncherOpen(true);} : undefined}
             cloud={cloud}
             providers={providers}
             provider={provider}
@@ -620,7 +673,7 @@ export default function Home() {
         <div className="sidebar-foot">
           <div className="agent-card">
             <div className="agent-head">
-              <span>{visitor ? recordedView ? "SAVED RUN" : "SYNTHETIC RUN" : liveConnected ? "LIVE API" : "API DISCONNECTED"}</span>
+              <span>{visitor ? recordedView ? "SAVED RUN" : "SYNTHETIC RUN" : liveConnected ? "LIVE API" : judge ? "CONNECTING…" : "API DISCONNECTED"}</span>
               <span className={`dot ${!liveConnected && !visitor ? "err" : state.busy ? "busy" : "ok"}`} />
             </div>
             <div className="stat-row">
@@ -645,17 +698,17 @@ export default function Home() {
 
           <div className="topbar-actions">
             <button type="button" className="btn" disabled={connecting || (visitor && !hosted)} onClick={() => setLauncherOpen(true)}>
-              {visitor ? workspace.ready ? "Live API" : hosted ? "Operator access" : "Saved runs" : connecting ? "Connecting…" : liveConnected ? "Live API" : "Connect API"}
+              {visitor ? workspace.ready ? "Live API" : hosted ? "Operator access" : "Saved runs" : connecting || (judge && !liveConnected) ? "Connecting…" : liveConnected ? "Live API" : "Connect API"}
             </button>
             <div className="status-indicator">
               <span className={`dot ${!liveConnected && !visitor ? "err" : state.busy ? "busy" : incident && !recoveryVerified(incident) ? "err" : "ok"}`} />
-              <span>{state.benchmark_progress ? "Benchmark" : state.busy ? "Investigating" : liveConnected || visitor ? status : "Disconnected"}</span>
+              <span>{state.benchmark_progress ? "Benchmark" : state.busy ? "Investigating" : liveConnected || visitor ? status : judge ? "Starting" : "Disconnected"}</span>
             </div>
 
             <button type="button" className="btn" disabled={!liveConnected && !hosted} onClick={() => { setTab("evidence-intake"); if (visitor) setLauncherOpen(true); }}>+ Add Files</button>
             <NotificationBell items={notifications} onClear={() => setNotifications([])} />
 
-            <button type="button" className="btn btn-primary" disabled={(!liveConnected && !visitor) || state.busy} onClick={() => visitor ? setPublicLauncher(true) : setLauncherOpen(true)}>
+            <button type="button" className="btn btn-primary" disabled={(!liveConnected && !visitor && !judge) || state.busy} onClick={() => visitor ? setPublicLauncher(true) : setLauncherOpen(true)}>
               {state.busy ? "Running…" : "Run Incident"}
             </button>
           </div>
@@ -667,11 +720,11 @@ export default function Home() {
           {(error || visitor) && <button className="btn" onClick={() => {setError(""); if (visitor) workspace.dismissError();}}>Dismiss</button>}</div>}
 
         {visitor && recordedView && <div className="saved-note">Saved {incident.service} run · <button type="button" onClick={()=>setTab("incident-memory")}>Incident History</button></div>}
-        {!liveConnected && !visitor ? (
+        {!liveConnected && !visitor && !judge ? (
           <section className="card intro" role="status">
             <small>AEGIS OMEGA / {remote ? "OPERATOR WORKSPACE" : "LOCAL WORKSPACE"}</small>
             <h2>{connecting || (token && !connectionError) ? "Connecting to the API…" : "Connect to your incident workspace"}</h2>
-            <p>{remote ? "Use the private operator token to connect, or disconnect to return to public runs." : <>Start the project with <code>python start.py</code> and use the tab it opens. If your API is already running separately, connect with its token.</>}</p>
+            <p>{remote ? "Enter the owner token, or disconnect to return to the operator workspace." : <>Start the project with <code>python start.py</code> and use the tab it opens. If your API is already running separately, connect with its token.</>}</p>
             <div><button className="btn btn-primary" disabled={connecting} onClick={()=>setLauncherOpen(true)}>Connect to backend</button></div>
           </section>
         ) : visitor && tab === "incident-war-room" && !incident ? (
@@ -690,7 +743,7 @@ export default function Home() {
               ["03","Verify","Check the canary and recompute the saved proof."]
             ].map(([n,title,body])=><div key={n}><small>{n}</small><h3>{title}</h3><p>{body}</p></div>)}</div>
             <div className="actions">
-            <button className="btn btn-primary" disabled={state.busy} onClick={()=>void breakAndRun("null-pointer-deploy",true)}>Run checkout recovery</button>
+            <button className="btn btn-primary" disabled={!liveConnected || state.busy} onClick={()=>void breakAndRun("null-pointer-deploy",true)}>Run checkout recovery</button>
             <button className="btn" onClick={()=>setTab("incident-memory")}>Open incident history</button></div>
           </section>
         ) : renderPanel()}
@@ -702,35 +755,36 @@ export default function Home() {
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Incident Launcher & API Connection">
           <div className="modal-card">
             <div className="card-head">
-              <h2>{liveConnected ? "Run a controlled incident" : remote ? "Operator access" : "Connect local API"}</h2>
-              <button type="button" className="btn" onClick={() => { setDraft(""); setLauncherOpen(false); }}>
+              <h2>{ownerForm ? "Owner access" : liveConnected || judge ? "Run a controlled incident" : remote ? "Owner access" : "Connect local API"}</h2>
+              <button type="button" className="btn" onClick={() => { setDraft(""); setOwnerForm(false); setLauncherOpen(false); }}>
                 Close
               </button>
             </div>
 
             <div className="field">
-              <div role="status">{liveConnected ? "Offline uses the bundled repair. If a model is unavailable, AEGIS verifies the same local repair automatically." :
+              <div role="status">{ownerForm ? "Owner access enables private history and external integrations. The token stays in memory for this tab." : judge ? liveConnected ? "Operator session · Synthetic services only. No API key required." : "Connecting to the hosted worker automatically…" : liveConnected ? "Offline uses the bundled repair. If a model is unavailable, AEGIS verifies the same local repair automatically." :
                 remote ? "Use the private backend token for operator tools. It stays in memory for this tab." : connecting || (token && !connectionError) ? "Checking the local API…" :
                 "For automatic connection, run python start.py. For a separately started API, paste its terminal token below."}</div>
               {connectionError && <div className="notice-err" role="alert">{connectionError}</div>}
-              {!liveConnected && !connecting && <><label htmlFor="api-token">{remote ? "Operator bearer token" : "Local API bearer token"}</label>
+              {(ownerForm || (!judge && !liveConnected && !connecting)) && <><label htmlFor="api-token">{remote ? "Owner bearer token" : "Local API bearer token"}</label>
               <input
                 id="api-token"
                 type="password"
-                placeholder={remote ? "Paste operator token" : "Paste the token from the local API terminal"}
+                placeholder={remote ? "Paste owner token" : "Paste the token from the local API terminal"}
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter") connectManual(); }}
                 autoComplete="off"
               />
               <button type="button" className="btn btn-primary" disabled={!draft.trim()} onClick={connectManual}>Connect</button></>}
-              {token && <button type="button" className="btn" onClick={disconnect}>Disconnect</button>}
+              {token && !judge && <button type="button" className="btn" onClick={disconnect}>Disconnect</button>}
             </div>
 
-            {liveConnected && <>
+            {(liveConnected || judge) && !ownerForm && <>
             <div className="field">
               <label htmlFor="scenario-select">Seeded Incident Scenario</label>
               <select id="scenario-select" value={scenarioId} onChange={(e) => setScenarioId(e.target.value)}>
+                {!scenarios.length && <option value={scenarioId}>Loading scenarios…</option>}
                 {scenarios.map((sc) => (
                   <option key={sc.id} value={sc.id}>
                     {sc.id} ({sc.service})
@@ -751,22 +805,25 @@ export default function Home() {
                   setConsent(false);
                 }}
               >
-                {["offline", "auto", "local", "ollama", "docker-model", "gemini", "gemini-alt"].filter(enabled).map((p) => (
+                {Object.entries(PROVIDER_LABELS).map(([p,label]) => (
                   <option key={p} value={p}>
-                    {p === "offline" ? "Offline · Built-in local repair" : p}{cloud[p]?.model ? " · "+cloud[p].model : ""}
+                    {label}{cloud[p]?.model ? " · "+cloud[p].model : ""}{providers && !enabled(p) ? " · Not configured" : ""}
                   </option>
                 ))}
               </select>
             </div>
 
-            {!cloud.gemini?.configured && !cloud["gemini-alt"]?.configured && <small>Gemini is optional. See Settings to connect a key.</small>}
-            {["ollama","docker-model"].includes(provider) && <small role="status">
+            {unconfigured && <small role="status">
+              {isCloud ? "This server has no active configuration for this Gemini model." : "This API server has no enabled runtime for the selected mode."}
+              {drill === "strict" || simulateBadPatch ? " Choose a configured mode for this drill." : " This run will use the built-in repair. No model generation."}
+            </small>}
+            {!unconfigured && ["ollama","docker-model"].includes(provider) && <small role="status">
               {inventory[provider] ? [inventory[provider].model,inventory[provider].state.replaceAll("_"," ")].join(" · ") : "Checking local model inventory…"}
               {inventory[provider]?.state==="UNREACHABLE" && drill!=="strict" && " · Local repair available"}
             </small>}
-            <div className="field"><label htmlFor="sandbox-mode">Verification sandbox</label><select id="sandbox-mode" value={sandbox} onChange={e=>setSandbox(e.target.value)}><option value="auto">Auto</option><option value="docker">Require Docker</option><option value="local">Local fixture</option></select></div>
+            <div className="field"><label htmlFor="sandbox-mode">Verification sandbox</label><select id="sandbox-mode" value={sandbox} onChange={e=>setSandbox(e.target.value)}><option value="auto">Auto</option>{!judge && <option value="docker">Require Docker</option>}<option value="local">Local fixture</option></select></div>
             {sandbox==="docker" && <small role="status">{docker?.message || "Checking Docker and python:3.12-slim…"}</small>}
-            {isCloud && alternate && !simulateBadPatch && drill!=="strict" && <div className="field">
+            {isCloud && !offlineOnly && alternate && !simulateBadPatch && drill!=="strict" && <div className="field">
               <label htmlFor="recovery-plan">If Gemini is unavailable</label>
               <select id="recovery-plan" value={geminiPlan} onChange={e=>{setGeminiPlan(e.target.value);setConsent(false)}}>
                 <option value="local">Verify the built-in local repair</option>
@@ -774,7 +831,7 @@ export default function Home() {
               </select>
             </div>}
             <div className="check-row">
-              {(isCloud || provider==="auto") && (
+              {((isCloud && !offlineOnly) || (provider==="auto" && Object.values(cloud).some(model=>model.configured))) && (
                 <label>
                   <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
                   Allow cloud AI to inspect synthetic evidence and fixture source{isCloud && alternate && geminiPlan==="resilient" && drill!=="strict" && !simulateBadPatch ? " using "+provider+" and "+alternate+" during an outage" : ""}

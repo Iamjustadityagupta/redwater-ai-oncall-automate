@@ -38,7 +38,17 @@ with TestClient(app,base_url='https://aegis-test.onrender.com') as client:
     assert response.status_code == 200 and len(response.json()['recordings']) == 7
     assert os.environ['AEGIS_API_TOKEN'] not in response.text
     assert 'no-store' in response.headers['cache-control']
+    session = client.post('/v1/operator/session')
+    assert session.status_code == 200 and 'no-store' in session.headers['cache-control']
+    assert os.environ['AEGIS_API_TOKEN'] not in session.text
+    client.headers['authorization'] = 'Bearer ' + session.json()['session']
+    assert client.get('/v1/operator/state').status_code == 200
+    assert client.get('/v1/operator/ai/providers').status_code == 200
+    assert client.get('/v1/state').status_code == 401
+    assert client.get('/v1/history').status_code == 401
+    assert client.post('/v1/incidents/run',json={}).status_code == 401
     client.headers['authorization'] = 'Bearer ' + os.environ['AEGIS_API_TOKEN']
+    assert client.get('/v1/operator/state').status_code == 401
     assert client.get('/v1/state').status_code == 200
     assert client.post('/v1/incidents/run',json={'provider':'gemini'}).status_code == 400
 """

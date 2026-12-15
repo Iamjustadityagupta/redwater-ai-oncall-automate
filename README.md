@@ -4,9 +4,9 @@ Investigate a checkout outage, inspect the proposed patch and verify recovery fr
 
 ## Hosted command center
 
-Open [AEGIS OMEGA](https://command-center-five-sand.vercel.app/) to inspect a verified pricing run immediately. Select **Run Incident** to run one of six isolated synthetic services with the built-in repair. **Recovery Proof** rechecks the saved samples. **Incident History** combines this tab's new runs with seven bundled records.
+Open [AEGIS OMEGA](https://command-center-five-sand.vercel.app/) for a fresh operator session. No sign-in or API key is needed. Select **Run checkout recovery** or use **Run Incident** to choose one of six synthetic services. Open **Recovery Proof** to recompute the decision from measured responses.
 
-Operator access is required for private evidence, monitoring, model providers, repository tools, benchmarks and external actions. See [hosting and deployment checks](docs/HOSTED.md).
+Each tab has temporary history, monitoring, evidence tools and benchmarks. The incident launcher shows all seven modes. Check **Settings** for model availability on the API server. The owner retains separate access to private runs, GitHub publishing and webhooks. See [hosting and deployment checks](docs/HOSTED.md).
 
 ## Run checkout recovery
 

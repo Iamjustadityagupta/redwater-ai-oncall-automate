@@ -20,6 +20,8 @@ def create_app():
     app = api.app
     from .public_runs import router
     app.include_router(router())
+    from .operator_sessions import operator_sessions
+    app.include_router(operator_sessions())
 
     @app.middleware("http")
     async def private_responses(request, call_next):

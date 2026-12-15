@@ -119,8 +119,8 @@ def repository_scan(data):
         _scan_slot.release()
 
 
-def operator_router(auth):
-    router = APIRouter(prefix='/v1', dependencies=[Depends(auth)])
+def operator_router(auth, *, prefix="/v1"):
+    router = APIRouter(prefix=prefix, dependencies=[Depends(auth)])
 
     @router.post('/intake')
     async def prepare(request: Request):
