@@ -1,0 +1,52 @@
+name: Verify seeded repairs and model reviews
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/fixture-checks.yml
+      - evaluation/fixture_checks.py
+      - demo/fault-injection/catalog/**
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: fixture-${{ matrix.engine }}
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [docker, ollama, docker-model]
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pull the contract image
+        if: matrix.engine == 'docker'
+        run: docker pull python:3.12-slim
+      - name: Start local Ollama
+        if: matrix.engine == 'ollama'
+        run: |
+          docker run -d --name aegis-ollama -p 127.0.0.1:11434:11434 ollama/ollama
+          curl -fsS --retry 15 --retry-delay 2 --retry-all-errors http://127.0.0.1:11434/api/version
+          docker exec aegis-ollama ollama pull qwen2.5-coder:1.5b > /tmp/pull.log 2>&1 || { tail -c 500 /tmp/pull.log; exit 1; }
+      - name: Start local Docker Model Runner
+        if: matrix.engine == 'docker-model'
+        run: |
+          if ! docker model version >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y docker-model-plugin
+          fi
+          docker model install-runner --gpu none --port 12434 --do-not-track
+          docker model pull ai/smollm2 > /tmp/pull.log 2>&1 || { tail -c 500 /tmp/pull.log; exit 1; }
+          docker model list
+      - name: Measure all six fixed inputs
+        run: python -m evaluation.fixture_checks ${{ matrix.engine }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.engine }}-fixture-results
+          path: ${{ matrix.engine }}-results.json
