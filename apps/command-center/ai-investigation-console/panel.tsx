@@ -32,6 +32,14 @@ export default function View({ incident }: { incident: Incident | null }) {
                 </p>
               </div>
             </div>
+            {diag.mode==="local-retrieval" && <p className="muted">Live local diagnosis · TF-IDF similarity against six seeded incident patterns</p>}
+            {incident?.model_reviews?.map(review=><div key={review.engine} className="kpi-card">
+              <span className="kpi-label">{review.engine==="ollama"?"Ollama":"Docker Model Runner"} · Saved review</span>
+              <p>{review.review}</p>
+              <small>{review.model} · Advisory only. Check claims against the diff and tests. ·{" "}
+                <a target="_blank" rel="noreferrer" href={"https://github.com/Iamjustadityagupta/redwater-ai-oncall-automate/actions/runs/"+review.run}>View CI run</a>
+              </small>
+            </div>)}
             {diag.evidence_quotes?.length ? (
               <div>
                 <span className="kpi-label">Verbatim Evidence Quotes</span>

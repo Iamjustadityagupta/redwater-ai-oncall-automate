@@ -40,7 +40,7 @@ def test_judge_capabilities(client):
         assert response.status_code == 200, path
         assert api.TOKEN not in response.text
     assert len(client.get(prefix + "/scenarios", headers=headers).json()) == 6
-    assert set(client.get(prefix + "/ai/providers", headers=headers).json()) == set(api.gateway.MODES)
+    assert set(client.get(prefix + "/ai/providers", headers=headers).json()) == set(api.gateway.MODES) - set(api.gateway.CLOUD)
     assert client.get(prefix + "/history", headers=headers).json() == []
     res = client.post(prefix + "/intake", headers=headers, json={
         "files": [{"name":"checkout.log", "text":"ERROR missing quantity"}],
@@ -60,7 +60,7 @@ def test_operator_runs_are_isolated(client):
     a, b = open_workspace(client), open_workspace(client)
     assert a != b
     response = client.post(prefix + "/incidents/run", headers=a, json={
-        "provider":"ollama","scenario_id":"wrong-env-config","sandbox":"auto"})
+        "provider":"ollama","scenario_id":"wrong-env-config","sandbox":"docker-ci"})
     assert response.status_code == 202, response.text
     assert client.post(prefix + "/incidents/run", headers=a, json={}).status_code == 409
     deadline = time.monotonic() + 75
@@ -75,6 +75,8 @@ def test_operator_runs_are_isolated(client):
     assert row["provider"] == "ollama" and row["fallback_reason"]
     assert row["repair"]["patch_provider"] == "deterministic-fixture"
     assert not row["repair"]["model_generated"]
+    assert row["docker_receipt"]["approval_sha256"] == row["repair"]["approval_sha256"]
+    assert row["model_reviews"][0]["engine"] == "ollama"
     assert client.get(prefix + "/history", headers=a).json()[0]["id"] == row["id"]
     assert client.get(prefix + "/history", headers=b).json() == []
     assert client.get(prefix + "/state", headers=b).json()["incident"] is None

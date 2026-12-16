@@ -15,7 +15,7 @@ import SettingsView from "../admin-settings/panel";
 import BenchmarkView from "../components/benchmark-panel";
 import { outcome, recoveryVerified } from "../components/outcome";
 import { NotificationBell, ToastStack, type NotificationItem } from "../components/notifications";
-import type { ApiState, BenchmarkSummary, Incident, ScenarioInfo } from "./types";
+import type { ApiState, BenchmarkSummary, Incident, ScenarioInfo, VerificationOptions } from "./types";
 
 import { hosted, remote, usePublicWorkspace } from "./public-workspace";
 import PublicLauncher from "../components/public-launcher";
@@ -26,12 +26,10 @@ const INVALID = remote ? "Owner token rejected. Check your token or disconnect t
 
 const PROVIDER_LABELS: Record<string,string> = {
   offline: "Offline · Built-in local repair",
-  auto: "Auto · Available models, then built-in repair",
-  local: "Local · Ollama or Docker Model Runner",
+  auto: "Auto",
+  local: "Local",
   ollama: "Ollama",
   "docker-model": "Docker Model Runner",
-  gemini: "Gemini",
-  "gemini-alt": "Gemini Alt",
 };
 
 const NAV_ITEMS = [
@@ -64,13 +62,11 @@ export default function Home() {
 
   const [scenarios, setScenarios] = useState<ScenarioInfo[]>([]);
   const [scenarioId, setScenarioId] = useState("null-pointer-deploy");
-  const [provider, setProvider] = useState("offline");
-  const [geminiPlan, setGeminiPlan] = useState("local");
-  const [docker,setDocker] = useState<{ready:boolean;message:string}|null>(null);
+  const [provider, setProvider] = useState(hosted ? "auto" : "offline");
+  const [options, setOptions] = useState<VerificationOptions | null>(null);
+  const [reconnect, setReconnect] = useState(0);
   const [inventory,setInventory] = useState<Record<string,{state:string;model?:string}>>({});
-  const [cloud,setCloud] = useState<Record<string,{configured:boolean;model?:string;reason?:string}>>({});
   const [sandbox, setSandbox] = useState("auto");
-  const [consent, setConsent] = useState(false);
   const [drill, setDrill] = useState<"none" | "bad-patch" | "rollback" | "strict">("none");
   const simulateBadPatch = drill === "bad-patch";
   const simulateRollback = drill === "rollback";
@@ -102,6 +98,7 @@ export default function Home() {
   const [connectionError, setConnectionError] = useState("");
   const [metadataError, setMetadataError] = useState("");
   const session = useRef(0);
+  const bootstrapped = useRef(false);
   const [error, setError] = useState("");
 
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -124,17 +121,27 @@ export default function Home() {
         if (!response.ok) throw Error(UNAVAILABLE);
         const data = await response.json();
         if (data.scope !== "operator" || typeof data.session !== "string" || !data.session) throw Error(UNAVAILABLE);
-        if (!controller.signal.aborted) changeToken(data.session);
+        if (!controller.signal.aborted) {
+          changeToken(data.session);
+          if (data.scenarios?.length && data.providers && data.options) {
+            bootstrapped.current = true;
+            setProviders(data.providers);
+            setOptions(data.options);
+            setScenarios(data.scenarios);
+            setHistory([]);
+            setLiveConnected(true);
+          }
+        }
       } catch {
         if (!controller.signal.aborted) {
-          setConnectionError("The hosted worker is starting or busy. Retrying automatically…");
-          timer = setTimeout(join, 5000);
+          setConnectionError("The worker is still starting. Retrying automatically…");
+          timer = setTimeout(join, 4000);
         }
       }
     }
     void join();
     return () => { controller.abort(); clearTimeout(timer); };
-  }, [judge, token]);
+  }, [judge, token, reconnect]);
 
   useEffect(() => {
     if (remote || initialized.current) return;
@@ -195,15 +202,14 @@ export default function Home() {
   function changeToken(value: string) {
     if (value.trim() === token) return;
     session.current++;
+    bootstrapped.current = false;
     setConnectionError("");
     setMetadataError("");
     lastReported.current = "";
     setDrill("none");
-    setGeminiPlan("local");
     setRepo("");
     setSandbox("auto");
     setReplayCandidate(false);
-    setConsent(false);
     setAllowExternal(false);
     setNotifyN8n(false);
     setLiveConnected(false);
@@ -218,7 +224,7 @@ export default function Home() {
     setHistory(null);
     setScenarios([]);
     setBenchmark(null);
-    setProviders(null); setCloud({}); setInventory({}); setProvider("offline");
+    setProviders(null); setOptions(null); setInventory({}); setProvider(hosted ? "auto" : "offline");
   }
 
   const pushNotification = useCallback((title: string, detail: string, level: "ok" | "warn" | "err" = "ok") => {
@@ -255,7 +261,7 @@ export default function Home() {
     async <T,>(path: string, options: RequestInit = {}): Promise<T> => {
       const current = session.current;
       const response = await fetch("/control/" + (judge ? "operator/" : "") + path, {
-        signal: AbortSignal.timeout(path === "state" ? 8000 : 240000),
+        signal: AbortSignal.timeout(path === "state" ? (judge ? 20000 : 8000) : 240000),
         ...options,
         headers: {
           Authorization: "Bearer " + token,
@@ -288,7 +294,9 @@ export default function Home() {
   const loadMetadata = useCallback(async () => {
     if (!token.trim()) return;
     const current = session.current;
-    void request<typeof cloud>("ai/setup").then(value=>{if(session.current===current)setCloud(value)}).catch(()=>{if(session.current===current)setCloud({})});
+    void request<VerificationOptions>("verification/options").then(value=>{
+      if (session.current===current) setOptions(value);
+    }).catch(()=>{});
     const [sc, bm, hist, prov] = await Promise.allSettled([
       request<ScenarioInfo[]>("scenarios"),
       request<BenchmarkSummary & { error?: string }>("benchmark"),
@@ -309,12 +317,17 @@ export default function Home() {
     if (!token.trim()) return;
     let stopped = false;
     let connected = false;
+    let failures = 0;
+    let delay = 1200;
     let timer: ReturnType<typeof setTimeout>;
     async function tick() {
       try {
         const s = await request<ApiState>("state");
         if (!stopped) {
-          if (!connected) void loadMetadata();
+          if (!connected && !bootstrapped.current) void loadMetadata();
+          bootstrapped.current = false;
+          failures = 0;
+          delay = s.busy ? 1200 : 4000;
           connected = true;
           setState(s);
           setLiveConnected(true);
@@ -326,16 +339,24 @@ export default function Home() {
           changeToken("");
           return;
         }
-        if (!stopped) { setLiveConnected(false); setConnectionError(e instanceof Error && e.message === INVALID ? INVALID : UNAVAILABLE); }
+        if (!stopped) {
+          failures++;
+          delay = Math.min(12000, 1500 * failures);
+          if (!judge || failures >= 2) {
+            setLiveConnected(false);
+            setConnectionError(judge ? "Connection interrupted. Reconnecting to the same session…" :
+              e instanceof Error && e.message === INVALID ? INVALID : UNAVAILABLE);
+          }
+        }
       }
-      if (!stopped) timer = setTimeout(tick, document.hidden ? 12000 : 1200);
+      if (!stopped) timer = setTimeout(tick, document.hidden ? 15000 : delay);
     }
     void tick();
     return () => {
       stopped = true;
       clearTimeout(timer);
     };
-  }, [token, judge, request, loadMetadata]);
+  }, [token, judge, request, loadMetadata, reconnect]);
 
   useEffect(() => {
     if (wasBusyRef.current && !state.busy && token.trim()) {
@@ -345,20 +366,12 @@ export default function Home() {
   }, [state.busy, token, loadMetadata]);
 
   useEffect(()=>{
-    if (!launcherOpen || !liveConnected || !["ollama","docker-model"].includes(provider)) return;
+    if (!launcherOpen || !liveConnected || !providers?.[provider] || !["ollama","docker-model"].includes(provider)) return;
     let active=true;
     setInventory({});
     void request<typeof inventory>("ai/local-inventory").then(data=>{if(active)setInventory(data)}).catch(()=>{});
     return ()=>{active=false};
-  },[launcherOpen,liveConnected,provider,request]);
-  useEffect(()=>{
-    setDocker(null);
-    if (!launcherOpen || !liveConnected || sandbox!=="docker") return;
-    let active=true;
-    void request<{ready:boolean;message:string}>("verification/docker").then(data=>{if(active)setDocker(data)})
-      .catch(()=>{if(active)setDocker({ready:false,message:"Docker preflight unavailable. Reopen the launcher to retry."})});
-    return ()=>{active=false};
-  },[launcherOpen,liveConnected,sandbox,request]);
+  },[launcherOpen,liveConnected,provider,providers,request]);
   // Closing the launcher ends any opt-in drill. It cannot affect the next incident.
   useEffect(() => {
     if (!launcherOpen) setDrill("none");
@@ -387,15 +400,17 @@ export default function Home() {
       await request("incidents/run", {
         method: "POST",
         body: JSON.stringify(localRetry ? {
-          scenario_id: target, provider:"offline", sandbox:incident?.recovery_plan?.sandbox || (incident ? sandbox : "local"),
+          scenario_id: target,
+          provider: judge && !incident ? "auto" : "offline",
+          sandbox: judge && !incident && options?.checks.docker?.scenarios.includes(target)
+            ? "docker-ci" : incident?.recovery_plan?.sandbox || (incident ? sandbox : "local"),
           consent_external:false, allow_external:false
         } : {
           scenario_id: target,
-          provider: offlineOnly ? "offline" : provider,
+          provider,
           sandbox,
           allow_fixture_fallback: drill !== "strict" && !simulateBadPatch && provider !== "offline",
-          allow_gemini_switch: Boolean(isCloud && alternate && geminiPlan==="resilient" && consent && drill!=="strict" && !simulateBadPatch),
-          consent_external: consent,
+          consent_external: false,
           simulate_bad_patch: simulateBadPatch,
           simulate_rollback: simulateRollback,
           repo: judge ? null : repo.trim() || null,
@@ -515,13 +530,12 @@ export default function Home() {
   useEffect(() => { setProofCheck(null); }, [incident?.id]);
   const status = outcome(incident, state.busy);
   const recordedView = visitor && incident && workspace.isSaved(incident.id);
-  const isCloud = ["gemini", "gemini-alt"].includes(provider);
-  const alternate = cloud[provider==="gemini"?"gemini-alt":"gemini"]?.configured ? (provider==="gemini"?"gemini-alt":"gemini") : null;
-  const enabled = (p:string) => p.startsWith("gemini") ? !!cloud[p]?.configured : providers?.[p] !== false;
-  const unconfigured = Boolean(providers && !enabled(provider));
-  // Never send evidence to an unconfigured cloud provider, even if the server changes during a run.
-  const offlineOnly = unconfigured && isCloud;
-  const canRun = (!unconfigured || (drill !== "strict" && !simulateBadPatch)) && (sandbox!=="docker" || docker?.ready===true) && !connecting && !draft.trim() && liveConnected && scenarios.length > 0 && !state.busy && !(isCloud && !offlineOnly && !consent);
+  const native = (p:string) => p === "local" ? Boolean(providers?.ollama || providers?.["docker-model"]) : !!providers?.[p];
+  const reviewed = (p:string) => options?.checks?.[p]?.scenarios.includes(scenarioId) === true;
+  const ciReady = reviewed("docker") && !simulateBadPatch;
+  const model = provider==="ollama" || provider==="docker-model";
+  const canRun = (drill !== "strict" || native(provider)) && (sandbox!=="docker" || !!options?.docker.ready)
+    && (sandbox!=="docker-ci" || ciReady) && !connecting && !draft.trim() && liveConnected && scenarios.length > 0 && !state.busy;
   const activeNav = NAV_ITEMS.find((n) => n.id === tab) || NAV_ITEMS[0];
 
   const activeMetrics = {
@@ -543,9 +557,9 @@ export default function Home() {
       </section>;
     }
     switch (tab) {
-      case "evidence-intake": return <EvidenceIntake cloud={cloud} key={session.current} request={request} connected={liveConnected} />;
+      case "evidence-intake": return <EvidenceIntake providers={providers} key={session.current} request={request} connected={liveConnected} />;
       case "diagnostics": return <Diagnostics key={session.current} request={request} connected={liveConnected} />;
-      case "repository-scan": return <RepositoryScanner cloud={cloud} key={session.current} request={request} connected={liveConnected} />;
+      case "repository-scan": return <RepositoryScanner providers={providers} key={session.current} request={request} connected={liveConnected} />;
       case "monitor-controls": return <MonitorControls key={session.current} request={request} connected={liveConnected} incident={incident} />;
       case "incident-war-room":
         return (
@@ -592,6 +606,7 @@ export default function Home() {
         return (
           <BenchmarkView
             benchmark={benchmark}
+            liveOllama={!!providers?.ollama}
             progress={state.benchmark_progress}
             busy={state.busy}
             canRun={!state.busy && liveConnected}
@@ -621,10 +636,9 @@ export default function Home() {
         return (
           <SettingsView key={session.current} request={request}
             onOwnerAccess={judge ? () => {setOwnerForm(true); setLauncherOpen(true);} : undefined}
-            cloud={cloud}
+            options={options}
             providers={providers}
             provider={provider}
-            consent={consent}
             repo={repo}
             onRepoChange={setRepo}
             replayCandidate={replayCandidate}
@@ -674,7 +688,7 @@ export default function Home() {
           <div className="agent-card">
             <div className="agent-head">
               <span>{visitor ? recordedView ? "SAVED RUN" : "SYNTHETIC RUN" : liveConnected ? "LIVE API" : judge ? "CONNECTING…" : "API DISCONNECTED"}</span>
-              <span className={`dot ${!liveConnected && !visitor ? "err" : state.busy ? "busy" : "ok"}`} />
+              <span className={`dot ${!liveConnected && !visitor ? judge ? "busy" : "err" : state.busy ? "busy" : "ok"}`} />
             </div>
             <div className="stat-row">
               <span>Contract pass rate</span>
@@ -701,7 +715,7 @@ export default function Home() {
               {visitor ? workspace.ready ? "Live API" : hosted ? "Operator access" : "Saved runs" : connecting || (judge && !liveConnected) ? "Connecting…" : liveConnected ? "Live API" : "Connect API"}
             </button>
             <div className="status-indicator">
-              <span className={`dot ${!liveConnected && !visitor ? "err" : state.busy ? "busy" : incident && !recoveryVerified(incident) ? "err" : "ok"}`} />
+              <span className={`dot ${!liveConnected && !visitor ? judge ? "busy" : "err" : state.busy ? "busy" : incident && !recoveryVerified(incident) ? "err" : "ok"}`} />
               <span>{state.benchmark_progress ? "Benchmark" : state.busy ? "Investigating" : liveConnected || visitor ? status : judge ? "Starting" : "Disconnected"}</span>
             </div>
 
@@ -714,7 +728,11 @@ export default function Home() {
           </div>
         </header>
 
-        {connectionError && <div className="notice-err" role="alert">{connectionError}</div>}
+        {judge && !liveConnected && <div className="saved-note" role="status">
+          {connectionError || "Starting the hosted operator session…"}
+          {connectionError && <button type="button" onClick={() => setReconnect(n=>n+1)}>Retry now</button>}
+        </div>}
+        {connectionError && !judge && <div className="notice-err" role="alert">{connectionError}</div>}
         {!connectionError && metadataError && <div className="notice-err" role="alert">{metadataError}</div>}
         {(error || state.error) && <div className="notice-err" role="alert">{error || state.error}
           {(error || visitor) && <button className="btn" onClick={() => {setError(""); if (visitor) workspace.dismissError();}}>Dismiss</button>}</div>}
@@ -765,7 +783,7 @@ export default function Home() {
               <div role="status">{ownerForm ? "Owner access enables private history and external integrations. The token stays in memory for this tab." : judge ? liveConnected ? "Operator session · Synthetic services only. No API key required." : "Connecting to the hosted worker automatically…" : liveConnected ? "Offline uses the bundled repair. If a model is unavailable, AEGIS verifies the same local repair automatically." :
                 remote ? "Use the private backend token for operator tools. It stays in memory for this tab." : connecting || (token && !connectionError) ? "Checking the local API…" :
                 "For automatic connection, run python start.py. For a separately started API, paste its terminal token below."}</div>
-              {connectionError && <div className="notice-err" role="alert">{connectionError}</div>}
+              {connectionError && <div className={judge ? "muted" : "notice-err"} role="status">{connectionError}</div>}
               {(ownerForm || (!judge && !liveConnected && !connecting)) && <><label htmlFor="api-token">{remote ? "Owner bearer token" : "Local API bearer token"}</label>
               <input
                 id="api-token"
@@ -801,43 +819,43 @@ export default function Home() {
                 onChange={(e) => {
                   setProvider(e.target.value);
                   setDrill("none");
-                  setGeminiPlan("local");
-                  setConsent(false);
                 }}
               >
                 {Object.entries(PROVIDER_LABELS).map(([p,label]) => (
                   <option key={p} value={p}>
-                    {label}{cloud[p]?.model ? " · "+cloud[p].model : ""}{providers && !enabled(p) ? " · Not configured" : ""}
+                    {label}{providers && !native(p) && ["ollama","docker-model"].includes(p)
+                      ? reviewed(p) ? " · Saved review" : " · Runtime needed" : ""}
                   </option>
                 ))}
               </select>
             </div>
 
-            {unconfigured && <small role="status">
-              {isCloud ? "This server has no active configuration for this Gemini model." : "This API server has no enabled runtime for the selected mode."}
-              {drill === "strict" || simulateBadPatch ? " Choose a configured mode for this drill." : " This run will use the built-in repair. No model generation."}
+            {model && !native(provider) && options && <small role="status">
+              {reviewed(provider) && !simulateBadPatch
+                ? "Saved " + options.checks[provider].model + " review of this exact patch. The worker runs fresh local checks. No live LLM call."
+                : "No live model is available here. This run uses the bundled repair."}
             </small>}
-            {!unconfigured && ["ollama","docker-model"].includes(provider) && <small role="status">
-              {inventory[provider] ? [inventory[provider].model,inventory[provider].state.replaceAll("_"," ")].join(" · ") : "Checking local model inventory…"}
-              {inventory[provider]?.state==="UNREACHABLE" && drill!=="strict" && " · Local repair available"}
+            {model && native(provider) && <small role="status">
+              {inventory[provider] ? [inventory[provider].model,inventory[provider].state.replaceAll("_"," ")].filter(Boolean).join(" · ") : "Checking local model inventory…"}
             </small>}
-            <div className="field"><label htmlFor="sandbox-mode">Verification sandbox</label><select id="sandbox-mode" value={sandbox} onChange={e=>setSandbox(e.target.value)}><option value="auto">Auto</option>{!judge && <option value="docker">Require Docker</option>}<option value="local">Local fixture</option></select></div>
-            {sandbox==="docker" && <small role="status">{docker?.message || "Checking Docker and python:3.12-slim…"}</small>}
-            {isCloud && !offlineOnly && alternate && !simulateBadPatch && drill!=="strict" && <div className="field">
-              <label htmlFor="recovery-plan">If Gemini is unavailable</label>
-              <select id="recovery-plan" value={geminiPlan} onChange={e=>{setGeminiPlan(e.target.value);setConsent(false)}}>
-                <option value="local">Verify the built-in local repair</option>
-                <option value="resilient">Try {alternate} first, then verify the local repair</option>
+            {hosted && !native("local") && (provider==="auto" || provider==="local") && <small>
+              Live TF-IDF diagnosis against six failure patterns and a bundled repair.
+              {provider === "auto" && " Matching saved model reviews appear in AI Investigation."}
+            </small>}
+            <div className="field">
+              <label htmlFor="sandbox-mode">Verification sandbox</label>
+              <select id="sandbox-mode" value={sandbox} onChange={e=>setSandbox(e.target.value)}>
+                <option value="auto">Auto</option>
+                <option value="local">Local fixture</option>
+                <option value="docker" disabled={!options?.docker.ready}>Require Docker{options && !options.docker.ready ? " · Live engine unavailable" : ""}</option>
+                <option value="docker-ci" disabled={!ciReady}>Docker CI + live local check</option>
               </select>
-            </div>}
-            <div className="check-row">
-              {((isCloud && !offlineOnly) || (provider==="auto" && Object.values(cloud).some(model=>model.configured))) && (
-                <label>
-                  <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-                  Allow cloud AI to inspect synthetic evidence and fixture source{isCloud && alternate && geminiPlan==="resilient" && drill!=="strict" && !simulateBadPatch ? " using "+provider+" and "+alternate+" during an outage" : ""}
-                </label>
-              )}
             </div>
+            {sandbox==="auto" && options && <small>Auto uses {options.docker.ready ? "the live Docker engine" : "the local fixture runner"} on this worker.</small>}
+            {sandbox==="docker" && <small role="status">{options?.docker.message}</small>}
+            {sandbox==="docker-ci" && <small role="status">{ciReady ?
+              "Matches the baseline, patch and contract to a previous Docker run, then reruns the contract locally." :
+              "This candidate has no matching Docker result. Choose Auto or Local fixture."}</small>}
 
             <details className="drill-options" onToggle={e=>{if(!e.currentTarget.open)setDrill("none")}}>
               <summary>Optional failure drills{drill!=="none" ? " · Active for this run" : ""}</summary>
@@ -845,7 +863,7 @@ export default function Home() {
                 <label><input type="radio" name="drill" checked={drill==="none"} onChange={()=>setDrill("none")} />Normal recovery</label>
                 <label><input type="radio" name="drill" checked={simulateBadPatch} onChange={()=>setDrill("bad-patch")} />Simulate bad patch (contract should block it)</label>
                 <label><input type="radio" name="drill" checked={simulateRollback} onChange={()=>setDrill("rollback")} />Simulate post-deploy fault (expect rollback)</label>
-                {provider!=="offline" && provider!=="auto" &&
+                {provider!=="offline" && provider!=="auto" && native(provider) &&
                   <label><input type="radio" name="drill" checked={drill==="strict"} onChange={()=>setDrill("strict")} />Strict provider test (stop if the model fails)</label>}
               </div>
             </details>

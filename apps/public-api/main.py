@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from oncall.workflow import execute
 from .pairing import browser
-from oncall import orchestrator
+from oncall import orchestrator, fixture_runtime
 from oncall.monitor import DemoMonitor, MonitorConflict, recompute_target_recovery
 from oncall.proof import verify_proof
 from oncall.runner import ROOT
@@ -62,7 +62,7 @@ class IncidentRun(BaseModel):
     model_config=ConfigDict(extra="forbid")
     scenario_id: Literal["null-pointer-deploy","wrong-env-config","slow-query-regression","division-zero-crash","bad-dependency-schema","memory-cache-leak"]="null-pointer-deploy"
     provider: Literal["offline","auto","local","gemini","gemini-alt","ollama","docker-model"]="offline"
-    sandbox: Literal["auto","docker","local"]="auto"
+    sandbox: Literal["auto","docker","local","docker-ci"]="auto"
     # Older clients omit this field. Only the six bundled incidents have a known repair.
     allow_fixture_fallback: bool=True
     allow_gemini_switch: bool=False
@@ -168,6 +168,7 @@ def incident_worker(body:IncidentRun):
             provider=body.provider,
             consent_external=body.consent_external,
             sandbox=body.sandbox,
+            hosted=HOSTED,
             allow_fixture_fallback=body.allow_fixture_fallback,
             allow_gemini_switch=body.allow_gemini_switch,
             simulate_bad_patch=body.simulate_bad_patch,
@@ -193,9 +194,8 @@ def benchmark_worker(provider):
     def progress(done, total, label):
         with LOCK:
             STATE["benchmark_progress"] = dict(provider=provider, done=done, total=total, label=label)
-
     try:
-        orchestrator.run_benchmark(output=RUNS,provider=provider,sandbox="auto",progress=progress)
+        orchestrator.run_benchmark(output=RUNS,provider=provider,sandbox="auto",progress=progress,hosted=HOSTED)
     except Exception as exc:
         with LOCK: STATE["error"]=type(exc).__name__
     finally:
@@ -208,13 +208,34 @@ def health(): return {"status":"ok","scope":"local-demo"}
 
 @app.get("/v1/ai/providers",dependencies=[Depends(auth)])
 def providers():
-    ready = gateway.readiness()
-    if HOSTED:
-        ready["local"] = ready["ollama"] or ready["docker-model"]
-    return ready
+    return {key: value for key, value in gateway.readiness().items() if key not in gateway.CLOUD}
+
+
+@app.get("/v1/verification/options", dependencies=[Depends(auth)])
+def verification_options():
+    return {"docker": docker_setup(), "checks": fixture_runtime.coverage(), "hosted": HOSTED}
+
+
+def validate_options(body):
+    if HOSTED and (body.provider in gateway.CLOUD or body.consent_external or body.allow_gemini_switch):
+        raise HTTPException(400, "Cloud inference is disabled for this deployment.")
+    if body.sandbox == "docker":
+        setup = docker_setup()
+        if not setup["ready"]:
+            raise HTTPException(409, setup["message"])
+    if body.sandbox == "docker-ci":
+        checked = fixture_runtime.coverage().get("docker", {}).get("scenarios", [])
+        if body.simulate_bad_patch or body.scenario_id not in checked:
+            raise HTTPException(409, "Docker CI covers only unchanged bundled repairs. Select Auto or Local fixture.")
+    if body.provider != "offline" and not body.allow_fixture_fallback:
+        if not gateway.readiness()[body.provider] or (HOSTED and body.provider == "local" and not any(
+                gateway.readiness()[key] for key in fixture_runtime.ENGINES)):
+            raise HTTPException(409, "Strict mode requires a live provider on this API worker.")
 
 @app.get("/v1/ai/setup",dependencies=[Depends(auth)])
 def provider_setup():
+    if HOSTED:
+        return {}
     result = {}
     for name in gateway.CLOUD:
         try:
@@ -235,6 +256,8 @@ class CloudProbe(BaseModel):
 
 @app.post("/v1/ai/test-gemini",dependencies=[Depends(auth)])
 def check_gemini(body:CloudProbe):
+    if HOSTED:
+        raise HTTPException(404, "Cloud inference is disabled.")
     if not body.consent_external:
         raise HTTPException(400,"Consent required for a fixed cloud test prompt")
     with LOCK:
@@ -302,7 +325,13 @@ def test_ollama_connection():
 @app.post("/v1/ai/analyze",dependencies=[Depends(auth)])
 def analyze(body:Analysis):
     if body.provider in gateway.CLOUD and not body.consent_external: raise HTTPException(400,"External evidence transmission requires explicit consent")
-    try: return gateway.analyze(body.evidence,body.provider,consent=body.consent_external)
+    try:
+        if HOSTED:
+            if body.consent_external or body.provider in gateway.CLOUD:
+                raise HTTPException(400, "Only local providers are enabled.")
+            if body.provider in ("local", "auto") and not any(gateway.readiness()[k] for k in fixture_runtime.ENGINES):
+                return fixture_runtime.diagnose(gateway.clean_evidence(body.evidence))
+        return gateway.analyze(body.evidence,body.provider,consent=body.consent_external)
     except ValueError as exc: raise HTTPException(400,str(exc)) from None
     except gateway.AIError as exc: raise HTTPException(502,str(exc)) from None
 
@@ -312,6 +341,8 @@ def state(): return snapshot()
 @app.post("/v1/runs",status_code=202,dependencies=[Depends(auth)])
 def run(body:Run):
     require_enabled()
+    if HOSTED and (body.gemini or body.provider in gateway.CLOUD or body.consent_external):
+        raise HTTPException(400, "Cloud inference is disabled.")
     if (body.gemini or body.provider in gateway.CLOUD) and not body.consent_external: raise HTTPException(400,"External evidence transmission requires explicit consent")
     if body.provider not in (None,"offline") and not gateway.readiness()[body.provider]: raise HTTPException(400,"Selected AI provider is not configured")
     with LOCK:
@@ -332,18 +363,13 @@ def run_orchestrated(body:IncidentRun):
     require_enabled()
     if body.simulate_bad_patch and body.simulate_rollback:
         raise HTTPException(400, "Choose only one fault drill")
-    if body.sandbox=="docker":
-        setup = docker_setup()
-        if not setup["ready"]:
-            raise HTTPException(409,setup["message"])
+    validate_options(body)
     if body.provider in gateway.CLOUD and not body.consent_external:
         raise HTTPException(400,"External evidence transmission requires explicit consent")
     if body.approve_pr:
         raise HTTPException(400,"Use the PR approval endpoint with the reviewed SHA-256 after recovery")
     if body.notify_n8n and not body.allow_external:
         raise HTTPException(400,"External publication/notification requires allow_external consent")
-    if body.provider != "offline" and not gateway.readiness()[body.provider] and not body.allow_fixture_fallback:
-        raise HTTPException(400,"Selected AI provider is not configured")
     with LOCK:
         if STATE["busy"]: raise HTTPException(409,"Run already active")
         STATE.update(busy=True,incident=None,error=None)

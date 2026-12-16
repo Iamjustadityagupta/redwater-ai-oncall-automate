@@ -82,7 +82,7 @@ class Workspace:
         # are inaccessible even if a client submits hand-written JSON.
         incident, _ = orchestrator.run_incident(
             body.scenario_id, output=self.root, provider=body.provider,
-            sandbox="local", consent_external=body.consent_external,
+            sandbox=body.sandbox, consent_external=False, hosted=True,
             simulate_bad_patch=body.simulate_bad_patch,
             simulate_rollback=body.simulate_rollback,
             allow_fixture_fallback=body.allow_fixture_fallback,
@@ -95,7 +95,7 @@ class Workspace:
         def progress(done, total, label):
             with self.lock:
                 self.state["benchmark_progress"] = dict(done=done, total=total, label=label, provider=provider)
-        report = orchestrator.run_benchmark(self.root, provider=provider, sandbox="local", progress=progress)
+        report = orchestrator.run_benchmark(self.root, provider=provider, sandbox="local", progress=progress, hosted=True)
         for row in [*report["runs"], report["rollback_safety_drill"]]:
             row.pop("folder", None)
         self.benchmark = {**report, "available": True}
@@ -175,7 +175,11 @@ def operator_sessions():
                 raise HTTPException(503, "All workspaces are active. Please retry later.")
             key = secrets.token_urlsafe(32)
             sessions[key] = Workspace()
-        return {"session": key, "scope": "operator", "external_actions": False}
+        # Bootstrap small, public metadata in the same response so initial
+        # connection does not depend on five additional network round trips.
+        return {"session": key, "scope": "operator", "external_actions": False,
+                "providers": api.providers(), "options": api.verification_options(),
+                "scenarios": [{k:v for k,v in row.items() if k != "path"} for row in api.scenarios()]}
 
     def active(request: Request, authorization: str = Header(default="")):
         with lock:
@@ -222,10 +226,9 @@ def operator_sessions():
             raise HTTPException(403, "Owner access is required for external actions.")
         if body.simulate_bad_patch and body.simulate_rollback:
             raise HTTPException(400, "Choose only one failure drill.")
-        if body.provider in api.gateway.CLOUD and not body.consent_external:
-            raise HTTPException(400, "Explicit consent is required for cloud inference.")
-        if body.sandbox == "docker":
-            raise HTTPException(409, "Docker verification requires the local launcher.")
+        if body.provider in api.gateway.CLOUD or body.consent_external or body.allow_gemini_switch:
+            raise HTTPException(400, "Only local providers are enabled.")
+        api.validate_options(body)
         return ws.run(lambda: ws.run_incident(body))
 
     @router.get("/benchmark")
@@ -262,7 +265,8 @@ def operator_sessions():
         ("GET", "/ai/providers", api.providers),
         ("GET", "/ai/setup", api.provider_setup),
         ("POST", "/ai/test-ollama", api.test_ollama_connection),
-        ("POST", "/ai/test-gemini", api.check_gemini),
+        ("GET", "/verification/options", api.verification_options),
+        ("GET", "/verification/docker", api.docker_setup),
         ("POST", "/ai/analyze", api.analyze),
     ]:
         router.add_api_route(path, handler, methods=[method], dependencies=[Depends(active)])

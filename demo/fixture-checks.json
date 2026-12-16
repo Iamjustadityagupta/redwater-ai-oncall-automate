@@ -1,0 +1,152 @@
+{
+  "docker-model": {
+    "commit": "9b636d0dc1e4dd49cc710d0527953a2ea9c04977",
+    "run": "49799298743",
+    "results": {
+      "bad-dependency-schema": {
+        "approval_sha256": "0dc202ba9b3281389787cb028c615a6833a6fa06abce0bacb8b295007ffdbd3d",
+        "model": "ai/smollm2",
+        "review": "The patch fixes the order service to support both legacy int and v2 {cents: int} amounts."
+      },
+      "division-zero-crash": {
+        "approval_sha256": "7c3569870b93b835d7c711049822c4722f064c90629d099a7683d9018da294de",
+        "model": "ai/smollm2",
+        "review": "The patch fixes a bug in the Python `BillingService` class that causes it to return incorrect results when calculating the average of empty orders. The updated code uses a more robust approach to handle empty orders, including a default value for the `avg` parameter."
+      },
+      "memory-cache-leak": {
+        "approval_sha256": "41dd25ba53b4f0be71ef92a99ab9a83597c101d2b678517e3ad214c5c399a2e7",
+        "model": "ai/smollm2",
+        "review": "The patch fixes a bug in the session cache service that prevents it from evicting old entries from the cache when the cache is full. This prevents the cache from overflowing and causing memory issues."
+      },
+      "null-pointer-deploy": {
+        "approval_sha256": "fd5db0f959eaab680428eadcc2c62506615e8bb3b5222c1081e77e358d98a4ad",
+        "model": "ai/smollm2",
+        "review": "The patch fixes a bug in the checkout service that prevents it from handling optional quantities correctly. The updated code adds a check to ensure that optional quantities are not less than 1, and raises a ValueError if the unit price is not a nonnegative integer."
+      },
+      "slow-query-regression": {
+        "approval_sha256": "a5eb3c7e28e717078f1e31c9b3a10631a55e8748e9b429c21c24a5b20e6f87f5",
+        "model": "ai/smollm2",
+        "review": "The patch fixes a bug in the catalog service that causes a latency SLO violation when performing indexed O(1) lookups. The patch adds a new entry to the catalog service index, which is a dictionary of dictionaries, to store the prices of items. The entry is created for each unique SKU in the catalog service index. The entry is created for each item in the catalog service index, and the prices are stored in the entry. The entry is created for each item in the catalog service index, and the prices are stored in the entry"
+      },
+      "wrong-env-config": {
+        "approval_sha256": "e8d5334c72c72ea6d410e2b5bbac6ebbd57700627faa34b257dee1f62cd1b900",
+        "model": "ai/smollm2",
+        "review": "The patch fixes the environment variable parsing in the pricing service, which was causing issues with the subtotal calculation. The parser now correctly parses the subtotal and tax rates, and calculates the subtotal and tax correctly."
+      }
+    }
+  },
+  "docker": {
+    "commit": "9b636d0dc1e4dd49cc710d0527953a2ea9c04977",
+    "run": "49799298743",
+    "results": {
+      "bad-dependency-schema": {
+        "approval_sha256": "0dc202ba9b3281389787cb028c615a6833a6fa06abce0bacb8b295007ffdbd3d",
+        "image": "sha256:d497f3e5689c500c07dd6c13dee73cd21ed4da604e09ecd99059843c09ab8cd6",
+        "baseline": {
+          "exit_code": 1,
+          "contract_marker": true
+        },
+        "candidate": {
+          "exit_code": 0,
+          "contract_marker": true
+        }
+      },
+      "division-zero-crash": {
+        "approval_sha256": "7c3569870b93b835d7c711049822c4722f064c90629d099a7683d9018da294de",
+        "image": "sha256:d497f3e5689c500c07dd6c13dee73cd21ed4da604e09ecd99059843c09ab8cd6",
+        "baseline": {
+          "exit_code": 1,
+          "contract_marker": true
+        },
+        "candidate": {
+          "exit_code": 0,
+          "contract_marker": true
+        }
+      },
+      "memory-cache-leak": {
+        "approval_sha256": "41dd25ba53b4f0be71ef92a99ab9a83597c101d2b678517e3ad214c5c399a2e7",
+        "image": "sha256:d497f3e5689c500c07dd6c13dee73cd21ed4da604e09ecd99059843c09ab8cd6",
+        "baseline": {
+          "exit_code": 1,
+          "contract_marker": true
+        },
+        "candidate": {
+          "exit_code": 0,
+          "contract_marker": true
+        }
+      },
+      "null-pointer-deploy": {
+        "approval_sha256": "fd5db0f959eaab680428eadcc2c62506615e8bb3b5222c1081e77e358d98a4ad",
+        "image": "sha256:d497f3e5689c500c07dd6c13dee73cd21ed4da604e09ecd99059843c09ab8cd6",
+        "baseline": {
+          "exit_code": 1,
+          "contract_marker": true
+        },
+        "candidate": {
+          "exit_code": 0,
+          "contract_marker": true
+        }
+      },
+      "slow-query-regression": {
+        "approval_sha256": "a5eb3c7e28e717078f1e31c9b3a10631a55e8748e9b429c21c24a5b20e6f87f5",
+        "image": "sha256:d497f3e5689c500c07dd6c13dee73cd21ed4da604e09ecd99059843c09ab8cd6",
+        "baseline": {
+          "exit_code": 1,
+          "contract_marker": true
+        },
+        "candidate": {
+          "exit_code": 0,
+          "contract_marker": true
+        }
+      },
+      "wrong-env-config": {
+        "approval_sha256": "e8d5334c72c72ea6d410e2b5bbac6ebbd57700627faa34b257dee1f62cd1b900",
+        "image": "sha256:d497f3e5689c500c07dd6c13dee73cd21ed4da604e09ecd99059843c09ab8cd6",
+        "baseline": {
+          "exit_code": 1,
+          "contract_marker": true
+        },
+        "candidate": {
+          "exit_code": 0,
+          "contract_marker": true
+        }
+      }
+    }
+  },
+  "ollama": {
+    "commit": "9b636d0dc1e4dd49cc710d0527953a2ea9c04977",
+    "run": "49799298743",
+    "results": {
+      "bad-dependency-schema": {
+        "approval_sha256": "0dc202ba9b3281389787cb028c615a6833a6fa06abce0bacb8b295007ffdbd3d",
+        "model": "qwen2.5-coder:1.5b",
+        "review": "This patch fixes a bug in the Orders service by adding support for both legacy int and v2 {cents: int} amounts. It ensures that the amount is always a nonnegative integer, which is a requirement for the service to function correctly. To test this patch, you can use the following input: ```json [ {\"amount\": 100}, {\"amount\": {\"cents\": 200}} ] ```"
+      },
+      "division-zero-crash": {
+        "approval_sha256": "7c3569870b93b835d7c711049822c4722f064c90629d099a7683d9018da294de",
+        "model": "qwen2.5-coder:1.5b",
+        "review": "The patch fixes a bug in the billing service by ensuring that the average calculation is handled correctly when the input list of orders is empty. The test input should be a list of orders, such as `[100, 200, 300]`, to verify that the average is calculated correctly."
+      },
+      "memory-cache-leak": {
+        "approval_sha256": "41dd25ba53b4f0be71ef92a99ab9a83597c101d2b678517e3ad214c5c399a2e7",
+        "model": "qwen2.5-coder:1.5b",
+        "review": "This patch fixes a bug in the session cache service by implementing a bounded FIFO eviction strategy to prevent capacity overflow. It suggests a test input where the cache is full and a new session is added, ensuring that the oldest session is removed to make room for the new one."
+      },
+      "null-pointer-deploy": {
+        "approval_sha256": "fd5db0f959eaab680428eadcc2c62506615e8bb3b5222c1081e77e358d98a4ad",
+        "model": "qwen2.5-coder:1.5b",
+        "review": "This patch fixes a bug in the checkout service by ensuring that the optional quantity is set to 1 if it is not provided in the input. It also adds a test input to verify that the fix works as expected."
+      },
+      "slow-query-regression": {
+        "approval_sha256": "a5eb3c7e28e717078f1e31c9b3a10631a55e8748e9b429c21c24a5b20e6f87f5",
+        "model": "qwen2.5-coder:1.5b",
+        "review": "This patch fixes a defect in the catalog service by replacing an unindexed full scan with an indexed O(1) lookup. It suggests a test input where the `sku` parameter is \"sku-10\" to verify that the service correctly returns the price of the item."
+      },
+      "wrong-env-config": {
+        "approval_sha256": "e8d5334c72c72ea6d410e2b5bbac6ebbd57700627faa34b257dee1f62cd1b900",
+        "model": "qwen2.5-coder:1.5b",
+        "review": "The patch fixes an issue where the environment variable `AEGIS_TAX_BPS` was being parsed as a string instead of an integer, leading to incorrect calculations. A test input should include a valid integer value for `AEGIS_TAX_BPS` to ensure the patch works as expected."
+      }
+    }
+  }
+}

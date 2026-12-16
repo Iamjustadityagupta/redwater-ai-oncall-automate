@@ -98,6 +98,8 @@ export default function WarRoomPanel({
           <span>{source}</span>
         </div>
       )}
+      {!!incident?.model_reviews?.length && <p className="muted">AI Investigation · {incident.model_reviews.map(r=>r.engine==="ollama"?"Ollama":"Docker Model Runner").join(" and ")} saved review{incident.model_reviews.length>1?"s":""} matched this patch.</p>}
+      {incident?.docker_receipt && <p className="muted">Matched Docker CI contract · Fresh local checks in Recovery Proof</p>}
       {(incident?.provider_switch || incident?.fallback_reason || incident?.diagnosis?.ai_reason) && (
         <details className="provider-details">
           <summary>

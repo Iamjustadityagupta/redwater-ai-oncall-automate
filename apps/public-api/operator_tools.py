@@ -3,6 +3,7 @@ import base64
 import binascii
 import io
 import json
+import os
 import re
 import tempfile
 import threading
@@ -14,6 +15,7 @@ from starlette.concurrency import run_in_threadpool
 from oncall.diagnostics import diagnostics, lint, LOG_EXT, web_syntax
 from oncall.evidence import collect
 from oncall.intake import prepare_intake
+from oncall import fixture_runtime
 from oncall.repository import scan, ai_review, safe_path
 from packages.domain_loader import domain
 
@@ -112,8 +114,15 @@ def repository_scan(data):
         if data.get('ai') is True:
             mode = data.get('provider', 'local')
             consent = data.get('consent') is True
+            if os.getenv("AEGIS_HOSTED") == "1" and (mode in gateway.CLOUD or consent):
+                raise ValueError("Only local providers are enabled")
             gateway.routes(mode, consent)
-            ai_review(report, sources, consent=consent, max_calls=2, mode=mode)
+            if (os.getenv("AEGIS_HOSTED") == "1" and mode in ("local","auto")
+                    and not any(gateway.readiness()[k] for k in fixture_runtime.ENGINES)):
+                records = [{"id": "S" + str(i), "text": s.text[:4096]} for i, s in enumerate(sources[:20])]
+                report["ai"] = fixture_runtime.diagnose({"records": records})
+            else:
+                ai_review(report, sources, consent=consent, max_calls=2, mode=mode)
         return report
     finally:
         _scan_slot.release()

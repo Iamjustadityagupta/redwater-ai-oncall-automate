@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { StatusBadge } from "../components/shared";
+import type { VerificationOptions } from "../app/types";
 
 export default function View({
   request,
-  cloud,
+  options,
   providers,
   provider,
-  consent,
   repo,
   onRepoChange,
   replayCandidate,
@@ -23,10 +23,9 @@ export default function View({
 }: {
   onOwnerAccess?: () => void;
   request: <T>(path:string, options?: RequestInit)=>Promise<T>;
-  cloud: Record<string,{configured:boolean;model?:string;reason?:string}>;
+  options: VerificationOptions | null;
   providers: Record<string, boolean> | null;
   provider: string;
-  consent: boolean;
   repo: string;
   onRepoChange: (v: string) => void;
   replayCandidate: boolean;
@@ -42,19 +41,6 @@ export default function View({
   const [checking,setChecking]=useState(false);
   const [error,setError]=useState("");
   const [probe,setProbe]=useState<{ok:boolean;message:string}|null>(null);
-  const [cloudTestConsent,setCloudTestConsent] = useState(false);
-  const [cloudResults,setCloudResults] = useState<Record<string,{ok:boolean;message:string}>>({});
-  async function testCloud(name:string) {
-    if (!cloudTestConsent || !cloud[name]?.configured) return;
-    setChecking(true); setError("");
-    setCloudResults(prev=>Object.fromEntries(Object.entries(prev).filter(([key])=>key!==name)));
-    try {
-      const result=await request<{ok:boolean;message:string}>("ai/test-gemini",{
-        method:"POST",body:JSON.stringify({provider:name,consent_external:true})
-      });
-      setCloudResults(prev=>({...prev,[name]:result}));
-    } catch(e) { setError(String(e)); } finally { setChecking(false); }
-  }
   async function testOllama() {
     setChecking(true); setProbe(null); setError("");
     try { setProbe(await request<{ok:boolean;message:string}>("ai/test-ollama",{method:"POST"})); }
@@ -75,19 +61,19 @@ export default function View({
             {checking?"Checking…":"Check Providers"}
           </button>
         </div>
-        <p className="muted">Check Providers reads the API server’s model lists without generating a response. Hosted sessions cannot reach models on your laptop.</p>
-        <button className="btn btn-primary" disabled={!canRefresh||checking||!providers?.ollama} onClick={testOllama}>Test Ollama</button>
-        <small> Sends a fixed JSON prompt to the local model. No incident data is included.</small>
+        <p className="muted">Check Providers reads the model inventory of this API worker. Locally installed laptop models are available through the local launcher.</p>
+        {providers?.ollama && <><button className="btn btn-primary" disabled={!canRefresh||checking} onClick={testOllama}>Test Ollama</button>
+        <small> Sends only a fixed JSON test prompt.</small></>}
         {probe && <div role="status" className={probe.ok?"muted":"notice-err"}>{probe.ok?"Generation passed":"Generation unavailable"} · {probe.message}</div>}
         {error&&<p role="alert">{error}</p>}
-        {models&&Object.entries(models).map(([name,item])=><p key={name}><strong>{name}</strong> · {item.model} · {item.state.replace(/_/g," ")}</p>)}
+        {models && Object.entries(models).filter(([name])=>providers?.[name]).map(([name,item])=><p key={name}><strong>{name}</strong> · {item.model} · {item.state.replace(/_/g," ")}</p>)}
         <div className="bento-3">
           {providers ? (
-            Object.entries(providers).filter(([name])=>!name.startsWith("gemini")).map(([name, ready]) => (
+            Object.entries(providers).map(([name, ready]) => (
               <div className="kpi-card" key={name}>
-                <span className="kpi-label">{name}</span>
+                <span className="kpi-label">{name==="docker-model" ? "Docker Model Runner" : name}</span>
                 <div style={{ marginTop: 6 }}>
-                  <StatusBadge status={models?.[name]?.state || (ready ? "CONFIGURED" : "DISABLED")} />
+                  <StatusBadge status={ready ? models?.[name]?.state || "CONFIGURED" : options?.checks[name] ? "SAVED REVIEW" : "DISABLED"} />
                 </div>
               </div>
             ))
@@ -98,21 +84,14 @@ export default function View({
       </div>
 
       <section className="card">
-        <h2>Gemini · optional cloud models</h2>
-        <p className="muted">For a non-billed project, launch from the project folder with <code>python start.py --gemini</code>. Enter the key in the terminal only. Both routes use the same Google AI Studio key.</p>
-        {Object.values(cloud).some(m=>m.configured) && <label className="operator-check">
-          <input type="checkbox" checked={cloudTestConsent} onChange={e=>setCloudTestConsent(e.target.checked)}/>
-          Allow a fixed JSON test prompt to Google. No incident data is sent. Tests use quota.
-        </label>}
-        <div className="bento-2">
-          {["gemini","gemini-alt"].map(name=><div key={name} className="kpi-card">
-            <strong>{name} · {cloud[name]?.model || "Setup required"}</strong>
-            {cloud[name]?.configured ? <>
-              <button className="btn" disabled={!canRefresh||checking||!cloudTestConsent} onClick={()=>testCloud(name)}>Test {name}</button>
-              {cloudResults[name] && <p role="status">{cloudResults[name].ok?"Generation passed":"Check failed"} · {cloudResults[name].message}</p>}
-            </> : <p>{cloud[name]?.reason || "Check provider configuration."}</p>}
-          </div>)}
-        </div>
+        <h2>Verification and model reviews</h2>
+        <p className="muted">{options?.docker.ready ? "Live Docker verification is ready." : "The local fixture runs on this worker. Require Docker needs a live engine and the Python image."}</p>
+        {options?.hosted && !providers?.ollama && !providers?.["docker-model"] && <p className="muted">Auto and Local match current evidence to six known failures using TF-IDF. Saved reviews only apply to the exact source, repair and test contract used in CI.</p>}
+        {options && Object.entries(options.checks).map(([engine,item])=><p key={engine}>
+          <strong>{engine==="docker" ? "Docker contract checks" : engine==="ollama" ? "Ollama" : "Docker Model Runner"}</strong>
+          {item.model && " · " + item.model} · {item.scenarios.length}/6 scenarios ·{" "}
+          <a target="_blank" rel="noreferrer" href={"https://github.com/Iamjustadityagupta/redwater-ai-oncall-automate/actions/runs/"+item.run}>View CI run</a>
+        </p>)}
       </section>
 
       {onOwnerAccess ? <section className="card">
@@ -152,7 +131,7 @@ export default function View({
           </div>
         </div>
         <p className="muted" style={{ margin: 0, fontSize: 12 }}>
-          Active AI mode: <span className="mono">{provider}</span> · Cloud AI consent: <span className="mono">{String(consent)}</span> · No automatic merge or production mutation.
+          Active AI mode <span className="mono">{provider}</span> · No automatic merge or production mutation.
         </p>
       </div>}
     </div>

@@ -18,7 +18,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from oncall import backend_v68 as b68, github_review, hackdays as hd
+from oncall import backend_v68 as b68, github_review, hackdays as hd, fixture_runtime
 from oncall.evidence import collect
 from oncall.policy import recovery_gate
 from oncall.proof import AuditTrail, seal, verify_proof
@@ -521,13 +521,14 @@ def run_incident(
     monitor_recover=None,
     allow_fixture_fallback=True,
     allow_gemini_switch=False,
+    hosted=False,
 ):
     """Execute one seeded incident end-to-end under a single incident ID."""
     from packages.local_config import load_local_env
 
     load_local_env()
     assert_enabled()
-    if sandbox not in ("auto", "local", "docker"):
+    if sandbox not in ("auto", "local", "docker", "docker-ci"):
         raise ValueError("Invalid verification sandbox")
     if simulate_bad_patch and simulate_rollback:
         raise ValueError("Choose only one fault drill")
@@ -577,6 +578,13 @@ def run_incident(
         if on_event:
             on_event(json.loads(json.dumps(incident)))
 
+    # A hosted worker without local LLM servers uses live evidence retrieval.
+    # An archived review may be attached only after computing the approved digest.
+    native = gateway.readiness() if hosted else {}
+    engines = fixture_runtime.ENGINES if provider in ("local", "auto") else (provider,)
+    review_only = (hosted and provider in ("local", "auto", *fixture_runtime.ENGINES)
+                   and allow_fixture_fallback and not simulate_bad_patch
+                   and not any(native.get(k) for k in engines))
     # Pin a successful alternate for the remaining steps. Never bounce between models.
     route = provider
     switch_allowed = bool(allow_gemini_switch and provider in gateway.CLOUD
@@ -684,7 +692,9 @@ def run_incident(
         (folder / "evidence.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")
         incident["evidence"] = [{k: v for k, v in rec.items() if k != "text"} for rec in evidence["records"]]
 
-        if provider != "offline":
+        if review_only:
+            diag = fixture_runtime.diagnose(evidence)
+        elif provider != "offline":
             try:
                 diag = generate("diagnosis", lambda mode: gateway.analyze(evidence, mode, consent=consent_external))
                 diag["diagnosed_correctly"] = None  # No independent semantic grader.
@@ -727,7 +737,7 @@ def run_incident(
         proposal_dir = folder / "proposal"
         try:
             manifest = generate("patch", lambda mode: _prepare_proposal(
-                scenario, proposal_dir, provider=mode, consent_external=consent_external,
+                scenario, proposal_dir, provider="offline" if review_only else mode, consent_external=consent_external,
                 simulate_bad_patch=simulate_bad_patch, ai_send=ai_send,
             ))
         except gateway.AIError as exc:
@@ -737,6 +747,14 @@ def run_incident(
                 raise
             incident["fallback_reason"] = gateway.scrub(str(exc))[:360]
             manifest = _prepare_proposal(scenario, proposal_dir, provider="offline")
+        if review_only:
+            selected = fixture_runtime.ENGINES if provider == "auto" else (provider,)
+            reviews = [item for engine in selected
+                       if (item := fixture_runtime.receipt(engine, scenario_id, manifest["approval_sha256"]))]
+            if reviews:
+                incident["model_reviews"] = reviews
+                event("MODEL_REVIEW", "Loaded exact-input CI review from " + ", ".join(r["engine"] for r in reviews))
+            incident["fallback_reason"] = "Live local diagnosis and bundled repair. No new LLM patch was generated."
         if provider != "offline" and manifest["ai"].get("provider") == "deterministic-fixture":
             incident.setdefault("fallback_reason", "Auto mode found no validated model patch.")
             event("PATCH_FALLBACK", "Using the known local repair. No AI patch credit.")
@@ -763,7 +781,14 @@ def run_incident(
 
         check_local_candidate(cand_bytes, healthy_src, broken_src, simulate_bad_patch)
         # 5. Independent contract + Keploy verify gate
-        verification = _verify_proposal(proposal_dir, sc_dir / "contract.py", manifest["approval_sha256"], sandbox=sandbox)
+        if sandbox == "docker-ci":
+            receipt = fixture_runtime.receipt("docker", scenario_id, manifest["approval_sha256"])
+            if not receipt:
+                raise ValueError("No matching Docker result. Choose local verification for this candidate.")
+            incident["docker_receipt"] = receipt
+            event("DOCKER_RECEIPT", f"Matched Docker CI run {receipt['run']}. Rechecking on this worker.")
+        verification = _verify_proposal(proposal_dir, sc_dir / "contract.py", manifest["approval_sha256"],
+                                        sandbox="local" if sandbox == "docker-ci" else sandbox)
         incident["after_tests"] = {
             "passed": verification.get("status") == "CONTRACT_PASSED_REVIEW_ONLY",
             "status": verification.get("status"),
@@ -1034,7 +1059,7 @@ def notify_incident(incident_id, *, allow_external=False, force=False, runs_dir=
     return receipt, incident
 
 
-def run_benchmark(output=ROOT / "runs", *, provider="offline", consent_external=False, sandbox="auto", progress=None):
+def run_benchmark(output=ROOT / "runs", *, provider="offline", consent_external=False, sandbox="auto", progress=None, hosted=False):
     """Measure controlled scenarios with a separate offline rollback drill."""
     output = Path(output).resolve()
     scenarios = list_scenarios()
@@ -1043,7 +1068,7 @@ def run_benchmark(output=ROOT / "runs", *, provider="offline", consent_external=
     for sc in scenarios:
         if progress:
             progress(len(records), len(scenarios)+1, sc["id"])
-        inc, folder = run_incident(sc["id"], output=output, provider=provider, consent_external=consent_external, sandbox=sandbox)
+        inc, folder = run_incident(sc["id"], output=output, provider=provider, consent_external=consent_external, sandbox=sandbox, hosted=hosted)
         patch = (inc.get("repair") or {}).get("patch_provider")
         verified = (inc["status"] == "RESOLVED"
                     and inc.get("proof_integrity", {}).get("valid") is True
