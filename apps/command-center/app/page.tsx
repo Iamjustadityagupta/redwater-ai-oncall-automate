@@ -431,11 +431,11 @@ export default function Home() {
     setInspectedIncident(null);
 
     await startJob("incidents/run", localRetry ? {
-          // One-click runs use the checked catalog when a matching Docker result exists.
+          // Hosted one-click runs prefer the live verifier. Retries preserve the original sandbox.
           scenario_id: target,
           provider: judge && !incident ? "auto" : "offline",
-          sandbox: judge && !incident && options?.checks.docker?.scenarios.includes(target)
-            ? "docker-ci" : incident?.recovery_plan?.sandbox || (incident ? sandbox : "local"),
+          sandbox: judge && !incident ? (options?.docker.ready ? "docker" : "auto")
+            : incident?.recovery_plan?.sandbox || (incident ? sandbox : "local"),
           consent_external:false, allow_external:false
         } : {
           scenario_id: target,
@@ -552,10 +552,9 @@ export default function Home() {
   const status = outcome(incident, state.busy);
   const recordedView = visitor && incident && workspace.isSaved(incident.id);
   const native = (p:string) => p === "local" ? Boolean(providers?.ollama || providers?.["docker-model"]) : !!providers?.[p];
-  const reviewed = (p:string) => options?.checks?.[p]?.scenarios.includes(scenarioId) === true;
-  const ciReady = reviewed("docker") && !simulateBadPatch;
+  const ciReady = options?.checks?.docker?.scenarios.includes(scenarioId) === true && !simulateBadPatch;
   const model = provider==="ollama" || provider==="docker-model";
-  const canRun = (drill !== "strict" || native(provider)) && (sandbox!=="docker" || !!options?.docker.ready)
+  const canRun = ((drill !== "strict" && !model) || native(provider)) && (sandbox!=="docker" || !!options?.docker.ready)
     && (sandbox!=="docker-ci" || ciReady) && !connecting && !draft.trim() && liveConnected && scenarios.length > 0 && !state.busy;
   const activeNav = NAV_ITEMS.find((n) => n.id === tab) || NAV_ITEMS[0];
 
@@ -842,37 +841,30 @@ export default function Home() {
                   setDrill("none");
                 }}
               >
-                {Object.entries(PROVIDER_LABELS).map(([p,label]) => (
-                  <option key={p} value={p}>
-                    {label}{providers && !native(p) && ["ollama","docker-model"].includes(p)
-                      ? reviewed(p) ? " · Saved review" : " · Runtime needed" : ""}
-                  </option>
-                ))}
+                {Object.entries(PROVIDER_LABELS)
+                  .filter(([p]) => !["ollama","docker-model"].includes(p) || native(p))
+                  .map(([p,label]) => <option key={p} value={p}>{label}</option>)}
               </select>
             </div>
 
-            {model && !native(provider) && options && <small role="status">
-              {reviewed(provider) && !simulateBadPatch
-                ? "Saved " + options.checks[provider].model + " review of this exact patch. The worker runs fresh local checks. No live LLM call."
-                : "No live model is available here. This run uses the bundled repair."}
-            </small>}
             {model && native(provider) && <small role="status">
               {inventory[provider] ? [inventory[provider].model,inventory[provider].state.replaceAll("_"," ")].filter(Boolean).join(" · ") : "Checking local model inventory…"}
             </small>}
             {hosted && !native("local") && (provider==="auto" || provider==="local") && <small>
               Live TF-IDF diagnosis against six failure patterns and a bundled repair.
-              {provider === "auto" && " Matching saved model reviews appear in AI Investigation."}
             </small>}
             <div className="field">
               <label htmlFor="sandbox-mode">Verification sandbox</label>
               <select id="sandbox-mode" value={sandbox} onChange={e=>setSandbox(e.target.value)}>
                 <option value="auto">Auto</option>
                 <option value="local">Local fixture</option>
-                <option value="docker" disabled={!options?.docker.ready}>Require Docker{options && !options.docker.ready ? " · Live engine unavailable" : ""}</option>
+                <option value="docker" disabled={!options?.docker.ready}>Require Docker</option>
                 <option value="docker-ci" disabled={!ciReady}>Docker CI + live local check</option>
               </select>
             </div>
-            {sandbox==="auto" && options && <small>Auto uses {options.docker.ready ? "the live Docker engine" : "the local fixture runner"} on this worker.</small>}
+            {sandbox==="auto" && options && <small>{options.docker.ready
+              ? options.docker.mode==="hosted" ? "Auto runs fresh contract tests on the Docker worker." : "Auto uses the local Docker engine."
+              : "Auto uses the local fixture runner. " + options.docker.message}</small>}
             {sandbox==="docker" && <small role="status">{options?.docker.message}</small>}
             {sandbox==="docker-ci" && <small role="status">{ciReady ?
               "Matches the baseline, patch and contract to a previous Docker run, then reruns the contract locally." :

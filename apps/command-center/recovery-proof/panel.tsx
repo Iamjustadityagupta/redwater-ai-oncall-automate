@@ -33,7 +33,16 @@ export default function View({
         </div>
         <p className="muted">{fresh ? "Rechecked from saved files" : "Recorded at run time"} · An unsigned SHA-256 manifest checks file integrity. Recalculation checks the saved samples. Neither reruns the service.</p>
         {incident && <p className="mono">Run {incident.id} · Patch source {incident.repair?.patch_provider || "unavailable"}</p>}
-        {incident?.after_tests?.runner && <p className="muted">Live verification · {incident.after_tests.runner==="restricted_docker_container"?"Docker container":"Local fixture"}</p>}
+        {incident?.after_tests?.runner && <p className="muted">Live verification · {
+          incident.after_tests.runner==="hosted_docker_container" ? "Docker worker" :
+          incident.after_tests.runner==="restricted_docker_container" ? "Docker container" : "Local fixture"
+        }</p>}
+        {incident?.after_tests?.execution_id && <div className="kpi-card">
+          <span className="kpi-label">Docker execution</span>
+          <p className="mono">{incident.after_tests.execution_id}</p>
+          <p>Baseline exit {incident.after_tests.baseline?.exit_code} · Candidate exit {incident.after_tests.candidate?.exit_code}</p>
+          <small>Each contract test runs in a fresh process inside a dedicated Docker container.</small>
+        </div>}
         {incident?.docker_receipt && <details><summary>Matched Docker CI result · baseline failed, repair passed</summary>
           <p>Live checks ran on this API worker. The stored container check used exactly the same baseline, candidate and contract.</p>
           <pre className="raw">{JSON.stringify(incident.docker_receipt,null,2)}</pre>

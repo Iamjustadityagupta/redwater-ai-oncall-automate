@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from oncall.workflow import execute
 from .pairing import browser
-from oncall import orchestrator, fixture_runtime
+from oncall import orchestrator, fixture_runtime, docker_contract
 from oncall.monitor import DemoMonitor, MonitorConflict, recompute_target_recovery
 from oncall.proof import verify_proof
 from oncall.runner import ROOT
@@ -219,6 +219,8 @@ def verification_options():
 def validate_options(body):
     if HOSTED and (body.provider in gateway.CLOUD or body.consent_external or body.allow_gemini_switch):
         raise HTTPException(400, "Cloud inference is disabled for this deployment.")
+    if body.provider in fixture_runtime.ENGINES and not gateway.readiness()[body.provider]:
+        raise HTTPException(409, "This model runtime is disabled. Select Auto, Local or Offline.")
     if body.sandbox == "docker":
         setup = docker_setup()
         if not setup["ready"]:
@@ -287,6 +289,9 @@ def check_gemini(body:CloudProbe):
 
 @app.get("/v1/verification/docker",dependencies=[Depends(auth)])
 def docker_setup():
+    if docker_contract.configured():
+        return {"ready": True, "mode": "hosted",
+                "message": "The Docker worker runs both contract tests for this incident. A cold start may take a minute."}
     info = orchestrator.doctor()
     ready = bool(info["docker_ready"] and info["image_ready"])
     return {"ready":ready,"message":"Docker contract runner ready" if ready else
@@ -394,6 +399,8 @@ def get_benchmark():
 @app.post("/v1/benchmark",status_code=202,dependencies=[Depends(auth)])
 def start_benchmark(body: BenchmarkRequest = BenchmarkRequest()):
     require_enabled()
+    if body.provider == "ollama" and not gateway.readiness()["ollama"]:
+        raise HTTPException(409, "This benchmark requires a live Ollama runtime.")
     with LOCK:
         if STATE["busy"]: raise HTTPException(409,"Run already active")
         STATE.update(busy=True,error=None)

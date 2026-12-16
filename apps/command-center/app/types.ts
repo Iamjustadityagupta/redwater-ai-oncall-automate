@@ -34,12 +34,11 @@ export type RecoveryProof = {
 
 export type VerificationOptions = {
   hosted: boolean;
-  docker: {ready:boolean; message:string};
+  docker: {ready:boolean; message:string; mode?:"hosted"};
   checks: Record<string,{scenarios:string[]; model?:string; run:string}>;
 };
 
 export type Incident = {
-  model_reviews?: {engine:string; review:string; model:string; run:string; approval_sha256:string}[];
   docker_receipt?: {image:string; run:string; approval_sha256:string};
   id: string;
   scenario_id?: string;
@@ -106,6 +105,7 @@ export type Incident = {
     passed?: boolean;
     status?: string;
     runner?: string;
+    execution_id?: string;
     baseline?: { exit_code?: number; contract_marker?: boolean };
     candidate?: { exit_code?: number; contract_marker?: boolean };
   };

@@ -80,12 +80,9 @@ def receipt(engine, name, digest):
     item = pack.get("results", {}).get(name, {})
     if not digest or item.get("approval_sha256") != digest:
         return None
-    if engine == "docker":
-        if (item.get("baseline") != {"contract_marker": True, "exit_code": 1}
-                or item.get("candidate") != {"contract_marker": True, "exit_code": 0}
-                or not re.fullmatch(r"sha256:[a-f0-9]{64}", item.get("image", ""))):
-            return None
-    elif engine not in ENGINES or not item.get("review") or not item.get("model"):
+    if (engine != "docker" or item.get("baseline") != {"contract_marker": True, "exit_code": 1}
+            or item.get("candidate") != {"contract_marker": True, "exit_code": 0}
+            or not re.fullmatch(r"sha256:[a-f0-9]{64}", item.get("image", ""))):
         return None
     return {**item, "engine": engine, "run": pack["run"], "commit": pack["commit"]}
 
@@ -96,9 +93,8 @@ def coverage():
     for name in ADVICE:
         folder = CATALOG / name
         digest = hackdays.semantic(folder / "broken", folder / "healthy", folder / "contract.py")["approval_sha256"]
-        for engine in (*ENGINES, "docker"):
-            item = receipt(engine, name, digest)
-            if item:
-                entry = summary.setdefault(engine, {"scenarios": [], "model": item.get("model"), "run": item["run"]})
-                entry["scenarios"].append(name)
+        item = receipt("docker", name, digest)
+        if item:
+            entry = summary.setdefault("docker", {"scenarios": [], "run": item["run"]})
+            entry["scenarios"].append(name)
     return summary

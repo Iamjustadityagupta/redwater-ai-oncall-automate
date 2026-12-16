@@ -98,7 +98,12 @@ export default function WarRoomPanel({
           <span>{source}</span>
         </div>
       )}
-      {!!incident?.model_reviews?.length && <p className="muted">AI Investigation · {incident.model_reviews.map(r=>r.engine==="ollama"?"Ollama":"Docker Model Runner").join(" and ")} saved review{incident.model_reviews.length>1?"s":""} matched this patch.</p>}
+      {busy && incident?.timeline?.at(-1)?.stage==="DOCKER_VERIFYING" && <p className="muted" role="status">
+        Running baseline and repair tests in Docker. The worker can take a minute to start.
+      </p>}
+      {incident?.after_tests?.runner==="hosted_docker_container" && <p className="muted">
+        Live Docker verification · {incident.after_tests.passed ? "Baseline failed, repair passed" : "Contract failed"} · Job {incident.after_tests.execution_id?.slice(0,12)}
+      </p>}
       {incident?.docker_receipt && <p className="muted">Matched Docker CI contract · Fresh local checks in Recovery Proof</p>}
       {(incident?.provider_switch || incident?.fallback_reason || incident?.diagnosis?.ai_reason) && (
         <details className="provider-details">

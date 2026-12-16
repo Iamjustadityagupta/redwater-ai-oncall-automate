@@ -1,4 +1,4 @@
-"""The hosted worker must distinguish live checks, retrieval and recorded model output."""
+"""The hosted worker separates fresh verification, retrieval and Docker CI receipts."""
 import importlib
 import json
 import pytest
@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 def test_bound_reports_and_matching(scenario):
     path = runtime.CATALOG / scenario
     digest = hackdays.semantic(path / "broken", path / "healthy", path / "contract.py")["approval_sha256"]
-    assert set(runtime.archive()) == {"docker", "ollama", "docker-model"}
+    assert set(runtime.archive()) == {"docker"}
     for engine in runtime.archive():
         report = runtime.receipt(engine, scenario, digest)
         assert report and report["engine"] == engine
@@ -49,7 +49,7 @@ def test_operator_metadata_and_disabled_cloud(monkeypatch):
         for name in ("gemini", "gemini-alt"):
             assert c.post(base + "/incidents/run", json={"provider":name,"consent_external":True}).status_code == 400
         for body in [{"sandbox":"docker"}, {"sandbox":"docker-ci", "simulate_bad_patch":True},
-                     {"provider":"ollama","allow_fixture_fallback":False}]:
+                     {"provider":"ollama"}, {"provider":"docker-model"}, {"provider":"ollama","allow_fixture_fallback":False}]:
             assert c.post(base + "/incidents/run", json=body).status_code == 409
         assert c.post(base + "/ai/test-gemini", json={}).status_code == 404
         sample = {"records": [{"id":"A1","text":"ERROR checkout KeyError quantity"}]}
@@ -67,7 +67,7 @@ def test_fresh_contract_plus_docker_receipt(tmp_path, monkeypatch):
     assert run["diagnosis"]["ai_review"]["matched_scenario"] == "null-pointer-deploy"
     assert run["after_tests"]["runner"] == "local_trusted_subprocess_not_docker"
     assert run["after_tests"]["passed"]
-    assert {r["engine"] for r in run["model_reviews"]} == set(runtime.archive()).intersection(runtime.ENGINES)
+    assert "model_reviews" not in run
     assert not run["repair"]["model_generated"]
     assert run["status"] == "RESOLVED" and run["proof_recomputed"]["decision"] == "PASS"
     assert json.loads((directory / "incident.json").read_text(encoding="utf8"))["docker_receipt"] == run["docker_receipt"]

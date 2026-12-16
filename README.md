@@ -6,7 +6,7 @@ Investigate a checkout outage, inspect the proposed patch and verify recovery fr
 
 Open [AEGIS OMEGA](https://command-center-five-sand.vercel.app/) for a fresh operator session. No sign-in or API key is needed. Select **Run checkout recovery** or use **Run Incident** to choose one of six synthetic services. Open **Recovery Proof** to recompute the decision from measured responses.
 
-Each tab has temporary history, monitoring, evidence tools and benchmarks. The incident launcher offers Offline, Auto, Local, Ollama and Docker Model Runner. Check **Settings** for model availability on the API server. The owner retains separate access to private runs, GitHub publishing and webhooks. See [hosting and deployment checks](docs/HOSTED.md).
+Each tab has temporary history, monitoring, evidence tools and benchmarks. The incident launcher offers Offline, Auto and Local. Ollama and Docker Model Runner appear when their runtimes are enabled. Check **Settings** for model availability on the API server. The owner retains separate access to private runs, GitHub publishing and webhooks. See [hosting and deployment checks](docs/HOSTED.md).
 
 ## Run checkout recovery
 
@@ -34,7 +34,7 @@ For an optional local model, use **Settings → Check Providers**, then choose *
 
 **For a local rehearsal**, launch normally. Select Ollama if it is running. The default tag is `qwen2.5-coder:7b`. To use another installed local coding model, run `python start.py --ollama-model YOUR_LOCAL_TAG`. Use a tag from `ollama list`. The launcher does not download a model. In Settings, check inventory, then test generation. Docker Model Runner is a separate model service from the Docker verification sandbox.
 
-**For the hosted demo**, Auto runs live TF-IDF evidence matching and verifies the bundled repair. The free worker has no live model daemon. Reviews of the exact patch from Ollama and Docker Model Runner are recorded by CI. Select the matching provider to inspect its review under **AI Investigation**. Only a new, verified model patch receives generation credit.
+**For the hosted demo**, Auto runs live TF-IDF evidence matching and checks a bundled repair. The hosted worker runs without model servers. Only newly generated, verified patches receive model credit.
 
 ### When a provider is unavailable
 
@@ -43,7 +43,7 @@ When a live model cannot produce a validated patch, AEGIS can verify the known l
 - **Optional failure drills** contains a strict model test, a bad patch test and a post-deployment rollback drill. The selection resets when you close the launcher or start a run. Deliberate failures, unsafe edits, failed contracts and failed recovery checks cannot produce a verified recovery.
 - For `POST /v1/incidents/run`, omitting `allow_fixture_fallback` enables the local repair when generation fails. To require a selected model, send `allow_fixture_fallback: false` or use `--strict-provider` with `python -m oncall.orchestrator run`. Auto mode has its own fallback.
 
-**Verification sandbox.** Auto selects Docker when available, otherwise local verification. Require Docker needs Docker Desktop with Linux containers and the local image `python:3.12-slim`. If necessary run `docker pull python:3.12-slim` and reselect the option. This setting applies to contract verification. The local HTTP service still runs on the host. The quick checkout launcher uses local verification for the bundled code. **Docker CI + live local check** requires an exact match to the recorded Docker contract check and reruns the trusted contract locally.
+**Verification sandbox.** The hosted checkout shortcut and **Require Docker** run fresh contract tests in a separate Docker service. The protected baseline must fail and the candidate must pass before the canary runs. Check the execution ID in **Recovery Proof**. A failed Docker request stops the run. Local development uses Docker Desktop with Linux containers and `docker pull python:3.12-slim`. **Local fixture** runs on the API host. **Docker CI + live local check** matches a historical contract result and repeats the tests locally.
 
 ## Compare the two benchmark modes
 

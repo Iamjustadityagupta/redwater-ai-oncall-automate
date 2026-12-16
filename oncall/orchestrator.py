@@ -18,7 +18,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from oncall import backend_v68 as b68, github_review, hackdays as hd, fixture_runtime
+from oncall import backend_v68 as b68, github_review, hackdays as hd, fixture_runtime, docker_contract
 from oncall.evidence import collect
 from oncall.policy import recovery_gate
 from oncall.proof import AuditTrail, seal, verify_proof
@@ -270,8 +270,9 @@ def _run_contract(contract_path, source_dir, *, sandbox="auto"):
 
 
 def _verify_proposal(proposal_dir, contract_path, approval_sha256, *, sandbox="auto"):
-    use_docker = sandbox == "docker"
-    if sandbox == "auto":
+    remote = sandbox in ("docker", "auto") and docker_contract.configured()
+    use_docker = sandbox == "docker" and not remote
+    if sandbox == "auto" and not remote:
         info = doctor()
         use_docker = bool(info.get("docker_ready") and info.get("image_ready"))
 
@@ -302,6 +303,12 @@ def _verify_proposal(proposal_dir, contract_path, approval_sha256, *, sandbox="a
     actual = hd.semantic(folder / "baseline", folder / "candidate", contract_path)
     if any(actual[key] != m.get(key) for key in ("approval_sha256", "candidate_sha256", "baseline_sha256")):
         raise ValueError("Proposal contents changed since approval")
+
+    if remote:
+        # Only digests of built-in fixtures can execute on the verification service.
+        result = docker_contract.verify(actual["approval_sha256"])
+        (folder / "verification.json").write_bytes(b68.dump(result).encode())
+        return result
 
     b_res = _run_contract(contract_path, folder / "baseline", sandbox="local")
     if b_res != {"exit_code": 1, "contract_marker": True}:
@@ -579,12 +586,9 @@ def run_incident(
             on_event(json.loads(json.dumps(incident)))
 
     # A hosted worker without local LLM servers uses live evidence retrieval.
-    # An archived review may be attached only after computing the approved digest.
-    native = gateway.readiness() if hosted else {}
-    engines = fixture_runtime.ENGINES if provider in ("local", "auto") else (provider,)
-    review_only = (hosted and provider in ("local", "auto", *fixture_runtime.ENGINES)
-                   and allow_fixture_fallback and not simulate_bad_patch
-                   and not any(native.get(k) for k in engines))
+    local_diagnosis = (hosted and provider in ("local", "auto") and allow_fixture_fallback
+                       and not simulate_bad_patch
+                       and not any(gateway.readiness().get(k) for k in fixture_runtime.ENGINES))
     # Pin a successful alternate for the remaining steps. Never bounce between models.
     route = provider
     switch_allowed = bool(allow_gemini_switch and provider in gateway.CLOUD
@@ -692,7 +696,7 @@ def run_incident(
         (folder / "evidence.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")
         incident["evidence"] = [{k: v for k, v in rec.items() if k != "text"} for rec in evidence["records"]]
 
-        if review_only:
+        if local_diagnosis:
             diag = fixture_runtime.diagnose(evidence)
         elif provider != "offline":
             try:
@@ -737,7 +741,7 @@ def run_incident(
         proposal_dir = folder / "proposal"
         try:
             manifest = generate("patch", lambda mode: _prepare_proposal(
-                scenario, proposal_dir, provider="offline" if review_only else mode, consent_external=consent_external,
+                scenario, proposal_dir, provider="offline" if local_diagnosis else mode, consent_external=consent_external,
                 simulate_bad_patch=simulate_bad_patch, ai_send=ai_send,
             ))
         except gateway.AIError as exc:
@@ -747,14 +751,8 @@ def run_incident(
                 raise
             incident["fallback_reason"] = gateway.scrub(str(exc))[:360]
             manifest = _prepare_proposal(scenario, proposal_dir, provider="offline")
-        if review_only:
-            selected = fixture_runtime.ENGINES if provider == "auto" else (provider,)
-            reviews = [item for engine in selected
-                       if (item := fixture_runtime.receipt(engine, scenario_id, manifest["approval_sha256"]))]
-            if reviews:
-                incident["model_reviews"] = reviews
-                event("MODEL_REVIEW", "Loaded exact-input CI review from " + ", ".join(r["engine"] for r in reviews))
-            incident["fallback_reason"] = "Live local diagnosis and bundled repair. No new LLM patch was generated."
+        if local_diagnosis:
+            incident["fallback_reason"] = "Local evidence matching selected the bundled repair."
         if provider != "offline" and manifest["ai"].get("provider") == "deterministic-fixture":
             incident.setdefault("fallback_reason", "Auto mode found no validated model patch.")
             event("PATCH_FALLBACK", "Using the known local repair. No AI patch credit.")
@@ -787,6 +785,8 @@ def run_incident(
                 raise ValueError("No matching Docker result. Choose local verification for this candidate.")
             incident["docker_receipt"] = receipt
             event("DOCKER_RECEIPT", f"Matched Docker CI run {receipt['run']}. Rechecking on this worker.")
+        if sandbox in ("docker", "auto") and docker_contract.configured():
+            event("DOCKER_VERIFYING", "Running the baseline and repair in the Docker verification service.")
         verification = _verify_proposal(proposal_dir, sc_dir / "contract.py", manifest["approval_sha256"],
                                         sandbox="local" if sandbox == "docker-ci" else sandbox)
         incident["after_tests"] = {
@@ -796,6 +796,9 @@ def run_incident(
             "baseline": verification.get("baseline"),
             "candidate": verification.get("candidate"),
         }
+        if verification.get("runner") == docker_contract.RUNNER:
+            incident["after_tests"]["execution_id"] = verification["execution_id"]
+            event("DOCKER_CHECKED", "Docker verification job " + verification["execution_id"])
 
         if not incident["after_tests"]["passed"]:
             keploy_res = {"status": "SKIPPED_CONTRACT_FAILED"}

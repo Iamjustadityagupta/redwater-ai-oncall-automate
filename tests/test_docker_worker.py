@@ -73,3 +73,40 @@ def test_refuse_stale_receipt_and_wrong_markers(monkeypatch):
         monkeypatch.setattr(client, "exchange", reply)
         with pytest.raises(ValueError):
             client.verify("f"*64)
+
+
+def test_live_verification_and_blocked_patch(verifier, tmp_path, monkeypatch):
+    import importlib
+    from oncall import orchestrator
+    api = importlib.import_module("apps.public-api.main")
+    monkeypatch.setenv("OLLAMA_ENABLED", "false")
+    monkeypatch.setenv("DOCKER_MODEL_RUNNER_ENABLED", "false")
+    monkeypatch.setattr(orchestrator, "_run_contract", lambda *a, **kw: pytest.fail("local fallback"))
+    assert api.docker_setup()["mode"] == "hosted"
+    api.validate_options(api.IncidentRun(sandbox="docker", provider="auto"))
+    for bad in (False, True):
+        run, folder = orchestrator.run_incident("null-pointer-deploy", provider="auto", hosted=True,
+                                                sandbox="docker", output=tmp_path, simulate_bad_patch=bad)
+        report = json.loads((folder / "proposal" / "verification.json").read_text())
+        assert report["execution_id"] == run["after_tests"]["execution_id"]
+        assert report["approval_sha256"] == run["repair"]["approval_sha256"]
+        assert run["after_tests"]["runner"] == client.RUNNER
+        assert run["after_tests"]["passed"] is not bad
+        assert "model_reviews" not in run and "docker_receipt" not in run
+        if bad:
+            assert run["status"] == "ESCALATED" and not run.get("canary")
+        else:
+            assert run["status"] == "RESOLVED" and run["proof_recomputed"]["decision"] == "PASS"
+            assert run["proof_integrity"]["valid"]
+
+
+def test_worker_failure_never_uses_local_verification(verifier, tmp_path, monkeypatch):
+    from oncall import orchestrator
+    def unavailable(*args):
+        raise ValueError("Docker worker unavailable")
+    monkeypatch.setattr(client, "exchange", unavailable)
+    monkeypatch.setattr(orchestrator, "_run_contract", lambda *a, **kw: pytest.fail("local fallback"))
+    run, _ = orchestrator.run_incident("wrong-env-config", provider="offline", hosted=True,
+                                       sandbox="docker", output=tmp_path)
+    assert run["status"] == "ESCALATED" and "Docker worker unavailable" in run["error"]
+    assert not run.get("recovery_proof")

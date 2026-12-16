@@ -1,4 +1,4 @@
-"""Generate content-bound reviews and Docker results for the six public fixtures only."""
+"""Check live model generation and Docker verification for the six public fixtures."""
 import argparse
 import difflib
 import json
@@ -41,7 +41,8 @@ def review(engine, path):
         answer = data["choices"][0]["message"]["content"]
     if not 10 <= len(answer.strip()) <= 1600:
         raise ValueError("Invalid review")
-    return {"model": model, "review": " ".join(answer.split())}
+    # Model output is ephemeral. Keep only the readiness check in CI.
+    return {"model": model, "generated": True}
 
 
 def check(engine, path):

@@ -73,7 +73,7 @@ export default function View({
               <div className="kpi-card" key={name}>
                 <span className="kpi-label">{name==="docker-model" ? "Docker Model Runner" : name}</span>
                 <div style={{ marginTop: 6 }}>
-                  <StatusBadge status={ready ? models?.[name]?.state || "CONFIGURED" : options?.checks[name] ? "SAVED REVIEW" : "DISABLED"} />
+                  <StatusBadge status={ready ? models?.[name]?.state || "CONFIGURED" : "DISABLED"} />
                 </div>
               </div>
             ))
@@ -84,14 +84,13 @@ export default function View({
       </div>
 
       <section className="card">
-        <h2>Verification and model reviews</h2>
-        <p className="muted">{options?.docker.ready ? "Live Docker verification is ready." : "The local fixture runs on this worker. Require Docker needs a live engine and the Python image."}</p>
-        {options?.hosted && !providers?.ollama && !providers?.["docker-model"] && <p className="muted">Auto and Local match current evidence to six known failures using TF-IDF. Saved reviews only apply to the exact source, repair and test contract used in CI.</p>}
-        {options && Object.entries(options.checks).map(([engine,item])=><p key={engine}>
-          <strong>{engine==="docker" ? "Docker contract checks" : engine==="ollama" ? "Ollama" : "Docker Model Runner"}</strong>
-          {item.model && " · " + item.model} · {item.scenarios.length}/6 scenarios ·{" "}
-          <a target="_blank" rel="noreferrer" href={"https://github.com/Iamjustadityagupta/redwater-ai-oncall-automate/actions/runs/"+item.run}>View CI run</a>
-        </p>)}
+        <h2>Contract verification</h2>
+        <p className="muted">{options?.docker.message || "Checking verification options…"}</p>
+        {options?.hosted && !providers?.ollama && !providers?.["docker-model"] && <p className="muted">Auto and Local match current evidence against six known failure patterns using TF-IDF. Ollama and Docker Model Runner require a live model server.</p>}
+        {options?.checks.docker && <p>
+          <strong>Docker CI coverage</strong> · {options.checks.docker.scenarios.length}/6 scenarios ·{" "}
+          <a target="_blank" rel="noreferrer" href={"https://github.com/Iamjustadityagupta/redwater-ai-oncall-automate/actions/runs/"+options.checks.docker.run}>View CI run</a>
+        </p>}
       </section>
 
       {onOwnerAccess ? <section className="card">

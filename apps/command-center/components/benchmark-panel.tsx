@@ -16,7 +16,8 @@ type Props = {
 };
 
 export default function BenchmarkPanel({benchmark:b, liveOllama, progress, busy, canRun, onRunBenchmark, onInspect}: Props) {
-  const [mode, setMode] = useState<Mode>("offline");
+  const [selection, setMode] = useState<Mode>("offline");
+  const mode = liveOllama ? selection : "offline";
   const drill = b?.rollback_safety_drill;
   const total = b?.total_incidents;
   const ready = Boolean(b?.runs?.length);
@@ -41,11 +42,11 @@ export default function BenchmarkPanel({benchmark:b, liveOllama, progress, busy,
         <button disabled={busy} aria-pressed={mode==="offline"} onClick={()=>setMode("offline")}>
           <b>Offline</b>Known repairs for a repeatable baseline
         </button>
-        <button disabled={busy} aria-pressed={mode==="ollama"} onClick={()=>setMode("ollama")}>
-          <b>Ollama</b>{liveOllama ? "Local model diagnosis and patch generation" : "Saved reviews with fresh recovery checks"}
-        </button>
+        {liveOllama && <button disabled={busy} aria-pressed={mode==="ollama"} onClick={()=>setMode("ollama")}>
+          <b>Ollama</b>Local model diagnosis and patch generation
+        </button>}
       </div>
-      <p className="muted">{mode==="ollama" ? liveOllama ? "Only verified Ollama patches earn model credit. " : "The worker runs local checks using bundled repairs and saved Ollama reviews. Model patch credit remains zero. " : "Offline diagnoses come from the scenario definitions. "}The rollback drill always uses a known offline patch.</p>
+      <p className="muted">{mode==="ollama" ? "Only verified Ollama patches earn model credit. " : "Offline diagnoses come from the scenario definitions. "}The rollback drill always uses a known offline patch.</p>
       {progress && <div role="status">
         {progress.provider} · Step {progress.done+1} of {progress.total} · {progress.label}
         <progress max={progress.total} value={progress.done} style={{width:"100%",accentColor:"#18bd91"}}/>
