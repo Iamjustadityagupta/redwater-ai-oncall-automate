@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         engine: [docker, ollama, docker-model]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
@@ -37,12 +37,19 @@ jobs:
       - name: Start local Docker Model Runner
         if: matrix.engine == 'docker-model'
         run: |
-          if ! docker model version >/dev/null 2>&1; then
-            sudo apt-get update -qq
-            sudo apt-get install -y docker-model-plugin
+          if ! docker model --help | grep -q install-runner; then
+            sudo install -m 0755 -d /etc/apt/keyrings
+            sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/aegis-docker.asc
+            echo 'deb [arch=amd64 signed-by=/etc/apt/keyrings/aegis-docker.asc] https://download.docker.com/linux/ubuntu noble stable' | sudo tee /tmp/docker.list
+            apt_opts=(-o Dir::Etc::sourcelist=/tmp/docker.list -o Dir::Etc::sourceparts=-)
+            sudo apt-get "${apt_opts[@]}" update -qq
+            apt-get "${apt_opts[@]}" download docker-model-plugin
+            dpkg-deb -x docker-model-plugin*.deb /tmp/model-plugin
+            mkdir -p ~/.docker/cli-plugins
+            cp "$(find /tmp/model-plugin -name docker-model -type f -print -quit)" ~/.docker/cli-plugins/docker-model
           fi
-          docker model install-runner --gpu none --port 12434 --do-not-track
-          docker model pull ai/smollm2 > /tmp/pull.log 2>&1 || { tail -c 500 /tmp/pull.log; exit 1; }
+          docker model install-runner --gpu none --port 12434
+          docker model pull ai/qwen2.5-coder > /tmp/pull.log 2>&1 || { tail -c 500 /tmp/pull.log; exit 1; }
           docker model list
       - name: Measure all six fixed inputs
         run: python -m evaluation.fixture_checks ${{ matrix.engine }}

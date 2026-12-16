@@ -10,7 +10,7 @@ import urllib.request
 from oncall import hackdays as hd
 
 CATALOG = Path(__file__).resolve().parents[1] / "demo" / "fault-injection" / "catalog"
-MODELS = {"ollama": "qwen2.5-coder:1.5b", "docker-model": "ai/smollm2"}
+MODELS = {"ollama": "qwen2.5-coder:1.5b", "docker-model": "ai/qwen2.5-coder"}
 
 
 def post(url, data):
@@ -25,7 +25,7 @@ def review(engine, path):
                      for name in ("broken", "healthy")]
     diff = "\n".join(difflib.unified_diff(before, after, n=2, lineterm=""))
     prompt = ("Review this Python change. Explain in one short sentence what the patch fixes "
-              "and name a regression test. Output only plain English text. No markdown.\n" + diff)
+              "and suggest a test input. Do not invent test names or files. Use plain English.\n" + diff)
     model = MODELS[engine]
     if engine == "ollama":
         data = post("http://127.0.0.1:11434/api/generate", {
