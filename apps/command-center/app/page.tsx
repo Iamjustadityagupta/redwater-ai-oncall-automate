@@ -99,6 +99,8 @@ export default function Home() {
   const [metadataError, setMetadataError] = useState("");
   const session = useRef(0);
   const bootstrapped = useRef(false);
+  const jobEpoch = useRef(0);
+  const submitting = useRef(false);
   const [error, setError] = useState("");
 
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -202,6 +204,8 @@ export default function Home() {
   function changeToken(value: string) {
     if (value.trim() === token) return;
     session.current++;
+    jobEpoch.current++;
+    submitting.current = false;
     bootstrapped.current = false;
     setConnectionError("");
     setMetadataError("");
@@ -321,9 +325,14 @@ export default function Home() {
     let delay = 1200;
     let timer: ReturnType<typeof setTimeout>;
     async function tick() {
+      const epoch = jobEpoch.current;
+      if (submitting.current) {
+        timer = setTimeout(tick, 800);
+        return;
+      }
       try {
         const s = await request<ApiState>("state");
-        if (!stopped) {
+        if (!stopped && epoch === jobEpoch.current) {
           if (!connected && !bootstrapped.current) void loadMetadata();
           bootstrapped.current = false;
           failures = 0;
@@ -334,6 +343,7 @@ export default function Home() {
           setConnectionError("");
         }
       } catch (e) {
+        if (stopped || epoch !== jobEpoch.current) return;
         connected = false;
         if (!stopped && judge && e instanceof Error && e.message === INVALID) {
           changeToken("");
@@ -387,6 +397,31 @@ export default function Home() {
     void workspace.start(target, mode);
   }
 
+  // A slow response to an earlier poll must never make Start clickable again.
+  async function startJob(path: "benchmark" | "incidents/run", payload: object, accepted: () => void) {
+    if (!liveConnected || submitting.current || state.busy) return;
+    const epoch = ++jobEpoch.current;
+    submitting.current = true;
+    setState({busy:true, incident:null, error:null});
+    try {
+      await request(path, {
+        method: "POST", body: JSON.stringify(payload),
+        headers: judge ? {"Idempotency-Key": crypto.randomUUID()} : {},
+      });
+      if (jobEpoch.current === epoch) accepted();
+    } catch (e) {
+      if (jobEpoch.current !== epoch) return;
+      setState(privateState);
+      setError(String(e));
+    } finally {
+      if (jobEpoch.current === epoch) {
+        submitting.current = false;
+        // Refresh immediately after a successful submission or an ambiguous response.
+        setReconnect(n => n+1);
+      }
+    }
+  }
+
   async function breakAndRun(overrideScenario?: string, localRetry=false) {
     setError("");
     const target = overrideScenario || scenarioId;
@@ -395,11 +430,8 @@ export default function Home() {
     setActionMessage("");
     setInspectedIncident(null);
 
-    if (!liveConnected) return;
-    try {
-      await request("incidents/run", {
-        method: "POST",
-        body: JSON.stringify(localRetry ? {
+    await startJob("incidents/run", localRetry ? {
+          // One-click runs use the checked catalog when a matching Docker result exists.
           scenario_id: target,
           provider: judge && !incident ? "auto" : "offline",
           sandbox: judge && !incident && options?.checks.docker?.scenarios.includes(target)
@@ -417,26 +449,15 @@ export default function Home() {
           replay_candidate: !judge && replayCandidate,
           allow_external: !judge && allowExternal,
           notify_n8n: !judge && notifyN8n,
-        }),
-      });
-      setState(await request<ApiState>("state"));
+        }, () => {
       pushNotification("Live Incident Started", `Triggered ${target} on the connected API.`, "warn");
       setTab("incident-war-room");
-    } catch (e) {
-      setError(String(e));
-    }
+    });
   }
 
   async function runBenchmark(mode: "offline" | "ollama") {
     setError("");
-    if (!liveConnected) return;
-    try {
-      await request("benchmark", { method: "POST", body: JSON.stringify({provider:mode}) });
-      setState(await request<ApiState>("state"));
-      setTab("benchmark");
-    } catch (e) {
-      setError(String(e));
-    }
+    await startJob("benchmark", {provider:mode}, () => setTab("benchmark"));
   }
 
   async function loadHistory() {

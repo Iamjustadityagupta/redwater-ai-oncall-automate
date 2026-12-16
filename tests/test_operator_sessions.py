@@ -56,6 +56,20 @@ def test_judge_capabilities(client):
     assert client.post(prefix + "/incidents/run", json={"provider":"custom"}, headers=headers).status_code == 422
 
 
+def test_identical_retries_share_one_job(client, monkeypatch):
+    calls = []
+    monkeypatch.setattr(sessions.Workspace, "run_incident", lambda self, body: calls.append(body))
+    headers = {**open_workspace(client), "Idempotency-Key": "same-submit"}
+    path = prefix + "/incidents/run"
+    assert client.post(path, headers=headers, json={}).status_code == 202
+    assert client.post(path, headers=headers, json={}).json()["replayed"] is True
+    assert client.post(path, headers=headers, json={"provider":"auto"}).status_code == 409
+    deadline = time.monotonic() + 2
+    while not calls and time.monotonic() < deadline:
+        time.sleep(.01)
+    assert len(calls) == 1
+
+
 def test_operator_runs_are_isolated(client):
     a, b = open_workspace(client), open_workspace(client)
     assert a != b

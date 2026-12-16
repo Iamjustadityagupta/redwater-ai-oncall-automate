@@ -33,11 +33,12 @@ class Workspace:
         self.monitor = DemoMonitor(self.root, self.claim, self.release, self.update)
         self.monitor_lease = None
         self.starts = 0
+        self.accepted = {}
         self.inflight = 0
 
-    def claim(self):
+    def claim(self, wait=0):
         with self.lock:
-            if self.state["busy"] or not WORKERS.acquire(blocking=False):
+            if self.state["busy"] or not WORKERS.acquire(timeout=wait):
                 return False
             self.state.update(busy=True, incident=None, error=None)
             return True
@@ -53,14 +54,25 @@ class Workspace:
         with self.lock:
             self.state["incident"] = incident
 
-    def run(self, action, cost=1):
+    def run(self, action, cost=1, *, key="", payload=None):
         api.require_enabled()
+        if key and not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", key):
+            raise HTTPException(400, "Invalid submission ID.")
         with self.lock:
+            if key in self.accepted:
+                if self.accepted[key] != payload:
+                    raise HTTPException(409, "Submission ID was already used for a different job.")
+                return {"accepted": True, "replayed": True}
             if self.starts + cost > 35:
                 raise HTTPException(429, "Session run limit reached. Start a new session.")
-            if not self.claim():
-                raise HTTPException(409, "Another incident is running. Please retry shortly.")
+            if self.state["busy"]:
+                raise HTTPException(409, "A job is already running in this session.")
+            # Wait briefly for another session to free a worker. Never queue a duplicate in this one.
+            if not self.claim(wait=8):
+                raise HTTPException(503, "Both workers are busy. Retry in a few seconds.")
             self.starts += cost
+            if key:
+                self.accepted[key] = payload
 
         def work():
             try:
@@ -73,7 +85,10 @@ class Workspace:
         try:
             threading.Thread(target=work, daemon=True).start()
         except RuntimeError:
-            self.release()
+            with self.lock:
+                self.accepted.pop(key, None)
+                self.starts -= cost
+                self.release()
             raise HTTPException(503, "Worker unavailable.") from None
         return {"accepted": True}
 
@@ -221,7 +236,7 @@ def operator_sessions():
         return api.read_proof(ws.root, incident_id)
 
     @router.post("/incidents/run", status_code=202)
-    def start(body: api.IncidentRun, ws=Depends(active)):
+    def start(body: api.IncidentRun, ws=Depends(active), idempotency_key: str = Header(default="")):
         if body.repo is not None or body.allow_external or body.notify_n8n or body.approve_pr or body.replay_candidate:
             raise HTTPException(403, "Owner access is required for external actions.")
         if body.simulate_bad_patch and body.simulate_rollback:
@@ -229,15 +244,15 @@ def operator_sessions():
         if body.provider in api.gateway.CLOUD or body.consent_external or body.allow_gemini_switch:
             raise HTTPException(400, "Only local providers are enabled.")
         api.validate_options(body)
-        return ws.run(lambda: ws.run_incident(body))
+        return ws.run(lambda: ws.run_incident(body), key=idempotency_key, payload=body)
 
     @router.get("/benchmark")
     def benchmark(ws=Depends(active)):
         return ws.benchmark
 
     @router.post("/benchmark", status_code=202)
-    def start_benchmark(body: api.BenchmarkRequest, ws=Depends(active)):
-        return ws.run(lambda: ws.run_benchmark(body.provider), cost=7)
+    def start_benchmark(body: api.BenchmarkRequest, ws=Depends(active), idempotency_key: str = Header(default="")):
+        return ws.run(lambda: ws.run_benchmark(body.provider), cost=7, key=idempotency_key, payload=body)
 
     @router.post("/monitor/start")
     def monitor_start(body: api.MonitorStart, ws=Depends(active)):
