@@ -3,6 +3,19 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  docker-verification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Run all six contracts in the hosted Docker image
+        run: |
+          docker build -f infra/docker/verify.Dockerfile -t aegis-verifier .
+          export AEGIS_DOCKER_SECRET="$(openssl rand -hex 32)"
+          docker run --rm -d --read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=64 --memory=256m -e AEGIS_DOCKER_SECRET --name verifier -p 127.0.0.1:10000:10000 aegis-verifier
+          trap 'docker stop verifier' EXIT
+          python -B -m evaluation.check_docker_worker
   python:
     runs-on: ubuntu-latest
     steps:
