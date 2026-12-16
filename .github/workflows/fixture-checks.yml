@@ -49,7 +49,21 @@ jobs:
             cp "$(find /tmp/model-plugin -name docker-model -type f -print -quit)" ~/.docker/cli-plugins/docker-model
           fi
           docker model install-runner --gpu none --port 12434
-          docker model pull ai/qwen2.5-coder > /tmp/pull.log 2>&1 || { tail -c 500 /tmp/pull.log; exit 1; }
+          if docker model pull ai/smollm2 > /tmp/pull.log 2>&1; then
+            echo "DMR_MODEL=ai/smollm2" >> "$GITHUB_ENV"
+          else
+            # Import the same open weights from Ollama if the Docker registry is unavailable.
+            docker run -d --name weights -p 127.0.0.1:11434:11434 ollama/ollama
+            curl -fsS --retry 15 --retry-delay 2 --retry-all-errors http://127.0.0.1:11434/api/version
+            docker exec weights ollama pull qwen2.5-coder:1.5b > /tmp/weights.log 2>&1 || { tail -c 500 /tmp/weights.log; exit 1; }
+            digest=$(docker exec weights cat /root/.ollama/models/manifests/registry.ollama.ai/library/qwen2.5-coder/1.5b | jq -r '.layers[] | select(.mediaType=="application/vnd.ollama.image.model") | .digest')
+            [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+            docker cp "weights:/root/.ollama/models/blobs/${digest/:/-}" /tmp/coder.gguf
+            echo "${digest#sha256:}  /tmp/coder.gguf" | sha256sum -c -
+            docker stop weights
+            docker model package --gguf /tmp/coder.gguf --context-size 2048 aegis/qwen-coder:1.5b
+            echo "DMR_MODEL=aegis/qwen-coder:1.5b" >> "$GITHUB_ENV"
+          fi
           docker model list
       - name: Measure all six fixed inputs
         run: python -m evaluation.fixture_checks ${{ matrix.engine }}

@@ -10,7 +10,7 @@ import urllib.request
 from oncall import hackdays as hd
 
 CATALOG = Path(__file__).resolve().parents[1] / "demo" / "fault-injection" / "catalog"
-MODELS = {"ollama": "qwen2.5-coder:1.5b", "docker-model": "ai/qwen2.5-coder"}
+MODELS = {"ollama": "qwen2.5-coder:1.5b", "docker-model": os.getenv("DMR_MODEL", "ai/smollm2")}
 
 
 def post(url, data):
