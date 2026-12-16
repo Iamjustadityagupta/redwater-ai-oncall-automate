@@ -842,7 +842,6 @@ export default function Home() {
                 }}
               >
                 {Object.entries(PROVIDER_LABELS)
-                  .filter(([p]) => !["ollama","docker-model"].includes(p) || native(p))
                   .map(([p,label]) => <option key={p} value={p}>{label}</option>)}
               </select>
             </div>
