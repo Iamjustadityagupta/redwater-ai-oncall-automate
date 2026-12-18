@@ -19,6 +19,11 @@ export default function View({
   const fresh = result && result.incidentId === incident?.id ? result : null;
   const integrity = fresh ? fresh.integrity : incident?.proof_integrity;
   const recomputed = fresh ? fresh.recomputed : incident?.proof_recomputed;
+  const manifestStatus =
+    integrity?.valid === false ? "Manifest verification failed." :
+    !integrity?.valid ? "Manifest verification pending." :
+    integrity.authenticated ? "HMAC-SHA256 verified the manifest and file inventory." :
+    "File integrity checked without an authenticated signature.";
   const notRun = incident?.status === "ESCALATED" && !incident.recovery_proof && integrity?.valid !== false;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -32,7 +37,10 @@ export default function View({
             </button>
           </div>
         </div>
-        <p className="muted">{fresh ? "Rechecked from saved files" : "Recorded at run time"} · An unsigned SHA-256 manifest checks file integrity. Recalculation checks the saved samples. Neither reruns the service.</p>
+        <p className="muted">
+          {fresh ? "Rechecked from saved files" : "Run evidence"} &middot; {manifestStatus}{" "}
+          Recomputing the gates uses saved samples without rerunning the service.
+        </p>
         {incident && <p className="mono">Run {incident.id} · Patch source {incident.repair?.patch_provider || "unavailable"}</p>}
         {incident?.after_tests?.runner && <p className="muted">Contract runner · {
           incident.after_tests.runner==="hosted_docker_container" ? "Docker worker" :
@@ -57,11 +65,11 @@ export default function View({
         <RecoveryGatesTable proof={incident?.recovery_proof} />
         <div className="bento-2">
           <div className="kpi-card">
-            <span className="kpi-label">Sealed Manifest Integrity</span>
+            <span className="kpi-label">Manifest Integrity</span>
             <div className="kpi-value" style={{ fontSize: 18 }}>
               <StatusBadge status={integrity?.valid ? "PASS" : integrity ? "FAIL" : "STANDBY"} />
             </div>
-            <span className="kpi-sub">{integrity?.meaning || "Run an incident to seal SHA-256 proof manifest."}</span>
+            <span className="kpi-sub">{integrity?.meaning || "Run an incident to generate an authenticated manifest."}</span>
           </div>
           <div className="kpi-card">
             <span className="kpi-label">Independent Gate Recomputation</span>

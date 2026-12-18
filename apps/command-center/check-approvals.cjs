@@ -29,3 +29,19 @@ for (const id of fs.readdirSync(directory)) {
 }
 assert.equal(checked, 7);
 console.log("Rendered 7 review screens. Historical publication and planning controls stayed disabled.");
+
+
+// A live proof must be shown separately from a legacy or stale result.
+const Proof = require("./recovery-proof/panel.tsx").default;
+const renderProof = (incident,proofCheck) => renderToStaticMarkup(
+  React.createElement(Proof, {incident,proofCheck,canVerify:true})
+);
+const signed = {id:"checkout", proof_integrity:{valid:true, authenticated:true}};
+assert.match(renderProof(signed, null), /HMAC-SHA256 verified/);
+assert.match(renderProof({id:"history",proof_integrity:{valid:true}},null), /without an authenticated signature/);
+assert.match(renderProof(null,null), /Manifest verification pending/);
+const failed = {incidentId:signed.id, integrity:{valid:false,authenticated:false}};
+assert.match(renderProof(signed,failed), /Manifest verification failed/);
+assert.doesNotMatch(renderProof(signed,failed), /HMAC-SHA256 verified/);
+assert.match(renderProof(signed,{...failed, incidentId:"different"}), /HMAC-SHA256 verified/);
+console.log("Recovery Proof distinguishes authenticated, historical, pending, failed and unrelated checks.");
