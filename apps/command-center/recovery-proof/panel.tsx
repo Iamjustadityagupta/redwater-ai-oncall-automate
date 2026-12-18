@@ -1,5 +1,6 @@
 "use client";
 
+import ReplaySummary from "../components/replay-summary";
 import type { Incident } from "../app/types";
 import { RecoveryGatesTable, StatusBadge } from "../components/shared";
 
@@ -33,9 +34,9 @@ export default function View({
         </div>
         <p className="muted">{fresh ? "Rechecked from saved files" : "Recorded at run time"} · An unsigned SHA-256 manifest checks file integrity. Recalculation checks the saved samples. Neither reruns the service.</p>
         {incident && <p className="mono">Run {incident.id} · Patch source {incident.repair?.patch_provider || "unavailable"}</p>}
-        {incident?.after_tests?.runner && <p className="muted">Live verification · {
+        {incident?.after_tests?.runner && <p className="muted">Contract runner · {
           incident.after_tests.runner==="hosted_docker_container" ? "Docker worker" :
-          incident.after_tests.runner==="restricted_docker_container" ? "Docker container" : "Local fixture"
+          incident.after_tests.runner==="restricted_docker_container" ? "Docker container" : "Local AST interpreter"
         }</p>}
         {incident?.after_tests?.execution_id && <div className="kpi-card">
           <span className="kpi-label">Docker execution</span>
@@ -49,6 +50,8 @@ export default function View({
         </details>}
         {notRun && <p>Repair stopped before the recovery gate. Start a fresh local run from Command Center to collect canary results.</p>}
         {!notRun && (integrity?.valid === false || recomputed?.valid === false) && <div className="notice-err" role="alert">Verification failed. Treat the original measurements below as unverified.</div>}
+        {incident && <ReplaySummary incident={incident} expanded />}
+        {incident?.sponsor_receipts?.keploy?.http_requests && <p>Keploy recorded {incident.sponsor_receipts.keploy.http_requests} candidate HTTP requests.</p>}
         <RecoveryGatesTable proof={incident?.recovery_proof} />
         <div className="bento-2">
           <div className="kpi-card">

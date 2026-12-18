@@ -9,3 +9,5 @@
 demo/incident-replay-data/example-run/** -text
 
 demo/verified-runs/** -text
+
+evaluation/oss/** -text

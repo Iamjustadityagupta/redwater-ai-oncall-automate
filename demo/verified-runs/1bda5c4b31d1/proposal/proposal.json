@@ -1,0 +1,23 @@
+{
+  "status": "AWAITING_EXACT_DIGEST_APPROVAL",
+  "approval_sha256": "bf45199f9340f5c2a99421c292450a620849193b4a005815c7812b8581f86925",
+  "baseline_sha256": "8e2ac9f386a8f71d4f00a1fd1f35169af767583f17cd8441eae0d388939c75e6",
+  "candidate_sha256": "75aac63b8a1ae9090385b26f65d7fc5a0c8db0ada3bd9ddd09a211baa2d07f0c",
+  "adapter": "generic-python-v1",
+  "path": "app.py",
+  "contract_sha256": "769b68618da82a9922b5975e89968b8556be9936674c3313c04777876d33c408",
+  "diff_sha256": "15f98a44a8780e274bd4dc7e1adb40b456f4c3b9854dfe37966ac5d2deffc3b0",
+  "ai": {
+    "provider": "source-rewrite",
+    "mode": "offline"
+  },
+  "derivation": {
+    "rule": "batch-index",
+    "start_line": 20,
+    "end_line": 28,
+    "reason": "A delayed scan for each key repeats work. Index once per batch, retaining first matches.",
+    "origin": "broken-source-ast"
+  },
+  "attempts": [],
+  "automatic_authority": false
+}

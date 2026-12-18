@@ -1,0 +1,317 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>AEGIS OMEGA · Recovery evidence</title>
+    <style>
+    *{box-sizing:border-box}body{margin:0;background:#0b1117;color:#f1f6f8;font:16px/1.52 system-ui,sans-serif}
+    main{margin:auto;max-width:1120px;padding:38px 30px}header,nav,footer, .edit summary{display:flex;flex-wrap:wrap;align-items:center;gap:16px}
+    header{justify-content:space-between;border-bottom:1px solid #283640;padding-bottom:20px;font-weight:750;letter-spacing:.08em}
+    a,h3,header span,.plus{color:#6beac0}a{font-size:14px;text-underline-offset:4px;letter-spacing:0;font-weight:500}
+    h1{font-size:clamp(32px,5vw,56px);line-height:1.06;letter-spacing:-.048em;margin:40px 0 14px;max-width:940px}
+    p{margin:6px 0;color:#c1ced9}main>p{max-width:740px}small,footer{color:#9cb1c1;font-size:13px}small{display:block;margin-top:4px}
+    .stats,.columns{display:grid;gap:14px;grid-template-columns:repeat(4,1fr);margin:28px 0}
+    .stats div,details.case{border:1px solid #2b3946;background:#101a24;border-radius:12px}
+    .stats div{padding:16px 20px}.stats strong{font-size:30px;letter-spacing:-.045em}.stats div:last-child strong,.fail h3{color:#ffc783}
+    nav{margin:28px 0 14px;gap:8px}button{font:inherit;font-size:14px;color:#c1d4de;background:transparent;border:1px solid #354758;cursor:pointer;padding:7px 14px;border-radius:22px}button[aria-pressed=true]{background:#91f1cd;color:#0b2119;border-color:#91f1cd}
+    summary{cursor:pointer;display:grid;list-style:none;align-items:center;grid-template-columns:2.3fr .8fr 1fr auto;gap:12px;padding:20px;user-select:none}
+    summary:hover{background:#182632}summary::-webkit-details-marker{display:none}summary b{font-size:18px}.case{margin:10px 0;overflow:hidden}
+    .case[open]{border-color:#457368}.case.fail[open]{border-color:#785733}article{padding:0 20px 20px;border-top:1px solid #293a45}
+    em{font-size:14px;font-weight:600;font-style:normal;color:#6beac0}.fail em{color:#ffc783}
+    summary em:after,.edit summary:after{content:'+';margin-left:16px}details[open]>summary em:after,.edit[open]>summary:after{content:'−'}
+    .columns{grid-template-columns:1fr 1fr;margin:18px 0;gap:26px}h3{font:600 12px ui-monospace,monospace;letter-spacing:.07em;text-transform:uppercase;margin:0 0 8px}
+    .edit summary{justify-content:space-between;background:#192835;padding:10px 14px;font-size:14px;border-radius:6px}pre{background:#071018;padding:16px;overflow:auto;font-size:13px;line-height:1.6}.minus{color:#ffacac}
+    footer{margin-top:14px}footer span{margin-right:auto}aside{margin:28px 0;color:#a7b8c7;font-size:14px}code{color:#f0f5fa;overflow-wrap:anywhere}
+    @media(max-width:720px){main{padding:20px 14px}.stats,summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stats div,summary{padding:13px}.columns{grid-template-columns:1fr;gap:16px}article{padding:0 14px 14px}summary>span:first-child{grid-column:1/-1}summary>em{grid-column:1/-1}footer span{width:100%}}
+    </style><main><header>AEGIS <span>OMEGA</span><a style="margin-left:auto" href="docs/chaos/index.html">8 live drills</a><a href="docs/pitch-deck.html">View the pitch ↗</a></header>
+    <h1>Did the fix survive real requests?</h1>
+    <p>Inspect recorded local HTTP traffic from six seeded failures. Compare the source change, rerun the checks and see why a passing repair can still roll back.</p>
+    <div class="stats">
+    <div><strong>6 / 6</strong><small>Verified recoveries</small></div>
+    <div><strong>170</strong><small>Replayed requests</small></div>
+    <div><strong>6 / 6</strong><small>Offline diagnosis matches</small></div>
+    <div><strong>1</strong><small>Separate rollback drill</small></div></div>
+    <details class="edit"><summary>Review a change before publication</summary>
+    <p>These seven recordings are read-only. Run <code>python start.py --recover</code> and open
+    <strong>Approvals</strong> for a live review. The dashboard shows the patch, replay, candidate and reference p95,
+    and the HMAC result together. Publishing requires a fresh Keploy run, a ten-minute review session, the last
+    eight digest characters and explicit consent. A rollback blocks the draft.</p>
+    <p><a href="docs/live-local-model.json">Inspect the separate Qwen repair</a> ·
+    <a href="docs/chaos/index.html">Open fault-injection metrics</a></p></details>
+    <nav aria-label="Filter recordings"><button data-v="case" aria-pressed="true">All runs</button>
+    <button data-v="pass" aria-pressed="false">Recovered</button><button data-v="fail" aria-pressed="false">Rollback</button></nav>
+    <details class="case pass" open>
+        <summary>
+          <span><b>Checkout</b><small>Missing key regression on checkout deploy</small></span>
+          <span>20<small>Replayed</small></span>
+          <span>1.56 ms<small>Canary p95</small></span>
+          <em>Recovered</em>
+        </summary>
+        <article>
+          <div class="columns">
+          <section><h3>01 / Diagnosis</h3><p>Missing quantity triggers a required lookup.</p>
+          <small>Rubric · matched · missing quantity</small></section>
+          <section><h3>02 / Source rewrite</h3><p>A required subscript precedes validation of an optional count.</p><small>app.py · line 20 · contract failed before and passed after</small></section>
+          </div>
+          <div class="columns">
+          <section><h3>03 / Request replay</h3>
+          <p>Incorrect responses <strong>10 → 0</strong></p>
+          <p>p95 <strong>1.01 → 1.24 ms</strong></p>
+          <small>Same ordered inputs · 200 ms replay budget</small></section>
+          <section><h3>04 / Canary</h3><p>The candidate passed its HTTP replay and both canary windows passed.</p><small>34 candidate probes · 136 reference probes</small></section>
+          </div>
+          <details class="edit"><summary>Inspect the source diff</summary><pre><span class="minus">--- a/app.py</span>
+<span class="plus">+++ b/app.py</span>
+<span class="">@@ -17,7 +17,7 @@</span>
+<span class="">     total = 0</span>
+<span class="">     for item in items:</span>
+<span class="">         price = item[&quot;unit_price_cents&quot;]</span>
+<span class="minus">-        quantity = item[&quot;quantity&quot;]  # BUG: optional quantity should default to 1</span>
+<span class="plus">+        quantity = item.get(&quot;quantity&quot;, 1)</span>
+<span class="">         if type(price) is not int or price &lt; 0:</span>
+<span class="">             raise ValueError(&quot;unit_price_cents must be a nonnegative integer&quot;)</span>
+<span class="">         if type(quantity) is not int or quantity &lt; 1:</span></pre></details>
+          <footer><span>Run a3781dde227f · 2.18 s</span>
+          <a href="demo/verified-runs/a3781dde227f/incident.json">Incident JSON ↗</a>
+          <a href="demo/verified-runs/a3781dde227f/replay-samples.json">HTTP samples ↗</a>
+          <a href="demo/verified-runs/a3781dde227f/proof-manifest.json">SHA-256 manifest ↗</a></footer>
+        </article></details><details class="case fail" >
+        <summary>
+          <span><b>Checkout · delay drill</b><small>Missing key regression on checkout deploy</small></span>
+          <span>20<small>Replayed</small></span>
+          <span>679.87 ms<small>Canary p95</small></span>
+          <em>Rolled back</em>
+        </summary>
+        <article>
+          <div class="columns">
+          <section><h3>01 / Diagnosis</h3><p>Missing quantity triggers a required lookup.</p>
+          <small>Rubric · matched · missing quantity</small></section>
+          <section><h3>02 / Source rewrite</h3><p>A required subscript precedes validation of an optional count.</p><small>app.py · line 20 · contract failed before and passed after</small></section>
+          </div>
+          <div class="columns">
+          <section><h3>03 / Request replay</h3>
+          <p>Incorrect responses <strong>10 → 0</strong></p>
+          <p>p95 <strong>1.48 → 1.00 ms</strong></p>
+          <small>Same ordered inputs · 200 ms replay budget</small></section>
+          <section><h3>04 / Canary</h3><p>The replay passed. The injected delay then pushed candidate p95 above the gate. After rollback, 10 of 10 restoration probes passed.</p><small>30 candidate probes · 120 reference probes</small></section>
+          </div>
+          <details class="edit"><summary>Inspect the source diff</summary><pre><span class="minus">--- a/app.py</span>
+<span class="plus">+++ b/app.py</span>
+<span class="">@@ -17,7 +17,7 @@</span>
+<span class="">     total = 0</span>
+<span class="">     for item in items:</span>
+<span class="">         price = item[&quot;unit_price_cents&quot;]</span>
+<span class="minus">-        quantity = item[&quot;quantity&quot;]  # BUG: optional quantity should default to 1</span>
+<span class="plus">+        quantity = item.get(&quot;quantity&quot;, 1)</span>
+<span class="">         if type(price) is not int or price &lt; 0:</span>
+<span class="">             raise ValueError(&quot;unit_price_cents must be a nonnegative integer&quot;)</span>
+<span class="">         if type(quantity) is not int or quantity &lt; 1:</span></pre></details>
+          <footer><span>Run 56bc0d0d748c · 21.90 s</span>
+          <a href="demo/verified-runs/56bc0d0d748c/incident.json">Incident JSON ↗</a>
+          <a href="demo/verified-runs/56bc0d0d748c/replay-samples.json">HTTP samples ↗</a>
+          <a href="demo/verified-runs/56bc0d0d748c/proof-manifest.json">SHA-256 manifest ↗</a></footer>
+        </article></details><details class="case pass" >
+        <summary>
+          <span><b>Billing</b><small>ZeroDivisionError on empty order summary batch</small></span>
+          <span>20<small>Replayed</small></span>
+          <span>1.75 ms<small>Canary p95</small></span>
+          <em>Recovered</em>
+        </summary>
+        <article>
+          <div class="columns">
+          <section><h3>01 / Diagnosis</h3><p>An empty orders list causes division by zero.</p>
+          <small>Rubric · matched · empty average</small></section>
+          <section><h3>02 / Source rewrite</h3><p>The average divides by an unchecked collection length.</p><small>app.py · line 20 · contract failed before and passed after</small></section>
+          </div>
+          <div class="columns">
+          <section><h3>03 / Request replay</h3>
+          <p>Incorrect responses <strong>10 → 0</strong></p>
+          <p>p95 <strong>7.10 → 0.92 ms</strong></p>
+          <small>Same ordered inputs · 200 ms replay budget</small></section>
+          <section><h3>04 / Canary</h3><p>The candidate passed its HTTP replay and both canary windows passed.</p><small>33 candidate probes · 132 reference probes</small></section>
+          </div>
+          <details class="edit"><summary>Inspect the source diff</summary><pre><span class="minus">--- a/app.py</span>
+<span class="plus">+++ b/app.py</span>
+<span class="">@@ -17,7 +17,7 @@</span>
+<span class="">         if type(amt) is not int or amt &lt; 0:</span>
+<span class="">             raise ValueError(&quot;order amounts must be nonnegative integers&quot;)</span>
+<span class="">     total = sum(orders)</span>
+<span class="minus">-    avg = total // len(orders)  # BUG: ZeroDivisionError when orders is empty</span>
+<span class="plus">+    avg = total // len(orders) if orders else 0</span>
+<span class="">     return {&quot;count&quot;: len(orders), &quot;total_cents&quot;: total, &quot;avg_cents&quot;: avg}</span>
+<span class=""> </span>
+<span class=""> </span></pre></details>
+          <footer><span>Run 0cac1bb965e2 · 2.06 s</span>
+          <a href="demo/verified-runs/0cac1bb965e2/incident.json">Incident JSON ↗</a>
+          <a href="demo/verified-runs/0cac1bb965e2/replay-samples.json">HTTP samples ↗</a>
+          <a href="demo/verified-runs/0cac1bb965e2/proof-manifest.json">SHA-256 manifest ↗</a></footer>
+        </article></details><details class="case pass" >
+        <summary>
+          <span><b>Catalog</b><small>N+1 unindexed lookup latency regression in catalog</small></span>
+          <span>20<small>Replayed</small></span>
+          <span>1.91 ms<small>Canary p95</small></span>
+          <em>Recovered</em>
+        </summary>
+        <article>
+          <div class="columns">
+          <section><h3>01 / Diagnosis</h3><p>Repeated catalog scans may cause per-item latency.</p>
+          <small>Rubric · matched · repeated scan</small></section>
+          <section><h3>02 / Source rewrite</h3><p>A delayed scan for each key repeats work. Index once per batch, retaining first matches.</p><small>app.py · line 20 · contract failed before and passed after</small></section>
+          </div>
+          <div class="columns">
+          <section><h3>03 / Request replay</h3>
+          <p>Incorrect responses <strong>0 → 0</strong></p>
+          <p>p95 <strong>279.78 → 1.22 ms</strong></p>
+          <small>Same ordered inputs · 100 ms replay budget</small></section>
+          <section><h3>04 / Canary</h3><p>The candidate passed its HTTP replay and both canary windows passed.</p><small>31 candidate probes · 124 reference probes</small></section>
+          </div>
+          <details class="edit"><summary>Inspect the source diff</summary><pre><span class="minus">--- a/app.py</span>
+<span class="plus">+++ b/app.py</span>
+<span class="">@@ -17,15 +17,14 @@</span>
+<span class="">     if not isinstance(skus, list) or not skus:</span>
+<span class="">         raise ValueError(&quot;skus must be a nonempty list&quot;)</span>
+<span class="">     matched = []</span>
+<span class="plus">+    price_index = {}</span>
+<span class="plus">+    for row in CATALOG_ROWS:</span>
+<span class="plus">+        price_index.setdefault(row[&quot;sku&quot;], row[&quot;price_cents&quot;])</span>
+<span class="">     for sku in skus:</span>
+<span class="">         if not isinstance(sku, str):</span>
+<span class="minus">-            raise ValueError(&quot;sku must be a string&quot;)</span>
+<span class="minus">-        # BUG: unindexed full scan with per-item DB query delay (~90ms per item)</span>
+<span class="minus">-        time.sleep(0.09)</span>
+<span class="minus">-        for row in CATALOG_ROWS:</span>
+<span class="minus">-            if row[&quot;sku&quot;] == sku:</span>
+<span class="minus">-                matched.append(row[&quot;price_cents&quot;])</span>
+<span class="minus">-                break</span>
+<span class="plus">+            raise ValueError(&#x27;sku must be a string&#x27;)</span>
+<span class="plus">+        if sku in price_index:</span>
+<span class="plus">+            matched.append(price_index[sku])</span>
+<span class="">     return {&quot;count&quot;: len(matched), &quot;prices_cents&quot;: matched}</span>
+<span class=""> </span>
+<span class=""> </span></pre></details>
+          <footer><span>Run 1bda5c4b31d1 · 8.47 s</span>
+          <a href="demo/verified-runs/1bda5c4b31d1/incident.json">Incident JSON ↗</a>
+          <a href="demo/verified-runs/1bda5c4b31d1/replay-samples.json">HTTP samples ↗</a>
+          <a href="demo/verified-runs/1bda5c4b31d1/proof-manifest.json">SHA-256 manifest ↗</a></footer>
+        </article></details><details class="case pass" >
+        <summary>
+          <span><b>Orders</b><small>Upstream SDK bump sends structured amount object</small></span>
+          <span>20<small>Replayed</small></span>
+          <span>5.48 ms<small>Canary p95</small></span>
+          <em>Recovered</em>
+        </summary>
+        <article>
+          <div class="columns">
+          <section><h3>01 / Diagnosis</h3><p>Structured amount objects reach arithmetic.</p>
+          <small>Rubric · matched · amount shape</small></section>
+          <section><h3>02 / Source rewrite</h3><p>An amount reaches addition without unwrapping the structured representation.</p><small>app.py · line 18 · contract failed before and passed after</small></section>
+          </div>
+          <div class="columns">
+          <section><h3>03 / Request replay</h3>
+          <p>Incorrect responses <strong>10 → 0</strong></p>
+          <p>p95 <strong>1.51 → 1.85 ms</strong></p>
+          <small>Same ordered inputs · 200 ms replay budget</small></section>
+          <section><h3>04 / Canary</h3><p>The candidate passed its HTTP replay and both canary windows passed.</p><small>30 candidate probes · 120 reference probes</small></section>
+          </div>
+          <details class="edit"><summary>Inspect the source diff</summary><pre><span class="minus">--- a/app.py</span>
+<span class="plus">+++ b/app.py</span>
+<span class="">@@ -15,9 +15,11 @@</span>
+<span class="">         raise ValueError(&quot;lines must be a nonempty list&quot;)</span>
+<span class="">     total = 0</span>
+<span class="">     for line in lines:</span>
+<span class="minus">-        amt = line[&quot;amount&quot;]  # BUG: upstream dependency sends {&quot;cents&quot;: int} or int</span>
+<span class="minus">-        if type(amt) is bool:</span>
+<span class="minus">-            raise ValueError(&quot;amount cannot be bool&quot;)</span>
+<span class="plus">+        amt = line[&quot;amount&quot;]</span>
+<span class="plus">+        if isinstance(amt, dict):</span>
+<span class="plus">+            amt = amt.get(&quot;cents&quot;)</span>
+<span class="plus">+        if type(amt) is not int or amt &lt; 0:</span>
+<span class="plus">+            raise ValueError(&quot;Invalid amount in cents&quot;)</span>
+<span class="">         total += amt</span>
+<span class="">     return {&quot;sum_cents&quot;: total}</span>
+<span class=""> </span></pre></details>
+          <footer><span>Run af7917a9cab7 · 2.22 s</span>
+          <a href="demo/verified-runs/af7917a9cab7/incident.json">Incident JSON ↗</a>
+          <a href="demo/verified-runs/af7917a9cab7/replay-samples.json">HTTP samples ↗</a>
+          <a href="demo/verified-runs/af7917a9cab7/proof-manifest.json">SHA-256 manifest ↗</a></footer>
+        </article></details><details class="case pass" >
+        <summary>
+          <span><b>Pricing</b><small>Unparsed env var string in pricing tax calculation</small></span>
+          <span>20<small>Replayed</small></span>
+          <span>2.30 ms<small>Canary p95</small></span>
+          <em>Recovered</em>
+        </summary>
+        <article>
+          <div class="columns">
+          <section><h3>01 / Diagnosis</h3><p>The tax rate may still be a string during multiplication.</p>
+          <small>Rubric · matched · unparsed rate</small></section>
+          <section><h3>02 / Source rewrite</h3><p>A configuration string reaches arithmetic without conversion.</p><small>app.py · line 17 · contract failed before and passed after</small></section>
+          </div>
+          <div class="columns">
+          <section><h3>03 / Request replay</h3>
+          <p>Incorrect responses <strong>20 → 0</strong></p>
+          <p>p95 <strong>1.40 → 0.95 ms</strong></p>
+          <small>Same ordered inputs · 200 ms replay budget</small></section>
+          <section><h3>04 / Canary</h3><p>The candidate passed its HTTP replay and both canary windows passed.</p><small>31 candidate probes · 124 reference probes</small></section>
+          </div>
+          <details class="edit"><summary>Inspect the source diff</summary><pre><span class="minus">--- a/app.py</span>
+<span class="plus">+++ b/app.py</span>
+<span class="">@@ -14,7 +14,7 @@</span>
+<span class="">     subtotal = payload.get(&quot;subtotal_cents&quot;)</span>
+<span class="">     if type(subtotal) is not int or subtotal &lt; 0:</span>
+<span class="">         raise ValueError(&quot;subtotal_cents must be a nonnegative integer&quot;)</span>
+<span class="minus">-    tax_bps = os.getenv(&quot;AEGIS_TAX_BPS&quot;, &quot;800&quot;)  # BUG: env var is str, must be int</span>
+<span class="plus">+    tax_bps = int(os.getenv(&#x27;AEGIS_TAX_BPS&#x27;, &#x27;800&#x27;))</span>
+<span class="">     tax = (subtotal * tax_bps) // 10000</span>
+<span class="">     return {&quot;subtotal_cents&quot;: subtotal, &quot;tax_cents&quot;: tax, &quot;total_cents&quot;: subtotal + tax}</span>
+<span class=""> </span></pre></details>
+          <footer><span>Run 55bf5d43ecb8 · 2.14 s</span>
+          <a href="demo/verified-runs/55bf5d43ecb8/incident.json">Incident JSON ↗</a>
+          <a href="demo/verified-runs/55bf5d43ecb8/replay-samples.json">HTTP samples ↗</a>
+          <a href="demo/verified-runs/55bf5d43ecb8/proof-manifest.json">SHA-256 manifest ↗</a></footer>
+        </article></details><details class="case pass" >
+        <summary>
+          <span><b>Session-Cache</b><small>Unbounded session cache growth causes memory limit failure</small></span>
+          <span>70<small>Replayed</small></span>
+          <span>1.40 ms<small>Canary p95</small></span>
+          <em>Recovered</em>
+        </summary>
+        <article>
+          <div class="columns">
+          <section><h3>01 / Diagnosis</h3><p>The session cache reaches capacity without eviction.</p>
+          <small>Rubric · matched · cache exhaustion</small></section>
+          <section><h3>02 / Source rewrite</h3><p>A full cache raises before insertion and never evicts.</p><small>app.py · line 19 · contract failed before and passed after</small></section>
+          </div>
+          <div class="columns">
+          <section><h3>03 / Request replay</h3>
+          <p>Incorrect responses <strong>6 → 0</strong></p>
+          <p>p95 <strong>0.98 → 0.96 ms</strong></p>
+          <small>Same ordered inputs · 200 ms replay budget</small></section>
+          <section><h3>04 / Canary</h3><p>The candidate passed its HTTP replay and both canary windows passed.</p><small>34 candidate probes · 136 reference probes</small></section>
+          </div>
+          <details class="edit"><summary>Inspect the source diff</summary><pre><span class="minus">--- a/app.py</span>
+<span class="plus">+++ b/app.py</span>
+<span class="">@@ -16,8 +16,8 @@</span>
+<span class="">     sid = payload.get(&quot;session_id&quot;)</span>
+<span class="">     if not isinstance(sid, str) or not sid:</span>
+<span class="">         raise ValueError(&quot;session_id must be a nonempty string&quot;)</span>
+<span class="minus">-    if len(_CACHE) &gt;= MAX_CACHE_ENTRIES:  # BUG: never evicts old entries before appending</span>
+<span class="minus">-        raise MemoryError(&quot;session cache exceeded capacity&quot;)</span>
+<span class="plus">+    if len(_CACHE) &gt;= MAX_CACHE_ENTRIES:</span>
+<span class="plus">+        _CACHE.pop(0)</span>
+<span class="">     _CACHE.append({&quot;session_id&quot;: sid, &quot;user&quot;: payload.get(&quot;user&quot;, &quot;anon&quot;)})</span>
+<span class="">     return {&quot;cached&quot;: True, &quot;cache_size&quot;: len(_CACHE)}</span>
+<span class=""> </span></pre></details>
+          <footer><span>Run f5f665fd4fb2 · 2.21 s</span>
+          <a href="demo/verified-runs/f5f665fd4fb2/incident.json">Incident JSON ↗</a>
+          <a href="demo/verified-runs/f5f665fd4fb2/replay-samples.json">HTTP samples ↗</a>
+          <a href="demo/verified-runs/f5f665fd4fb2/proof-manifest.json">SHA-256 manifest ↗</a></footer>
+        </article></details>
+    <aside>Recorded on 2026-12-18 UTC. The mean for six local recoveries was 3.213 seconds. The rollback drill is separate.
+    These runs use source edits and a fixed diagnosis rubric on known scenarios. They measure neither model accuracy nor production reliability.
+    Run <code>python -S evaluation/replay.py</code> to recheck the unsigned recordings. Use <code>python evaluation/run_hackathon_benchmark.py</code> to start fresh services.</aside>
+    </main><script>
+    for(const b of document.querySelectorAll('nav button')) b.onclick=()=>{
+      for(const m of document.querySelectorAll('nav button')) m.setAttribute('aria-pressed',String(b===m));
+      for(const d of document.querySelectorAll('details.case')) d.hidden=!d.classList.contains(b.dataset.v);
+      if(!document.querySelector('details.case[open]:not([hidden])'))document.querySelector('details.case:not([hidden])').open=true;
+    };
+    </script></html>

@@ -6,7 +6,10 @@ import json
 import re
 import subprocess
 from pathlib import Path
-from oncall import proposals
+from oncall import proposals, replay_gate
+from packages.domain_loader import domain
+from tempfile import TemporaryDirectory
+import shutil
 from oncall.backend_v68 import read_json, sha, change_diff
 
 
@@ -38,22 +41,34 @@ def api(method,endpoint,data=None):
 
 
 def publish(folder,repo,approved,*,allow_external=False,request=api,verify=None):
-    p,diff=plan(folder,repo)
-    if allow_external is not True or approved!=p['approval_sha256']: raise ValueError('Explicit network consent and matching publication digest required')
-    # A saved receipt is not authenticated. Recheck the actual trusted fixture before publication.
-    verify=verify or proposals.review_and_verify
-    r=verify(folder,p['candidate_sha256'])
-    if r.get('passed') is not True or r.get('status')!='SANDBOX_PASSED': raise ValueError('Fresh sandbox verification failed; nothing published')
-    if plan(folder,repo)!=(p,diff): raise ValueError('Proposal changed after verification')
-    prefix='repos/'+repo
-    ref=request('GET',prefix+'/git/ref/heads/main'); base=ref['object']['sha']
-    if not re.fullmatch(r'[0-9a-f]{40}',base): raise ValueError('Unexpected base revision')
-    request('POST',prefix+'/git/refs',{'ref':'refs/heads/'+p['branch'],'sha':base})
-    # No sha field: refuses overwrite of an existing artifact. Branch creation can remain on failure.
-    request('PUT',prefix+'/contents/'+p['artifact'],{'message':'Add verified synthetic checkout repair artifact','content':base64.b64encode(diff.encode()).decode(),'branch':p['branch']})
-    pr=request('POST',prefix+'/pulls',{'title':'AEGIS: verified synthetic checkout repair','head':p['branch'],'base':'main','draft':True,'body':'Synthetic checkout patch artifact only. Fresh Docker verification passed. Review required; no source deployment, merge, or production recovery claim.'})
-    if pr.get('draft') is not True or type(pr.get('number')) is not int: raise ValueError('Unexpected PR response; inspect remote state')
-    return {'status':'DRAFT_PR_CREATED','repo':repo,'branch':p['branch'],'number':pr['number'],'url':'https://github.com/'+repo+'/pull/'+str(pr['number']),'automatic_authority':False}
+    """The standalone checkout adapter lacks a canary and replay. Preview only."""
+    raise ValueError("Publication requires a complete incident with verified replay and canary")
+
+
+def _approved_recovery(folder, scenario_id, *, require_keploy=False):
+    """Independent guard at the network boundary, even for direct Python callers."""
+    domain("domains.06-trust-and-security.emergency-kill-switch.engine").assert_enabled()
+    root = Path(folder).resolve().parent
+    if Path(folder).resolve() != root / "proposal" or not (root / "incident.json").is_file():
+        raise ValueError("Publication requires incident replay and canary evidence")
+    from oncall.proof import verify_proof
+    if not verify_proof(root, require_signed=True)["valid"]:
+        raise ValueError("Publication requires authenticated evidence")
+    run = read_json(root / "incident.json")
+    evidence = domain("domains.09-verification.evidence-integrity.recompute").recalculate(root)
+    if (evidence.get("valid") is not True or evidence.get("decision") != "PASS"
+            or run.get("scenario_id") != scenario_id or run.get("id") != root.name
+            or run.get("status") != "RESOLVED" or run.get("rollback") is not None
+            or run.get("reference_proof", {}).get("passed") is not True
+            or run.get("recovery_proof", {}).get("passed") is not True):
+        raise ValueError("Publication requires verified recovery, HTTP replay and a passing canary")
+    if require_keploy and not replay_gate.keploy_valid(run, run["repair"]["approval_sha256"]):
+        raise ValueError("Publication requires a bound Keploy replay")
+    if "monitoring" in run:
+        from oncall.monitor import recompute_target_recovery
+        if not recompute_target_recovery(run).get("passed"):
+            raise ValueError("Monitored target did not recover")
+    return run
 
 
 def _valid_repo(repo):
@@ -76,6 +91,7 @@ def plan_generic(folder, repo, target_path, base='main', scenario_id='incident')
     if base != 'main':
         raise ValueError('Only main base supported')
     folder = Path(folder).resolve()
+    run = _approved_recovery(folder, scenario_id)
     m = read_json(folder / 'proposal.json')
     v = read_json(folder / 'verification.json')
     if m.get('adapter') != 'generic-python-v1':
@@ -83,7 +99,7 @@ def plan_generic(folder, repo, target_path, base='main', scenario_id='incident')
     if v.get('status') != 'CONTRACT_PASSED_REVIEW_ONLY' or v.get('candidate', {}).get('exit_code') != 0:
         raise ValueError('Verified passing contract receipt required')
     rel = m.get('path')
-    if not isinstance(rel, str):
+    if rel != 'app.py':
         raise ValueError('Proposal missing source path')
     old_bytes = (folder / 'baseline' / rel).read_bytes()
     new_bytes = (folder / 'candidate' / rel).read_bytes()
@@ -97,6 +113,9 @@ def plan_generic(folder, repo, target_path, base='main', scenario_id='incident')
         'base': base,
         'branch': f'aegis/{safe_slug}-{cand_sha[:12]}',
         'target_path': target_path,
+        'incident_id': run['id'],
+        'replay_sha256': run['replay']['trace_sha256'],
+        'canary_sha256': sha((folder.parent / 'canary-samples.json').read_bytes()),
         'source_sha256': sha(old_bytes),
         'candidate_sha256': cand_sha,
         'diff_sha256': sha(diff_bytes),
@@ -116,9 +135,29 @@ def publish_generic(folder, repo, target_path, approved, *, allow_external=False
     if verify_fn is None:
         raise ValueError('Fresh contract verification is mandatory')
 
-    fresh = verify_fn(folder)
-    if fresh.get('status') != 'CONTRACT_PASSED_REVIEW_ONLY':
-        raise ValueError('Fresh contract verification failed; nothing published')
+    folder = Path(folder).resolve()
+    def ensure_approved():
+        run = _approved_recovery(folder, scenario_id, require_keploy=True)
+        prior = run["sponsor_receipts"].get("github", {})
+        if (prior.get("approval_sha256") != approved or prior.get("status") != "AWAITING_PUBLICATION_APPROVAL"
+                or plan_generic(folder, repo, target_path, base, scenario_id) != (p, diff, new_bytes)):
+            raise ValueError("Publication plan missing, changed or already used")
+        return run
+
+    run = ensure_approved()
+    # Verification may write a new job ID. Keep the reviewed bundle intact.
+    with TemporaryDirectory(prefix="aegis-publish-") as work:
+        staging = Path(work) / "proposal"
+        for name in ["proposal.json", "patch.diff", "baseline/app.py", "candidate/app.py"]:
+            (staging / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(folder / name, staging / name)
+        fresh = verify_fn(staging)
+    if (fresh.get("status") != "CONTRACT_PASSED_REVIEW_ONLY"
+            or fresh.get("approval_sha256") != run["repair"]["approval_sha256"]
+            or fresh.get("baseline") != {"exit_code": 1, "contract_marker": True}
+            or fresh.get("candidate") != {"exit_code": 0, "contract_marker": True}):
+        raise ValueError("Fresh contract verification failed")
+    ensure_approved()
     prefix = 'repos/' + repo
     ref = request('GET', prefix + f'/git/ref/heads/{base}')
     base_sha = ref['object']['sha']
@@ -141,6 +180,7 @@ def publish_generic(folder, repo, target_path, approved, *, allow_external=False
 
     existing_sha = existing['sha']
 
+    ensure_approved()
     request('POST', prefix + '/git/refs', {
         'ref': 'refs/heads/' + p['branch'],
         'sha': base_sha
@@ -152,14 +192,16 @@ def publish_generic(folder, repo, target_path, approved, *, allow_external=False
     }
     if existing_sha:
         put_body['sha'] = existing_sha
+    ensure_approved()
     request('PUT', prefix + '/contents/' + p['target_path'], put_body)
     pr_body = (
         f'Automated AEGIS Draft PR for `{scenario_id}`.\n\n'
         f'- Candidate SHA-256: `{p["candidate_sha256"][:16]}`\n'
         f'- Diff SHA-256: `{p["diff_sha256"][:16]}`\n'
-        f'- Scope: Verified in isolated contract check; requires human review before merge.\n\n'
+        f'- Synthetic HTTP replay and canary passed. Human review required before merge.\n\n'
         f'```diff\n{diff[:4000]}\n```'
     )
+    ensure_approved()
     pr = request('POST', prefix + '/pulls', {
         'title': f'AEGIS fix({scenario_id}): verified patch for {p["target_path"]}',
         'head': p['branch'],

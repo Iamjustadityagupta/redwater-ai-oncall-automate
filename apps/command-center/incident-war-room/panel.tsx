@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Incident, ScenarioInfo } from "../app/types";
+import ReplaySummary from "../components/replay-summary";
 import { outcome, recoveryVerified } from "../components/outcome";
 import { DiffViewer, LiveErrorRateChartSVG } from "../components/shared";
 
@@ -27,8 +28,8 @@ export default function WarRoomPanel({
   const healthText = outcome(incident, busy);
   const verified = !busy && recoveryVerified(incident);
   const healthClass = verified ? "healthy" : isDegraded && !busy ? "degraded" : "warn";
-  const usesLocalRepair = incident?.repair?.patch_provider === "deterministic-fixture";
-  const source = usesLocalRepair ? "Built-in local repair" : incident?.repair?.patch_provider;
+  const usesLocalRepair = incident?.repair?.patch_provider === "source-rewrite";
+  const source = usesLocalRepair ? "Source rewrite" : incident?.repair?.patch_provider;
   const samples = incident?.recovery;
   const activeIncidents = incident?.service || "—";
   const p95Latency =
@@ -66,8 +67,8 @@ export default function WarRoomPanel({
         {incident?.diagnosis?.ai_reason && <div>Diagnosis — {incident.diagnosis.ai_reason}</div>}
         <div>{incident?.error || incident?.timeline?.find(e=>e.stage==="ESCALATED")?.detail || "Review the incident log."}</div>
         {retryLocal && <>
-          <p>Start a separate run with the bundled repair and the same verification settings. The original record stays in history.</p>
-          <button className="btn" onClick={retryLocal}>Retry with known local repair</button>
+          <p>Start a separate run with a bounded source rewrite and the same verification settings. The original record stays in history.</p>
+          <button className="btn" onClick={retryLocal}>Retry with a source rewrite</button>
         </>}
       </div>}
       <section className="command-kpi-grid" aria-label="Run outcome metrics">
@@ -114,7 +115,7 @@ export default function WarRoomPanel({
           {incident.provider_switch && <p>{incident.provider_switch.from} → {incident.provider_switch.to} during {incident.provider_switch.step} · {incident.provider_switch.reason}</p>}
           {incident.diagnosis?.ai_reason && <p>{incident.diagnosis.ai_reason}</p>}
           {incident.fallback_reason && incident.fallback_reason !== incident.diagnosis?.ai_reason && <p>{incident.fallback_reason}</p>}
-          {incident.fallback_reason && <p>AEGIS used the bundled repair. This run earns no model patch credit.</p>}
+          {incident.fallback_reason && <p>AEGIS used a bounded source rewrite. This run earns no model patch credit.</p>}
         </details>
       )}
       <section className="command-mid-grid">
@@ -159,10 +160,11 @@ export default function WarRoomPanel({
 
         <div className="run-facts">
           <span>Requested <b>{incident?.provider || "—"}</b></span>
-          <span>Diagnosis <b>{incident?.diagnosis?.ai_error ? "Local diagnosis" : incident?.diagnosis?.mode === "offline-deterministic" ? "Scenario description" : incident?.diagnosis?.ai_review?.selected_provider || (incident?.diagnosis ? "Model hypothesis" : "Pending")}</b></span>
+          <span>Diagnosis <b>{incident?.diagnosis?.ai_error ? "Unavailable" : incident?.diagnosis?.mode === "request-analysis" ? "HTTP observations" : incident?.diagnosis?.ai_review?.selected_provider || (incident?.diagnosis ? "Model hypothesis" : "Pending")}</b></span>
           <span>Patch <b>{incident?.repair?.patch_provider || "—"}</b></span>
           <span>Contract <b>{incident?.after_tests?.passed === true ? "Passed" : incident?.after_tests ? "Blocked" : stopped ? "Not run" : "Pending"}</b></span>
         </div>
+        {incident && <ReplaySummary incident={incident} />}
         <DiffViewer diff={compactDiff} />
 
         <div className="verified-footer">

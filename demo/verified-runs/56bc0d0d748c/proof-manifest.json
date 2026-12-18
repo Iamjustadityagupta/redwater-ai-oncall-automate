@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "algorithm": "sha256",
+  "files": {
+    "replay-samples.json": "5e32a3ca31ce33e7fc8f27ca37a6e10f9160e5b27e73b8b32b2185f74155e431",
+    "replay.jsonl": "fefeb24cb25c7b32be308aba37578fc869345482d2447e448ed8131d053abde7",
+    "incident.json": "0405b406a0b2e513c1d73d1cc92eef6621fc11490b418c2d95d37915effa6eeb",
+    "audit.jsonl": "d00ff4befa065e66f7a55371f6bb7730f6a0895139565782cac1ec7896f8deec",
+    "observations.txt": "8c322de7dba661c98bca35d47075f98b9cde8e622b13ec5d32560121d5e824d9",
+    "evidence.json": "15582d9d29fb205894969fb660e622526f8803dbfe0040536ac5e8b81cc9a213",
+    "repair.diff": "b1be879359f83bddd1e9ec3dbdf0daef968bacabc081ddbc2aa0f6f7af090bf3",
+    "baseline.jsonl": "d4535b999d4900833ea7d9ab086dbc6b037c8606e29c00fe99d4987ae160483a",
+    "failure.jsonl": "011d6bad5ff239fc707595b69b73fc09e5723d7bb96db378c940ee79022652e1",
+    "recovery.jsonl": "1bc2a31883efb77407a79b626dee621cee6cea9ca6fbee33198e4b6f47496e1d",
+    "rollback.jsonl": "815e022d7298fd4b9464f758739d1c329fd020e562bfbb8edf415835163fb599",
+    "reference.jsonl": "73732c65ccc8f246e135812b45755e5a304e99b11de14ae8ad56c37b24777f7f",
+    "canary-samples.json": "e1beafd3d2e0baaf49efbdde8ebbd3d408e1d362bd712ab20568e1745b84cdce",
+    "verification-contract.py": "ca03f7bad32f6ae6f287e82b12a0421c5433683b8bc22ee78054fed5d4652410",
+    "rollback-samples.json": "0af8b5d27ab10ac2a5bf1b7cbb35aeab490cba276c9a65673b5e71cbb15384e3",
+    "proposal/proposal.json": "b72593a027f1fd1ab78b2acca59f9e9c4f4c0214dc546a3e501f4e467d8ef6eb",
+    "proposal/patch.diff": "b1be879359f83bddd1e9ec3dbdf0daef968bacabc081ddbc2aa0f6f7af090bf3",
+    "proposal/verification.json": "9c55ec1fda4f6a60c3e1331acd96e5bd4c0ec7f41850e4277bb6d39a587a6fae",
+    "proposal/baseline/app.py": "f424f4219da766bf8da92e3b2e87ca431c8bf6544e670ca9ef92cb80a07930f2",
+    "proposal/candidate/app.py": "fe6878048249bb4a743ebd5fd6599038c8b7e690e5f5d60814fc360c72beacd3",
+    "candidate/app.py": "fe6878048249bb4a743ebd5fd6599038c8b7e690e5f5d60814fc360c72beacd3",
+    "broken/app.py": "f424f4219da766bf8da92e3b2e87ca431c8bf6544e670ca9ef92cb80a07930f2",
+    "healthy/app.py": "364bb8afb2fa38b901666e5d87e3923d06b73fd7a443e9a4acdf0589450bd9d6"
+  },
+  "notice": "Integrity relative to this manifest; unsigned, not a tamper-proof or authenticity guarantee."
+}

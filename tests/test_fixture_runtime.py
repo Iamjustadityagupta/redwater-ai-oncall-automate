@@ -44,7 +44,7 @@ def test_operator_metadata_and_disabled_cloud(monkeypatch):
         assert set(boot["providers"]) == {"auto", "offline", "local", "ollama", "docker-model"}
         assert len(boot["scenarios"]) == 6
         assert boot["options"]["docker"]["ready"] is False
-        assert len(boot["options"]["checks"]["docker"]["scenarios"]) == 6
+        assert not boot["options"]["checks"].get("docker")  # historical digest is stale
         c.headers["authorization"] = "Bearer " + boot["session"]
         for name in ("gemini", "gemini-alt"):
             assert c.post(base + "/incidents/run", json={"provider":name,"consent_external":True}).status_code == 400
@@ -60,12 +60,20 @@ def test_operator_metadata_and_disabled_cloud(monkeypatch):
 def test_fresh_contract_plus_docker_receipt(tmp_path, monkeypatch):
     monkeypatch.setenv("OLLAMA_ENABLED", "false")
     monkeypatch.setenv("DOCKER_MODEL_RUNNER_ENABLED", "false")
+    # Only a matching CI receipt is eligible. Use a controlled CI stub here.
+    path = runtime.CATALOG / "null-pointer-deploy"
+    with runtime.candidate_tree(path) as candidate:
+        digest = hackdays.semantic(path / "broken", candidate, path / "contract.py")["approval_sha256"]
+    assert runtime.receipt("docker", path.name, digest) is None
+    old = runtime.archive()["docker"]["results"][path.name]
+    monkeypatch.setattr(runtime, "archive", lambda: {"docker": {"commit": "stub", "run": "test",
+        "results": {path.name: {**old, "approval_sha256": digest}}}})
     run, directory = orchestrator.run_incident("null-pointer-deploy", output=tmp_path,
         hosted=True, provider="auto", sandbox="docker-ci")
     assert run["docker_receipt"]["approval_sha256"] == run["repair"]["approval_sha256"]
     assert run["diagnosis"]["mode"] == "local-retrieval"
     assert run["diagnosis"]["ai_review"]["matched_scenario"] == "null-pointer-deploy"
-    assert run["after_tests"]["runner"] == "local_trusted_subprocess_not_docker"
+    assert run["after_tests"]["runner"] == "bounded_ast_interpreter"
     assert run["after_tests"]["passed"]
     assert "model_reviews" not in run
     assert not run["repair"]["model_generated"]

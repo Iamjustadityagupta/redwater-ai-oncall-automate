@@ -16,15 +16,29 @@ jobs:
           docker run --rm -d --read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=64 --memory=256m -e AEGIS_DOCKER_SECRET --name verifier -p 127.0.0.1:10000:10000 aegis-verifier
           trap 'docker stop verifier' EXIT
           python -B -m evaluation.check_docker_worker
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-contracts
+          path: docker-receipts.json
+          if-no-files-found: error
   python:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm ci --prefix apps/command-center
       - run: python -m pip install -r requirements-dev.txt
       - run: python -S evaluation/replay.py
-      - run: python -m pytest -q
+      - run: python -m coverage run -m pytest -q -rs
+      - run: python -m coverage report
+      - run: python -m coverage json -o coverage.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-statement-coverage
+          path: coverage.json
       - run: python evaluation/run_hackathon_benchmark.py
   dashboard:
     runs-on: ubuntu-latest
@@ -36,4 +50,5 @@ jobs:
         with: {node-version: '22'}
       - run: npm ci
       - run: npx tsc --noEmit
+      - run: node check-approvals.cjs
       - run: npm run build

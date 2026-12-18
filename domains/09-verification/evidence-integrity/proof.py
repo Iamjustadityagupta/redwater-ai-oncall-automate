@@ -1,8 +1,5 @@
-"""Hash-linked audit events and portable, independently checkable file manifests.
-
-Checks detect changes relative to the supplied manifest, not malicious replacement
-of both evidence and manifest. No signatures or external trust anchor are claimed.
-"""
+"""Hash-linked audit trail, authenticated manifests and pinned legacy recordings."""
+from oncall import signing
 import hashlib
 import json
 from pathlib import Path
@@ -31,30 +28,58 @@ class AuditTrail:
         self.previous = item["hash"]
 
 
+# These exact read-only historical manifests predate signing.
+LEGACY = {
+    "8a2174ae3727f6329bd2c89af49e3511c4935761398ac048073093cb7a335816",
+    "8dac05c8a3fc003f339ae805982b0ec80d7120e123341da60e1ac9cc7cd336a2",
+    "98e7fec01e8333da4915590bfa463fa50054404b0098c1cb119ebbd3c9bcba37",
+    "9ab10c078c5c392d7875b714d3103ca067542ab237180137aef08ec6fe222bc3",
+    "ac504bf8cd6138cd7cb8b9565973e07819e6555137c21245354710eacc6df221",
+    "bd49075a74602ae7a34fa4eefe0eb4dc9cb246bc4406a9e848e140248592ba13",
+    "ea74da02b1e452b57c7c02c4d79b436676d80df3a1951e2f1ce74add533f930a",
+    "ea95eba39752ed18236fe987b97aeab37fa7458acf8b3435e01a1670f620cc14",
+}
+
+
+def _files(folder):
+    files = {}
+    for entry in folder.rglob("*"):
+        if entry.is_symlink() or not entry.resolve().is_relative_to(folder):
+            raise ValueError("Unsafe evidence path")
+        if entry.is_file() and entry != folder / "proof-manifest.json":
+            files[entry.relative_to(folder).as_posix()] = digest(entry.read_bytes())
+    return dict(sorted(files.items()))
+
+
 def seal(folder):
-    folder = Path(folder)
-    selected = ["incident.json", "audit.jsonl", "observations.txt", "evidence.json", "repair.diff",
-                "baseline.jsonl", "failure.jsonl", "recovery.jsonl", "rollback.jsonl",
-                "reference.jsonl", "canary-samples.json",
-                "verification-contract.py", "rollback-samples.json",
-                "proposal/proposal.json", "proposal/patch.diff", "proposal/verification.json",
-                "proposal/baseline/app.py", "proposal/candidate/app.py",
-                "candidate/app.py", "broken/app.py", "healthy/app.py"]
-    manifest = {"version": 1, "algorithm": "sha256", "files": {
-        name: digest((folder/name).read_bytes()) for name in selected if (folder/name).is_file()},
-        "notice": "Integrity relative to this manifest; unsigned, not a tamper-proof or authenticity guarantee."}
-    (folder/"proof-manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    folder = Path(folder).resolve()
+    data = {"version": 2, "algorithm": "sha256", "files": _files(folder)}
+    manifest = {**data, "signature": signing.sign(data)}
+    (folder / "proof-manifest.json").write_bytes(signing.canonical(manifest))
     return manifest
 
 
-def verify_proof(folder):
+def verify_proof(folder, *, require_signed=False):
     folder = Path(folder).resolve()
-    errors = []
+    errors, kid = [], None
     try:
-        manifest = json.loads((folder/"proof-manifest.json").read_text(encoding="utf-8"))
+        path = folder / "proof-manifest.json"
+        if path.is_symlink():
+            raise ValueError("Unsafe manifest")
+        raw = path.read_bytes()
+        manifest = json.loads(raw)
         files = manifest["files"]
-        if manifest.get("version") != 1 or manifest.get("algorithm") != "sha256" or not isinstance(files, dict):
+        if manifest.get("algorithm") != "sha256" or not isinstance(files, dict):
             raise ValueError("Unsupported manifest")
+        if manifest.get("version") == 2:
+            if raw != signing.canonical(manifest):
+                raise ValueError("Noncanonical manifest")
+            signature = manifest.pop("signature")
+            kid = signing.authenticate(manifest, signature)
+            if files != _files(folder):
+                errors.append("Evidence file set or digest changed")
+        elif require_signed or digest(raw) not in LEGACY:
+            raise ValueError("An authenticated manifest is required")
         if not {"incident.json", "audit.jsonl"}.issubset(files):
             raise ValueError("Manifest lacks required incident and audit files")
         for name, expected in files.items():
@@ -77,5 +102,6 @@ def verify_proof(folder):
             errors.append("Audit events differ from incident timeline")
     except (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError) as exc:
         errors.append(f"Invalid proof bundle: {type(exc).__name__}")
-    return {"valid": not errors, "errors": errors,
-            "meaning": "File integrity only. Review recovery gates separately; this is not a digital signature."}
+    return {"valid": not errors, "errors": errors, "authenticated": bool(kid and not errors),
+            "key_id": kid, "meaning": "HMAC and inventory checked" if kid and not errors else
+            ("Pinned historical recording, unsigned" if not errors else "Evidence verification failed")}

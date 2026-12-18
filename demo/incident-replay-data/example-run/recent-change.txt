@@ -1,0 +1,11 @@
+--- known-good/app.py
++++ bad-deploy/app.py
+@@ -17,7 +17,7 @@
+     total = 0
+     for item in items:
+         price = item["unit_price_cents"]
+-        quantity = item.get("quantity", 1)  # Missing quantity means one item
++        quantity = item["quantity"]  # INCIDENT: optional quantity should default to 1
+         if type(price) is not int or price < 0:
+             raise ValueError("unit_price_cents must be a nonnegative integer")
+         if type(quantity) is not int or quantity < 1:

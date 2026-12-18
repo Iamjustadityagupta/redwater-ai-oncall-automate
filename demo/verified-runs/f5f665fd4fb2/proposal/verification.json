@@ -1,0 +1,15 @@
+{
+  "status": "CONTRACT_PASSED_REVIEW_ONLY",
+  "baseline": {
+    "exit_code": 1,
+    "contract_marker": true
+  },
+  "candidate": {
+    "exit_code": 0,
+    "contract_marker": true
+  },
+  "approval_sha256": "6e4b18357d987837b46d3d525a8787890eda0094b23058fc5e98e05348c2cbd5",
+  "runner": "bounded_ast_interpreter",
+  "automatic_authority": false,
+  "note": "Pinned harness and bounded AST interpretation. Native candidate Python requires Docker."
+}

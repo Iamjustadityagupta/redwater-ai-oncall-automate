@@ -1,0 +1,336 @@
+<!doctype html><html lang='en'><meta charset='utf-8'><meta name='viewport' content='width=device-width'><title>Incident a3781dde227f</title><style>body{font-family:system-ui,sans-serif;background:linear-gradient(135deg,#090F24,#101A38,#10243A);background-attachment:fixed;color:#FFFFFF;max-width:1100px;margin:auto;padding:40px}
+h1{font-size:36px}h2{color:#A5A0FF}a{color:#22D3EE}section{background:#17223B;border:1px solid #2D3B59;padding:24px;border-radius:12px;margin:20px 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0B1429;padding:18px;border-radius:8px}p,li{line-height:1.65}.muted{color:#A8B6D0}
+.badge{display:inline-block;background:#4F46E5;color:#FFFFFF;padding:8px 14px;border-radius:30px}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:12px;border-bottom:1px solid #2D3B59}
+summary{cursor:pointer;font-weight:600;padding:8px 0}.stats{display:flex;gap:12px;flex-wrap:wrap}.stat{background:#17223B;border:1px solid #2D3B59;padding:18px 24px;border-radius:12px}.stat strong{display:block;font-size:26px}small{color:#A8B6D0}
+@media(max-width:600px){body{padding:18px}h1{font-size:28px}}@media print{body{background:white}section,.stat{break-inside:avoid}}
+</style><h1>On-call incident report</h1><span class='badge'>RESOLVED</span><p class='muted'>Controlled local demonstration · actual HTTP requests and generated service logs</p><div class='stats'><div class='stat'><strong>Resolved</strong><small>Incident status</small></div><div class='stat'><strong>34 / 34</strong><small>Correct recovery requests</small></div><div class='stat'><strong>2.182s</strong><small>Demo duration</small></div></div><section><h2>What happened</h2><ol><li><b>Baseline.</b> 10 baseline requests passed on checkout</li><li><b>Fault Injected.</b> Injected null-pointer fault: Missing key regression on checkout deploy</li><li><b>Detected.</b> Alert fired on checkout (errors=5/10, p95=0.968ms)</li><li><b>Diagnosed.</b> Suspected cause: Missing quantity triggers a required lookup.</li><li><b>Patch Proposed.</b> Generated candidate patch (digest 9778ed3c759f)</li><li><b>Verified.</b> Contract passed (bounded_ast_interpreter); baseline failed, candidate passed</li><li><b>Replay Passed.</b> Replayed 20 HTTP requests on the approved candidate</li><li><b>Canary Started.</b> Canary routing 20% candidate / 80% reference</li><li><b>Recovery Decision.</b> PASS: Declare verified in local staging</li><li><b>Resolved.</b> Verified recovery on checkout in 2.16s</li><li><b>Finished.</b> Replay services stopped; sealing recovery proof</li></ol></section><section><h2>About this run</h2><p>Controlled demo. The test service stops when the demo finishes. The report stays available.</p></section><section><h2>Technical details</h2><p>Open a section below to inspect the evidence and test results.</p><details><summary>Scenario Id</summary><pre>&quot;null-pointer-deploy&quot;</pre></details><details><summary>Scenario Title</summary><pre>&quot;Missing key regression on checkout deploy&quot;</pre></details><details><summary>Category</summary><pre>&quot;null-pointer&quot;</pre></details><details><summary>Service</summary><pre>&quot;checkout&quot;</pre></details><details><summary>Started At</summary><pre>&quot;2026-12-18T18:08:59.550041+00:00&quot;</pre></details><details><summary>Postdeploy Fault Injected</summary><pre>false</pre></details><details><summary>Provider</summary><pre>&quot;offline&quot;</pre></details><details><summary>Timeline</summary><pre>[
+  {
+    &quot;time&quot;: &quot;2026-12-18T18:08:59.744025+00:00&quot;,
+    &quot;stage&quot;: &quot;BASELINE&quot;,
+    &quot;detail&quot;: &quot;10 baseline requests passed on checkout&quot;
+  },
+  {
+    &quot;time&quot;: &quot;2026-12-18T18:08:59.875337+00:00&quot;,
+    &quot;stage&quot;: &quot;FAULT_INJECTED&quot;,
+    &quot;detail&quot;: &quot;Injected null-pointer fault: Missing key regression on checkout deploy&quot;
+  },
+  {
+    &quot;time&quot;: &quot;2026-12-18T18:08:59.998365+00:00&quot;,
+    &quot;stage&quot;: &quot;DETECTED&quot;,
+    &quot;detail&quot;: &quot;Alert fired on checkout (errors=5/10, p95=0.968ms)&quot;
+  },
+  {
+    &quot;time&quot;: &quot;2026-12-18T18:09:00.003814+00:00&quot;,
+    &quot;stage&quot;: &quot;DIAGNOSED&quot;,
+    &quot;detail&quot;: &quot;Suspected cause: Missing quantity triggers a required lookup.&quot;
+  },
+  {
+    &quot;time&quot;: &quot;2026-12-18T18:09:00.010544+00:00&quot;,
+    &quot;stage&quot;: &quot;PATCH_PROPOSED&quot;,
+    &quot;detail&quot;: &quot;Generated candidate patch (digest 9778ed3c759f)&quot;
+  },
+  {
+    &quot;time&quot;: &quot;2026-12-18T18:09:00.262834+00:00&quot;,
+    &quot;stage&quot;: &quot;VERIFIED&quot;,
+    &quot;detail&quot;: &quot;Contract passed (bounded_ast_interpreter); baseline failed, candidate passed&quot;
+  },
+  {
+    &quot;time&quot;: &quot;2026-12-18T18:09:00.411631+00:00&quot;,
+    &quot;stage&quot;: &quot;REPLAY_PASSED&quot;,
+    &quot;detail&quot;: &quot;Replayed 20 HTTP requests on the approved candidate&quot;
+  },
+  {
+    &quot;time&quot;: &quot;2026-12-18T18:09:00.662097+00:00&quot;,
+    &quot;stage&quot;: &quot;CANARY_STARTED&quot;,
+    &quot;detail&quot;: &quot;Canary routing 20% candidate / 80% reference&quot;
+  },
+  {
+    &quot;time&quot;: &quot;2026-12-18T18:09:01.706145+00:00&quot;,
+    &quot;stage&quot;: &quot;RECOVERY_DECISION&quot;,
+    &quot;detail&quot;: &quot;PASS: Declare verified in local staging&quot;
+  },
+  {
+    &quot;time&quot;: &quot;2026-12-18T18:09:01.710689+00:00&quot;,
+    &quot;stage&quot;: &quot;RESOLVED&quot;,
+    &quot;detail&quot;: &quot;Verified recovery on checkout in 2.16s&quot;
+  },
+  {
+    &quot;time&quot;: &quot;2026-12-18T18:09:01.732307+00:00&quot;,
+    &quot;stage&quot;: &quot;FINISHED&quot;,
+    &quot;detail&quot;: &quot;Replay services stopped; sealing recovery proof&quot;
+  }
+]</pre></details><details><summary>Sponsor Receipts</summary><pre>{
+  &quot;github&quot;: {
+    &quot;status&quot;: &quot;SKIPPED_NO_REPO&quot;
+  },
+  &quot;olostep&quot;: {
+    &quot;provider&quot;: &quot;Olostep&quot;,
+    &quot;status&quot;: &quot;SKIPPED_CONSENT_OR_OFFLINE&quot;
+  },
+  &quot;keploy&quot;: {
+    &quot;status&quot;: &quot;SKIPPED_NOT_CONFIGURED&quot;,
+    &quot;proposal_sha256&quot;: &quot;9778ed3c759f527bad7da508083b8a0227b5d1bd7b2877df2107fddec30417ca&quot;
+  },
+  &quot;slack_preview&quot;: {
+    &quot;text&quot;: &quot;Aegis incident `a3781dde227f` (null-pointer-deploy): *RESOLVED* | Root cause: Missing quantity triggers a required lookup. | Duration: 2.182s&quot;,
+    &quot;unfurl_links&quot;: false,
+    &quot;unfurl_media&quot;: false
+  },
+  &quot;n8n&quot;: {
+    &quot;status&quot;: &quot;SKIPPED_CONSENT_OR_OFFLINE&quot;
+  }
+}</pre></details><details><summary>Keploy Required</summary><pre>false</pre></details><details><summary>Recovery Plan</summary><pre>{
+  &quot;alternate_gemini&quot;: false,
+  &quot;known_repair&quot;: false,
+  &quot;sandbox&quot;: &quot;auto&quot;
+}</pre></details><details><summary>Baseline</summary><pre>{
+  &quot;requests&quot;: 10,
+  &quot;server_errors&quot;: 0,
+  &quot;failed_assertions&quot;: 0,
+  &quot;correct_responses&quot;: 10,
+  &quot;error_rate&quot;: 0.0,
+  &quot;observation_seconds&quot;: 0.064,
+  &quot;p95_latency_ms&quot;: 2.169,
+  &quot;latency_samples&quot;: 10,
+  &quot;throughput_rps&quot;: 156.51
+}</pre></details><details><summary>Alert Windows</summary><pre>[
+  {
+    &quot;requests&quot;: 10,
+    &quot;server_errors&quot;: 5,
+    &quot;failed_assertions&quot;: 5,
+    &quot;correct_responses&quot;: 5,
+    &quot;error_rate&quot;: 0.5,
+    &quot;observation_seconds&quot;: 0.06,
+    &quot;p95_latency_ms&quot;: 1.287,
+    &quot;latency_samples&quot;: 10,
+    &quot;throughput_rps&quot;: 167.41
+  },
+  {
+    &quot;requests&quot;: 10,
+    &quot;server_errors&quot;: 5,
+    &quot;failed_assertions&quot;: 5,
+    &quot;correct_responses&quot;: 5,
+    &quot;error_rate&quot;: 0.5,
+    &quot;observation_seconds&quot;: 0.059,
+    &quot;p95_latency_ms&quot;: 0.968,
+    &quot;latency_samples&quot;: 10,
+    &quot;throughput_rps&quot;: 168.77
+  }
+]</pre></details><details><summary>Latency Budget Ms</summary><pre>200.0</pre></details><details><summary>Failure Metrics</summary><pre>&quot;# TYPE requests_total counter\nrequests_total 20\n# TYPE errors_total counter\nerrors_total 10\n&quot;</pre></details><details><summary>Evidence</summary><pre>[
+  {
+    &quot;id&quot;: &quot;OBS&quot;,
+    &quot;path&quot;: &quot;observations.txt&quot;,
+    &quot;sha256&quot;: &quot;186da715d4cb0d76c9af00b9df05f566808a9474f72bb79695e2e79721bfba33&quot;
+  },
+  {
+    &quot;id&quot;: &quot;TRACE&quot;,
+    &quot;path&quot;: &quot;failure-sample.jsonl&quot;,
+    &quot;sha256&quot;: &quot;f68640e58a0e42cd0887e84227672d086163309f76fbc2a21b10fe1ce7509639&quot;
+  },
+  {
+    &quot;id&quot;: &quot;SRC&quot;,
+    &quot;path&quot;: &quot;process.py&quot;,
+    &quot;sha256&quot;: &quot;9d0d47b3e6fa3ce3e45a4da6f6983a595ad917f83329043afb6059edd505063d&quot;
+  }
+]</pre></details><details><summary>Diagnosis</summary><pre>{
+  &quot;suspected_cause&quot;: &quot;Missing quantity triggers a required lookup.&quot;,
+  &quot;proposed_fix&quot;: &quot;Default only the absent field to one.&quot;,
+  &quot;evidence_ids&quot;: [
+    &quot;TRACE&quot;
+  ],
+  &quot;next_check&quot;: &quot;Compare the captured requests with the protected contract.&quot;,
+  &quot;mode&quot;: &quot;request-analysis&quot;,
+  &quot;grade&quot;: {
+    &quot;method&quot;: &quot;cause-rubric-v1&quot;,
+    &quot;predicted&quot;: &quot;missing_quantity&quot;,
+    &quot;expected&quot;: &quot;missing_quantity&quot;,
+    &quot;cited&quot;: true,
+    &quot;verdict&quot;: &quot;matched&quot;,
+    &quot;correct&quot;: true
+  },
+  &quot;diagnosed_correctly&quot;: true,
+  &quot;observations&quot;: [
+    &quot;Window 1: 10 probes, 5 server errors, 5 incorrect responses, p95 1.287 ms (budget 200.0 ms).&quot;,
+    &quot;Window 2: 10 probes, 5 server errors, 5 incorrect responses, p95 0.968 ms (budget 200.0 ms).&quot;
+  ]
+}</pre></details><details><summary>Verification Contract Sha256</summary><pre>&quot;ca03f7bad32f6ae6f287e82b12a0421c5433683b8bc22ee78054fed5d4652410&quot;</pre></details><details><summary>Repair</summary><pre>{
+  &quot;kind&quot;: &quot;generic-python-v1&quot;,
+  &quot;derivation&quot;: {
+    &quot;rule&quot;: &quot;optional-field&quot;,
+    &quot;start_line&quot;: 20,
+    &quot;end_line&quot;: 20,
+    &quot;reason&quot;: &quot;A required subscript precedes validation of an optional count.&quot;,
+    &quot;origin&quot;: &quot;broken-source-ast&quot;
+  },
+  &quot;approval_sha256&quot;: &quot;9778ed3c759f527bad7da508083b8a0227b5d1bd7b2877df2107fddec30417ca&quot;,
+  &quot;candidate_sha256&quot;: &quot;fe6878048249bb4a743ebd5fd6599038c8b7e690e5f5d60814fc360c72beacd3&quot;,
+  &quot;diff&quot;: &quot;--- a/app.py\n+++ b/app.py\n@@ -17,7 +17,7 @@\n     total = 0\n     for item in items:\n         price = item[\&quot;unit_price_cents\&quot;]\n-        quantity = item[\&quot;quantity\&quot;]  # BUG: optional quantity should default to 1\n+        quantity = item.get(\&quot;quantity\&quot;, 1)\n         if type(price) is not int or price &lt; 0:\n             raise ValueError(\&quot;unit_price_cents must be a nonnegative integer\&quot;)\n         if type(quantity) is not int or quantity &lt; 1:\n&quot;,
+  &quot;model_generated&quot;: false,
+  &quot;patch_provider&quot;: &quot;source-rewrite&quot;
+}</pre></details><details><summary>After Tests</summary><pre>{
+  &quot;passed&quot;: true,
+  &quot;status&quot;: &quot;CONTRACT_PASSED_REVIEW_ONLY&quot;,
+  &quot;runner&quot;: &quot;bounded_ast_interpreter&quot;,
+  &quot;baseline&quot;: {
+    &quot;exit_code&quot;: 1,
+    &quot;contract_marker&quot;: true
+  },
+  &quot;candidate&quot;: {
+    &quot;exit_code&quot;: 0,
+    &quot;contract_marker&quot;: true
+  }
+}</pre></details><details><summary>Replay</summary><pre>{
+  &quot;engine&quot;: &quot;http-capture-v1&quot;,
+  &quot;passed&quot;: true,
+  &quot;requests&quot;: 20,
+  &quot;before&quot;: {
+    &quot;failed&quot;: 10,
+    &quot;p95_ms&quot;: 1.012
+  },
+  &quot;after&quot;: {
+    &quot;failed&quot;: 0,
+    &quot;p95_ms&quot;: 1.237
+  },
+  &quot;trace_sha256&quot;: &quot;a48b0e20602efae7f11724218fb1e54d9ec1823b3855e4a4a127d34ab4b7a90c&quot;,
+  &quot;incident_id&quot;: &quot;a3781dde227f&quot;,
+  &quot;candidate_sha256&quot;: &quot;fe6878048249bb4a743ebd5fd6599038c8b7e690e5f5d60814fc360c72beacd3&quot;,
+  &quot;proposal_sha256&quot;: &quot;9778ed3c759f527bad7da508083b8a0227b5d1bd7b2877df2107fddec30417ca&quot;
+}</pre></details><details><summary>Canary</summary><pre>{
+  &quot;candidate&quot;: {
+    &quot;requests&quot;: 34,
+    &quot;server_errors&quot;: 0,
+    &quot;failed_assertions&quot;: 0,
+    &quot;correct_responses&quot;: 34,
+    &quot;error_rate&quot;: 0.0,
+    &quot;observation_seconds&quot;: 1.038,
+    &quot;p95_latency_ms&quot;: 1.561,
+    &quot;latency_samples&quot;: 34,
+    &quot;throughput_rps&quot;: 32.76
+  },
+  &quot;reference&quot;: {
+    &quot;requests&quot;: 136,
+    &quot;server_errors&quot;: 0,
+    &quot;failed_assertions&quot;: 0,
+    &quot;correct_responses&quot;: 136,
+    &quot;error_rate&quot;: 0.0,
+    &quot;observation_seconds&quot;: 1.038,
+    &quot;p95_latency_ms&quot;: 1.171,
+    &quot;latency_samples&quot;: 136,
+    &quot;throughput_rps&quot;: 131.03
+  },
+  &quot;candidate_share&quot;: 0.2,
+  &quot;routing&quot;: &quot;Local sequential synthetic canary (20% candidate / 80% reference)&quot;
+}</pre></details><details><summary>Recovery</summary><pre>{
+  &quot;requests&quot;: 34,
+  &quot;server_errors&quot;: 0,
+  &quot;failed_assertions&quot;: 0,
+  &quot;correct_responses&quot;: 34,
+  &quot;error_rate&quot;: 0.0,
+  &quot;observation_seconds&quot;: 1.038,
+  &quot;p95_latency_ms&quot;: 1.561,
+  &quot;latency_samples&quot;: 34,
+  &quot;throughput_rps&quot;: 32.76
+}</pre></details><details><summary>Recovery Metrics</summary><pre>&quot;# TYPE requests_total counter\nrequests_total 34\n# TYPE errors_total counter\nerrors_total 0\n&quot;</pre></details><details><summary>Recovery Proof</summary><pre>{
+  &quot;decision&quot;: &quot;PASS&quot;,
+  &quot;passed&quot;: true,
+  &quot;gates&quot;: [
+    {
+      &quot;name&quot;: &quot;Protected tests&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: true,
+      &quot;required&quot;: true
+    },
+    {
+      &quot;name&quot;: &quot;Request sample&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: 34,
+      &quot;required&quot;: 30
+    },
+    {
+      &quot;name&quot;: &quot;Observation window&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: 1.038,
+      &quot;required&quot;: &quot;&gt;= 1.0s&quot;
+    },
+    {
+      &quot;name&quot;: &quot;Correct results&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: 34,
+      &quot;required&quot;: 34
+    },
+    {
+      &quot;name&quot;: &quot;Server errors&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: 0,
+      &quot;required&quot;: 0
+    },
+    {
+      &quot;name&quot;: &quot;p95 latency&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: 1.561,
+      &quot;required&quot;: &quot;&lt;= 200.0ms&quot;
+    }
+  ],
+  &quot;checks&quot;: {
+    &quot;Protected tests&quot;: true,
+    &quot;Request sample&quot;: true,
+    &quot;Observation window&quot;: true,
+    &quot;Correct results&quot;: true,
+    &quot;Server errors&quot;: true,
+    &quot;p95 latency&quot;: true
+  },
+  &quot;action&quot;: &quot;Declare verified in local staging&quot;,
+  &quot;scope&quot;: &quot;Local synthetic canary; thresholds are demo policy, not a production SLO or statistical guarantee&quot;
+}</pre></details><details><summary>Reference Proof</summary><pre>{
+  &quot;decision&quot;: &quot;PASS&quot;,
+  &quot;passed&quot;: true,
+  &quot;gates&quot;: [
+    {
+      &quot;name&quot;: &quot;Protected tests&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: true,
+      &quot;required&quot;: true
+    },
+    {
+      &quot;name&quot;: &quot;Request sample&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: 136,
+      &quot;required&quot;: 30
+    },
+    {
+      &quot;name&quot;: &quot;Observation window&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: 1.038,
+      &quot;required&quot;: &quot;&gt;= 1.0s&quot;
+    },
+    {
+      &quot;name&quot;: &quot;Correct results&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: 136,
+      &quot;required&quot;: 136
+    },
+    {
+      &quot;name&quot;: &quot;Server errors&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: 0,
+      &quot;required&quot;: 0
+    },
+    {
+      &quot;name&quot;: &quot;p95 latency&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: 1.171,
+      &quot;required&quot;: &quot;&lt;= 200.0ms&quot;
+    }
+  ],
+  &quot;checks&quot;: {
+    &quot;Protected tests&quot;: true,
+    &quot;Request sample&quot;: true,
+    &quot;Observation window&quot;: true,
+    &quot;Correct results&quot;: true,
+    &quot;Server errors&quot;: true,
+    &quot;p95 latency&quot;: true
+  },
+  &quot;action&quot;: &quot;Declare verified in local staging&quot;,
+  &quot;scope&quot;: &quot;Local synthetic canary; thresholds are demo policy, not a production SLO or statistical guarantee&quot;
+}</pre></details><details><summary>Elapsed Seconds</summary><pre>2.182</pre></details><details><summary>Finished At</summary><pre>&quot;2026-12-18T18:09:01.732297+00:00&quot;</pre></details></section></html>

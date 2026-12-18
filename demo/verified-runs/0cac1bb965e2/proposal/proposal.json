@@ -1,0 +1,23 @@
+{
+  "status": "AWAITING_EXACT_DIGEST_APPROVAL",
+  "approval_sha256": "4998d7f881ed04c6f53bdf5c4041a173d249ff3f41a2cf9ce2f750a234f7d0e0",
+  "baseline_sha256": "b8809465a5871738840fef7b8584b986667803ed45e4c7ae6dab2e6bd7dd160a",
+  "candidate_sha256": "34edd403bf4418b323092b87166693f4203d58f415b62f36f55e25f77468824e",
+  "adapter": "generic-python-v1",
+  "path": "app.py",
+  "contract_sha256": "ef59964583e5177eb96b3fd4ecaab33bc84c9cd25d710c4b3c3900acad164af2",
+  "diff_sha256": "8cf83348bc1e16950d3187a6d54c67e0005674af0c05d225805100236df343ec",
+  "ai": {
+    "provider": "source-rewrite",
+    "mode": "offline"
+  },
+  "derivation": {
+    "rule": "empty-mean",
+    "start_line": 20,
+    "end_line": 20,
+    "reason": "The average divides by an unchecked collection length.",
+    "origin": "broken-source-ast"
+  },
+  "attempts": [],
+  "automatic_authority": false
+}

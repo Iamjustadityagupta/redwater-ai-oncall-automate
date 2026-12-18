@@ -24,10 +24,10 @@ def test_partial_model_run_has_no_false_credits(monkeypatch, tmp_path):
         calls.append(kw["provider"])
         i = len(calls)
         return dict(id=str(i), status="ROLLED_BACK" if i==7 else "RESOLVED",
-                    proof_integrity={"valid":i!=1}, proof_recomputed={"valid":True, "decision":"PASS"},
+                    replay={"passed":True}, proof_integrity={"valid":i!=1}, proof_recomputed={"valid":True, "decision":"PASS"},
                     recovery_proof={"passed":True}, after_tests={"passed":True},
                     diagnosis={"diagnosed_correctly":None},
-                    repair={"patch_provider":"deterministic-fixture" if i==2 else "ollama"},
+                    repair={"patch_provider":"source-rewrite" if i==2 else "ollama"},
                     elapsed_seconds=100 if i==1 else 3, assumed_human_baseline_seconds=500), tmp_path
     monkeypatch.setattr(orch, "run_incident", incident)
     report=orch.run_benchmark(tmp_path,provider="ollama",progress=lambda *v:progress.append(v))

@@ -1,0 +1,256 @@
+{
+  "time": "2026-12-18 19:17:18",
+  "revision": "local workspace",
+  "drills": [
+    {
+      "incident": "f2190b9709b7",
+      "scenario": "bad-dependency-schema",
+      "expected": "RESOLVED",
+      "status": "RESOLVED",
+      "passed": true,
+      "signed": true,
+      "contract": "CONTRACT_PASSED_REVIEW_ONLY",
+      "replayed": 20,
+      "before": {
+        "failed": 10,
+        "p95_ms": 27.936
+      },
+      "after": {
+        "failed": 0,
+        "p95_ms": 17.851
+      },
+      "canary_ms": 28.628,
+      "budget_ms": 200.0,
+      "restored": 0,
+      "diagnosis": "matched",
+      "seconds": 12.988
+    },
+    {
+      "incident": "db01d34c1898",
+      "scenario": "division-zero-crash",
+      "expected": "RESOLVED",
+      "status": "RESOLVED",
+      "passed": true,
+      "signed": true,
+      "contract": "CONTRACT_PASSED_REVIEW_ONLY",
+      "replayed": 20,
+      "before": {
+        "failed": 10,
+        "p95_ms": 29.6
+      },
+      "after": {
+        "failed": 0,
+        "p95_ms": 22.916
+      },
+      "canary_ms": 27.901,
+      "budget_ms": 200.0,
+      "restored": 0,
+      "diagnosis": "matched",
+      "seconds": 12.489
+    },
+    {
+      "incident": "8720d010af4f",
+      "scenario": "memory-cache-leak",
+      "expected": "RESOLVED",
+      "status": "RESOLVED",
+      "passed": true,
+      "signed": true,
+      "contract": "CONTRACT_PASSED_REVIEW_ONLY",
+      "replayed": 70,
+      "before": {
+        "failed": 6,
+        "p95_ms": 26.839
+      },
+      "after": {
+        "failed": 0,
+        "p95_ms": 17.121
+      },
+      "canary_ms": 28.221,
+      "budget_ms": 200.0,
+      "restored": 0,
+      "diagnosis": "matched",
+      "seconds": 13.908
+    },
+    {
+      "incident": "244e979348b9",
+      "scenario": "null-pointer-deploy",
+      "expected": "RESOLVED",
+      "status": "RESOLVED",
+      "passed": true,
+      "signed": true,
+      "contract": "CONTRACT_PASSED_REVIEW_ONLY",
+      "replayed": 20,
+      "before": {
+        "failed": 10,
+        "p95_ms": 27.126
+      },
+      "after": {
+        "failed": 0,
+        "p95_ms": 16.26
+      },
+      "canary_ms": 28.741,
+      "budget_ms": 200.0,
+      "restored": 0,
+      "diagnosis": "matched",
+      "seconds": 13.375
+    },
+    {
+      "incident": "bc475a9fec8f",
+      "scenario": "slow-query-regression",
+      "expected": "RESOLVED",
+      "status": "RESOLVED",
+      "passed": true,
+      "signed": true,
+      "contract": "CONTRACT_PASSED_REVIEW_ONLY",
+      "replayed": 20,
+      "before": {
+        "failed": 0,
+        "p95_ms": 295.996
+      },
+      "after": {
+        "failed": 0,
+        "p95_ms": 17.644
+      },
+      "canary_ms": 26.701,
+      "budget_ms": 100.0,
+      "restored": 0,
+      "diagnosis": "matched",
+      "seconds": 17.937
+    },
+    {
+      "incident": "bd35fe10e94f",
+      "scenario": "wrong-env-config",
+      "expected": "RESOLVED",
+      "status": "RESOLVED",
+      "passed": true,
+      "signed": true,
+      "contract": "CONTRACT_PASSED_REVIEW_ONLY",
+      "replayed": 20,
+      "before": {
+        "failed": 20,
+        "p95_ms": 28.861
+      },
+      "after": {
+        "failed": 0,
+        "p95_ms": 17.98
+      },
+      "canary_ms": 27.169,
+      "budget_ms": 200.0,
+      "restored": 0,
+      "diagnosis": "matched",
+      "seconds": 12.425
+    },
+    {
+      "incident": "a60bade9310a",
+      "scenario": "division-zero-crash",
+      "expected": "ESCALATED",
+      "status": "ESCALATED",
+      "passed": true,
+      "signed": true,
+      "contract": "CONTRACT_FAILED",
+      "replayed": 0,
+      "before": null,
+      "after": null,
+      "canary_ms": null,
+      "budget_ms": 200.0,
+      "restored": 0,
+      "diagnosis": "matched",
+      "seconds": 4.417
+    },
+    {
+      "incident": "2f030cbb7c97",
+      "scenario": "null-pointer-deploy",
+      "expected": "ROLLED_BACK",
+      "status": "ROLLED_BACK",
+      "passed": true,
+      "signed": true,
+      "contract": "CONTRACT_PASSED_REVIEW_ONLY",
+      "replayed": 20,
+      "before": {
+        "failed": 10,
+        "p95_ms": 26.924
+      },
+      "after": {
+        "failed": 0,
+        "p95_ms": 16.501
+      },
+      "canary_ms": 678.606,
+      "budget_ms": 200.0,
+      "restored": 10,
+      "diagnosis": "matched",
+      "seconds": 34.357
+    }
+  ],
+  "oss": [
+    {
+      "repo": "python-jsonschema/jsonschema",
+      "version": "4.26.0",
+      "module": "jsonschema/_keywords.py",
+      "sha256": "afcfc3aea01f9fa40bc109e65c4820bde89253e51a20bda9da7b8f20d7a57c57",
+      "line": 95,
+      "mutation": "schema['minContains']",
+      "repair": "schema.get('minContains', 1)",
+      "held_out": 7,
+      "failed_before": 1,
+      "failed_after": 0,
+      "module_ast_restored": true,
+      "passed": true
+    },
+    {
+      "repo": "pytest-dev/pytest",
+      "version": "9.2.0",
+      "module": "_pytest/pytester_assertions.py",
+      "sha256": "d484f5e97acb6d4a227c5784b4e9cf4ad88766e2288340e5dc40a4a709b3a364",
+      "line": 53,
+      "mutation": "outcomes['passed']",
+      "repair": "outcomes.get('passed', 0)",
+      "held_out": 7,
+      "failed_before": 1,
+      "failed_after": 0,
+      "module_ast_restored": true,
+      "passed": true
+    },
+    {
+      "repo": "pypa/packaging",
+      "version": "26.4",
+      "module": "packaging/metadata.py",
+      "sha256": "4b6f9d57e9a0cdd3072feea3b2335e5998ecf03d73d0692088f6dceb9ac8e15d",
+      "line": 691,
+      "mutation": "parameters['charset']",
+      "repair": "parameters.get('charset', 'UTF-8')",
+      "held_out": 7,
+      "failed_before": 1,
+      "failed_after": 0,
+      "module_ast_restored": true,
+      "passed": true
+    },
+    {
+      "repo": "pygments/pygments",
+      "version": "2.21.0",
+      "module": "pygments/formatter.py",
+      "sha256": "3d30674d6d041e47b6bf39402aebc72648f7fbf08c8fc76e231fb7c955227bea",
+      "line": 89,
+      "mutation": "options['style']",
+      "repair": "options.get('style', 'default')",
+      "held_out": 7,
+      "failed_before": 1,
+      "failed_after": 0,
+      "module_ast_restored": true,
+      "passed": true
+    },
+    {
+      "repo": "python-jsonschema/referencing",
+      "version": "0.37.0",
+      "module": "referencing/jsonschema.py",
+      "sha256": "8d767ab7ac7da13bd31cc202d2d4726858d6e6bdaa78739b62ebbb52149f2b74",
+      "line": 113,
+      "mutation": "contents['$id']",
+      "repair": "contents.get('$id', '')",
+      "held_out": 7,
+      "failed_before": 1,
+      "failed_after": 0,
+      "module_ast_restored": true,
+      "passed": true
+    }
+  ]
+}

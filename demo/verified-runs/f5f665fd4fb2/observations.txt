@@ -1,0 +1,2 @@
+Window 1: 10 probes, 0 server errors, 0 incorrect responses, p95 0.897 ms (budget 200.0 ms).
+Window 2: 10 probes, 6 server errors, 6 incorrect responses, p95 1.092 ms (budget 200.0 ms).

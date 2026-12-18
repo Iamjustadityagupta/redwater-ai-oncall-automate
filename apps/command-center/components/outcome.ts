@@ -4,6 +4,9 @@ import type { Incident } from "../app/types";
 export function recoveryVerified(incident: Incident | null) {
   return incident?.status === "RESOLVED" &&
     incident.after_tests?.passed === true &&
+    incident.replay?.passed === true &&
+    (incident.replay.requests ?? 0) > 0 &&
+    incident.reference_proof?.passed === true &&
     incident.recovery_proof?.decision === "PASS" &&
     incident.recovery_proof.passed === true &&
     incident.proof_integrity?.valid === true &&

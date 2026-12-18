@@ -1,0 +1,11 @@
+--- a/app.py
++++ b/app.py
+@@ -17,7 +17,7 @@
+         if type(amt) is not int or amt < 0:
+             raise ValueError("order amounts must be nonnegative integers")
+     total = sum(orders)
+-    avg = total // len(orders)  # BUG: ZeroDivisionError when orders is empty
++    avg = total // len(orders) if orders else 0
+     return {"count": len(orders), "total_cents": total, "avg_cents": avg}
+ 
+ 

@@ -85,7 +85,8 @@ def verify(candidate, docker=False):
                    "python:3.12-slim", "python", "-B", "/checks/verify_contract.py", "/candidate/app.py"]
         env = None  # Docker CLI needs its normal host configuration; none is passed to the container.
     else:
-        command = [sys.executable, "-I", "-B", str(verifier), str(candidate)]
+        from oncall.safe_runner import command as checked_command
+        command = checked_command(candidate, contract=verifier)
         env = child_env()
     try:
         result = subprocess.run(command, capture_output=True, text=True, timeout=45, env=env)

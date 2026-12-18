@@ -7,6 +7,9 @@ from pathlib import Path
 import re
 
 from . import hackdays
+from .repair_rules import synthesize
+from contextlib import contextmanager
+from tempfile import TemporaryDirectory
 
 DEMO = Path(__file__).resolve().parents[1] / "demo"
 CATALOG = DEMO / "fault-injection" / "catalog"
@@ -19,6 +22,16 @@ ADVICE = {
     "memory-cache-leak": "Enforce bounded eviction before insertion and exercise the capacity boundary.",
     "slow-query-regression": "Check indexed lookup and measure p95 for both hits and misses.",
 }
+
+
+@contextmanager
+def candidate_tree(folder):
+    """The exact generated source underlies both CI runs and digest lookups."""
+    with TemporaryDirectory(prefix="aegis-repair-") as work:
+        tree = Path(work)
+        candidate, _ = synthesize((folder / "broken/app.py").read_text("utf8"))
+        (tree / "app.py").write_bytes(candidate.encode())
+        yield tree
 
 
 def terms(text):
@@ -92,7 +105,8 @@ def coverage():
     summary = {}
     for name in ADVICE:
         folder = CATALOG / name
-        digest = hackdays.semantic(folder / "broken", folder / "healthy", folder / "contract.py")["approval_sha256"]
+        with candidate_tree(folder) as candidate:
+            digest = hackdays.semantic(folder / "broken", candidate, folder / "contract.py")["approval_sha256"]
         item = receipt("docker", name, digest)
         if item:
             entry = summary.setdefault("docker", {"scenarios": [], "run": item["run"]})

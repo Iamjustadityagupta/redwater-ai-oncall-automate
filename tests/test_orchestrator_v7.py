@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from oncall import backend_v68 as b68, github_review as pr, orchestrator as orch
+from conftest import run_local_cases
 
 try:
     from fastapi.testclient import TestClient
@@ -89,12 +90,20 @@ class OrchestratorTests(unittest.TestCase):
         v = orch._verify_proposal(prop_dir, sc["folder"] / "contract.py", m["approval_sha256"], sandbox="local")
         self.assertEqual(v["status"], "CONTRACT_PASSED_REVIEW_ONLY")
 
-        plan, diff, _ = pr.plan_generic(prop_dir, "owner/repo", "services/orders/app.py", scenario_id="bad-dependency-schema")
+        with self.assertRaisesRegex(ValueError, "canary"):
+            pr.plan_generic(prop_dir, "owner/repo", "services/orders/app.py", scenario_id="bad-dependency-schema")
+        with patch.object(orch.hd, "keploy_replay", side_effect=run_local_cases):
+            run, folder = orch.run_incident("bad-dependency-schema", output=self.runs, sandbox="local",
+                                            keploy_command="candidate")
+        prop_dir = folder / "proposal"
+        plan, _ = orch.plan_incident_pr(run["id"], "owner/repo", runs_dir=self.runs, target_path="services/orders/app.py")
+        diff = run["repair"]["diff"]
         self.assertEqual(plan["status"], "AWAITING_PUBLICATION_APPROVAL")
         self.assertIn("isinstance", diff)
 
         with self.assertRaises(ValueError):
-            pr.publish_generic(prop_dir, "owner/repo", "services/orders/app.py", plan["approval_sha256"], allow_external=False)
+            pr.publish_generic(prop_dir, "owner/repo", "services/orders/app.py", plan["approval_sha256"],
+                               scenario_id="bad-dependency-schema", allow_external=False)
 
         calls = []
 
@@ -114,16 +123,12 @@ class OrchestratorTests(unittest.TestCase):
                 return {"draft": True, "number": 42}
             return {}
 
-        res = pr.publish_generic(
-            prop_dir,
-            "owner/repo",
-            "services/orders/app.py",
-            plan["approval_sha256"],
-            allow_external=True,
-            scenario_id="bad-dependency-schema",
-            request=fake_api,
-            verify_fn=lambda d: v,
+        res, updated = orch.publish_incident_pr(
+            run["id"], "owner/repo", plan["approval_sha256"], runs_dir=self.runs,
+            target_path="services/orders/app.py", sandbox="local", allow_external=True, request=fake_api,
         )
+        self.assertTrue(updated["proof_integrity"]["valid"])
+        self.assertTrue(orch.recalculate(folder)["valid"])
         self.assertEqual(res["status"], "DRAFT_PR_CREATED")
         self.assertEqual(res["number"], 42)
         self.assertTrue(any("/pulls" in ep for _, ep in calls))

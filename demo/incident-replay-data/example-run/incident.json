@@ -1,62 +1,67 @@
 {
-  "id": "9bbd8be529ae",
+  "id": "2c337bb1f421",
   "status": "RESOLVED",
-  "started_at": "2026-11-23T12:57:15.738516+00:00",
+  "started_at": "2026-12-18T17:57:30.938656+00:00",
   "mode": "deterministic fixture repair; no AI calls",
   "execution": "Only bundled trusted fixture code runs locally. Imported evidence is never executed.",
   "timeline": [
     {
-      "time": "2026-11-23T12:57:16.843937+00:00",
+      "time": "2026-12-18T17:57:31.295316+00:00",
       "stage": "BASELINE",
       "detail": "10 valid checkout requests passed"
     },
     {
-      "time": "2026-11-23T12:57:17.496846+00:00",
+      "time": "2026-12-18T17:57:31.432876+00:00",
       "stage": "FAULT_INJECTED",
       "detail": "Deployed bundled missing-quantity regression"
     },
     {
-      "time": "2026-11-23T12:57:18.387298+00:00",
+      "time": "2026-12-18T17:57:31.874662+00:00",
       "stage": "DETECTED",
       "detail": "Error rate >=20% in two consecutive 10-request windows; opened one incident"
     },
     {
-      "time": "2026-11-23T12:57:18.438606+00:00",
+      "time": "2026-12-18T17:57:31.882303+00:00",
       "stage": "DIAGNOSED",
-      "detail": "Known fixture rule matched real KeyError stack traces"
+      "detail": "Evidence-linked investigation completed; only approved fixture repair is executable"
     },
     {
-      "time": "2026-11-23T12:57:18.997920+00:00",
+      "time": "2026-12-18T17:57:31.992114+00:00",
       "stage": "REPRODUCED",
       "detail": "Protected contract failed on missing quantity before patch"
     },
     {
-      "time": "2026-11-23T12:57:19.373474+00:00",
+      "time": "2026-12-18T17:57:32.158761+00:00",
       "stage": "VERIFIED",
       "detail": "All eight protected contract cases passed"
     },
     {
-      "time": "2026-11-23T12:57:19.398964+00:00",
+      "time": "2026-12-18T17:57:32.165021+00:00",
       "stage": "POLICY_ALLOWED",
       "detail": "Approved exact fixture change for local staging; candidate digest checked"
     },
     {
-      "time": "2026-11-23T12:57:20.643264+00:00",
+      "time": "2026-12-18T17:57:32.320490+00:00",
+      "stage": "REPLAY_PASSED",
+      "detail": "Replayed the failing checkout on the candidate"
+    },
+    {
+      "time": "2026-12-18T17:57:32.610343+00:00",
       "stage": "CANARY_STARTED",
       "detail": "Authorized local candidate receives 20% of synthetic traffic; reference receives 80%"
     },
     {
-      "time": "2026-11-23T12:57:24.414370+00:00",
+      "time": "2026-12-18T17:57:34.431425+00:00",
       "stage": "RECOVERY_DECISION",
       "detail": "PASS: Declare verified in local staging"
     },
     {
-      "time": "2026-11-23T12:57:24.433997+00:00",
+      "time": "2026-12-18T17:57:34.435983+00:00",
       "stage": "RESOLVED",
       "detail": "Tests, correctness, error, latency and traffic gates passed in the local observation window"
     },
     {
-      "time": "2026-11-23T12:57:24.480865+00:00",
+      "time": "2026-12-18T17:57:34.446373+00:00",
       "stage": "FINISHED",
       "detail": "Demo processes stopped; evidence and report retained"
     }
@@ -66,10 +71,10 @@
     "server_errors": 0,
     "correct_responses": 10,
     "error_rate": 0.0,
-    "observation_seconds": 0.429,
-    "p95_latency_ms": 30.171,
+    "observation_seconds": 0.219,
+    "p95_latency_ms": 3.129,
     "latency_samples": 10,
-    "throughput_rps": 23.32
+    "throughput_rps": 45.71
   },
   "alert_windows": [
     {
@@ -77,51 +82,124 @@
       "server_errors": 5,
       "correct_responses": 5,
       "error_rate": 0.5,
-      "observation_seconds": 0.408,
-      "p95_latency_ms": 29.842,
+      "observation_seconds": 0.218,
+      "p95_latency_ms": 2.728,
       "latency_samples": 10,
-      "throughput_rps": 24.52
+      "throughput_rps": 45.92
     },
     {
       "requests": 10,
       "server_errors": 5,
       "correct_responses": 5,
       "error_rate": 0.5,
-      "observation_seconds": 0.45,
-      "p95_latency_ms": 29.195,
+      "observation_seconds": 0.218,
+      "p95_latency_ms": 2.735,
       "latency_samples": 10,
-      "throughput_rps": 22.25
+      "throughput_rps": 45.94
     }
   ],
-  "failure_metrics": "# TYPE checkout_requests_total counter\ncheckout_requests_total 20\n# TYPE checkout_errors_total counter\ncheckout_errors_total 10\n",
+  "failure_metrics": "# TYPE checkout_requests_total counter\ncheckout_requests_total 21\n# TYPE checkout_errors_total counter\ncheckout_errors_total 11\n",
   "evidence": [
     {
       "id": "E1",
       "path": "failure.jsonl",
-      "sha256": "c6dd18da8d12178ccd9dd87627cad1dff21d33fd3b9ec4e1ca355dd7edfd9b60"
+      "sha256": "68db51fa427141e58d32c224431bba27972d4bf07fa49ad8df7a9f54a9bdf946"
     },
     {
       "id": "E2",
-      "path": "broken\\app.py",
-      "sha256": "557323f58d9c83c80f5bd65ffcc74baf46660064b414838e9344eeb92028e952"
+      "path": "broken/app.py",
+      "sha256": "b15663f580e9e9a479b1bc8af75f68e36d44ddb592410632afe2a70986733d48"
     },
     {
       "id": "E3",
       "path": "recent-change.txt",
-      "sha256": "2228666fe6c3af3eb44c978381e5286d9e4caf8ddb7ee805a388ba20b1ab1782"
+      "sha256": "2255314b19f88df125610df16da3c575f02eee5a553320e0f9c5cc41b6070006"
     }
   ],
+  "investigation": {
+    "triage": {
+      "severity": "SEV2",
+      "observed_error_rate": 0.5
+    },
+    "diagnosis": {
+      "suspected_cause": "Bad deployment replaced optional quantity default with required dictionary lookup",
+      "evidence_ids": [
+        "E1",
+        "E2",
+        "E3"
+      ],
+      "next_check": "Run protected checkout contract against affected version",
+      "provider": "deterministic evidence rule",
+      "proposed_fix": "Restore optional quantity default",
+      "critic": "Citations exist; reproducible contract still required"
+    },
+    "graph": {
+      "nodes": [
+        {
+          "id": "E1",
+          "label": "failure.jsonl",
+          "kind": "observation"
+        },
+        {
+          "id": "E2",
+          "label": "broken/app.py",
+          "kind": "observation"
+        },
+        {
+          "id": "E3",
+          "label": "recent-change.txt",
+          "kind": "observation"
+        },
+        {
+          "id": "H1",
+          "label": "Missing quantity regression",
+          "kind": "hypothesis"
+        }
+      ],
+      "edges": [
+        {
+          "source": "E1",
+          "target": "H1",
+          "relation": "supports"
+        },
+        {
+          "source": "E2",
+          "target": "H1",
+          "relation": "supports"
+        },
+        {
+          "source": "E3",
+          "target": "H1",
+          "relation": "supports"
+        }
+      ],
+      "notice": "Hypothesis links are not proof of causation"
+    },
+    "plan": {
+      "strategy": "known-fixture-patch",
+      "target": "app.py",
+      "scope": "local-staging",
+      "runbook": "checkout-default-quantity"
+    },
+    "risk": {
+      "risk": "bounded-local",
+      "recommendation": "request-policy-check"
+    },
+    "external_advisory": false
+  },
   "diagnosis": {
-    "provider": "explicit deterministic demo rule",
+    "suspected_cause": "Bad deployment replaced optional quantity default with required dictionary lookup",
     "evidence_ids": [
       "E1",
       "E2",
       "E3"
     ],
-    "suspected_cause": "Bad deployment replaced optional quantity default with required dictionary lookup",
-    "next_check": "Run protected checkout contract against affected version"
+    "next_check": "Run protected checkout contract against affected version",
+    "provider": "deterministic evidence rule",
+    "proposed_fix": "Restore optional quantity default",
+    "critic": "Citations exist; reproducible contract still required"
   },
-  "verification_contract_sha256": "4bd3169727a1d8bcdb206650fe37a6648a5a4278fe38d3dfc2ef0dc9a1e7e0e3",
+  "verification_contract_sha256": "c6e745fb3d64adaa69dc964b228da3b34327a882e0246e05765ab229d05b9b32",
   "before_tests": {
     "passed": false,
     "exit_code": 1,
@@ -148,26 +226,43 @@
     "policy": "controlled-checkout-v1",
     "environment": "local-staging"
   },
+  "replay": {
+    "input": {
+      "items": [
+        {
+          "unit_price_cents": 250
+        }
+      ]
+    },
+    "baseline_status": 500,
+    "status": 200,
+    "response": {
+      "total_cents": 250,
+      "currency": "INR"
+    },
+    "candidate_sha256": "832ddc697b060de0fd95eeea0869a5f39ef1a60d1028aba13e88c2fca01e9ed6",
+    "passed": true
+  },
   "canary": {
     "candidate": {
       "requests": 30,
       "server_errors": 0,
       "correct_responses": 30,
       "error_rate": 0.0,
-      "observation_seconds": 3.71,
-      "p95_latency_ms": 43.901,
+      "observation_seconds": 1.815,
+      "p95_latency_ms": 3.255,
       "latency_samples": 30,
-      "throughput_rps": 8.09
+      "throughput_rps": 16.53
     },
     "reference": {
       "requests": 120,
       "server_errors": 0,
       "correct_responses": 120,
       "error_rate": 0.0,
-      "observation_seconds": 3.71,
-      "p95_latency_ms": 31.29,
+      "observation_seconds": 1.815,
+      "p95_latency_ms": 3.899,
       "latency_samples": 120,
-      "throughput_rps": 32.35
+      "throughput_rps": 66.11
     },
     "candidate_share": 0.2,
     "routing": "Local sequential synthetic traffic driver"
@@ -177,10 +272,10 @@
     "server_errors": 0,
     "correct_responses": 30,
     "error_rate": 0.0,
-    "observation_seconds": 3.71,
-    "p95_latency_ms": 43.901,
+    "observation_seconds": 1.815,
+    "p95_latency_ms": 3.255,
     "latency_samples": 30,
-    "throughput_rps": 8.09
+    "throughput_rps": 16.53
   },
   "recovery_metrics": "# TYPE checkout_requests_total counter\ncheckout_requests_total 30\n# TYPE checkout_errors_total counter\ncheckout_errors_total 0\n",
   "postdeploy_fault_injected": false,
@@ -204,7 +299,7 @@
       {
         "name": "Observation window",
         "state": "PASS",
-        "observed": 3.71,
+        "observed": 1.815,
         "required": ">= 1.0s"
       },
       {
@@ -222,7 +317,7 @@
       {
         "name": "p95 latency",
         "state": "PASS",
-        "observed": 43.901,
+        "observed": 3.255,
         "required": "<= 200.0ms"
       }
     ],
@@ -256,7 +351,7 @@
       {
         "name": "Observation window",
         "state": "PASS",
-        "observed": 3.71,
+        "observed": 1.815,
         "required": ">= 1.0s"
       },
       {
@@ -274,7 +369,7 @@
       {
         "name": "p95 latency",
         "state": "PASS",
-        "observed": 31.29,
+        "observed": 3.899,
         "required": "<= 200.0ms"
       }
     ],
@@ -289,7 +384,7 @@
     "action": "Declare verified in local staging",
     "scope": "Local synthetic canary; thresholds are demo policy, not a production SLO or statistical guarantee"
   },
-  "elapsed_seconds": 8.729,
-  "finished_at": "2026-11-23T12:57:24.480079+00:00",
+  "elapsed_seconds": 3.504,
+  "finished_at": "2026-12-18T17:57:34.446361+00:00",
   "service_stopped_after_demo": true
 }

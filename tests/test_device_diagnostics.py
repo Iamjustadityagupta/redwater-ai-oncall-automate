@@ -89,11 +89,20 @@ def test_automatic_fallback_only_for_model_failure(tmp_path,monkeypatch):
     def unavailable(*args,**kwargs):
         raise orch.gateway.AIError("private provider detail")
     monkeypatch.setattr(orch.b68,"prepare",unavailable)
+    # Auto now checks source rules first. A recognized edit never contacts the model.
+    local=orch._prepare_proposal(scenario,tmp_path/"recognized",provider="auto")
+    assert local["attempts"] == [] and local["ai"]["provider"] == "source-rewrite"
+    original = orch.synthesize
+    def miss_first(source):
+        monkeypatch.setattr(orch, "synthesize", original)
+        raise ValueError("unrecognized")
+    monkeypatch.setattr(orch, "synthesize", miss_first)
     result=orch._prepare_proposal(scenario,tmp_path/"fallback",provider="auto")
     assert result["attempts"][0]["status"]=="FALLBACK"
     assert "private provider detail" not in json.dumps(result)
     def io_failure(*args,**kwargs):
         raise OSError("disk write failed")
     monkeypatch.setattr(orch.b68,"prepare",io_failure)
+    monkeypatch.setattr(orch, "synthesize", miss_first)
     with pytest.raises(OSError):
         orch._prepare_proposal(scenario,tmp_path/"blocked",provider="auto")

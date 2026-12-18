@@ -44,8 +44,8 @@ def test_every_contract_and_negative_drill(catalog, verifier):
         assert data["runner"] == "hosted_docker_container"
         assert data["approval_sha256"] == digest
         assert data["baseline"] == client.FAIL
-        assert data["candidate"] == (client.PASS if candidate.name == "healthy" else client.FAIL)
-        assert (data["status"] == "CONTRACT_PASSED_REVIEW_ONLY") == (candidate.name == "healthy")
+        assert data["candidate"] == (client.PASS if candidate.name == "synthesized" else client.FAIL)
+        assert (data["status"] == "CONTRACT_PASSED_REVIEW_ONLY") == (candidate.name == "synthesized")
         ids.add(data["execution_id"])
     assert len(ids) == 12
 

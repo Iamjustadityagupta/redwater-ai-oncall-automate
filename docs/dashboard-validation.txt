@@ -1,0 +1,39 @@
+Windows dashboard checks
+
+node node_modules/typescript/bin/tsc --noEmit
+0 diagnostics
+
+
+> aegis-omega-command-center@0.1.0 build
+> next build
+
+   ▲ Next.js 15.5.29
+   - Experiments (use with caution):
+     · proxyTimeout: 240000
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 6.0s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/4) ...
+   Generating static pages (1/4) 
+   Generating static pages (2/4) 
+   Generating static pages (3/4) 
+ ✓ Generating static pages (4/4)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                    35.3 kB         138 kB
+└ ○ /_not-found                            996 B         104 kB
++ First Load JS shared by all             103 kB
+  ├ chunks/255-73938ce8a8eac1ad.js       46.6 kB
+  ├ chunks/4bd1b696-c023c6e3521b1417.js  54.2 kB
+  └ other shared chunks (total)          1.97 kB
+
+
+○  (Static)  prerendered as static content
+
+
+node apps/command-center/check-approvals.cjs
+Rendered 7 review screens. Historical publication and planning controls stayed disabled.

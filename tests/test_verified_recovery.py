@@ -40,7 +40,7 @@ def check_recovery(client, incident):
     assert not any(row["stage"] == "ESCALATED" for row in incident["timeline"])
     assert [w["error_rate"] for w in incident["alert_windows"]] == [.5, .5]
     assert 'item.get("quantity", 1)' in incident["repair"]["diff"]
-    assert incident["repair"]["patch_provider"] == "deterministic-fixture"
+    assert incident["repair"]["patch_provider"] == "source-rewrite"
     assert incident["repair"]["model_generated"] is False
     assert incident["after_tests"]["baseline"] == {"exit_code": 1, "contract_marker": True}
     assert incident["after_tests"]["candidate"] == {"exit_code": 0, "contract_marker": True}

@@ -1,0 +1,23 @@
+{
+  "status": "AWAITING_EXACT_DIGEST_APPROVAL",
+  "approval_sha256": "3ae2d8ecacf3460d9cb51603beb772f4d3c6b0e7fbe7e6525aaf3168bbe38fc2",
+  "baseline_sha256": "e6b0983aab05a79436e33fc91ad38edffd967cb3d99f2a61268ccdde3da1f8ae",
+  "candidate_sha256": "17c9ab409d6f48e90e86b7cdeac1d733ee2213b1c43c27e97f4548407a5723af",
+  "adapter": "generic-python-v1",
+  "path": "app.py",
+  "contract_sha256": "ecc3c1827b289ef1e11137c074d8674f64b0647b6f5e11f90a05d1cff335522f",
+  "diff_sha256": "167312509680d232119f2a258e508da10e18eeff40c969c3ded3e0cc440b6521",
+  "ai": {
+    "provider": "source-rewrite",
+    "mode": "offline"
+  },
+  "derivation": {
+    "rule": "normalize-money",
+    "start_line": 18,
+    "end_line": 20,
+    "reason": "An amount reaches addition without unwrapping the structured representation.",
+    "origin": "broken-source-ast"
+  },
+  "attempts": [],
+  "automatic_authority": false
+}

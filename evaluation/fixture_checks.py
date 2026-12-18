@@ -8,6 +8,7 @@ import subprocess
 import urllib.request
 
 from oncall import hackdays as hd
+from oncall.fixture_runtime import candidate_tree
 
 CATALOG = Path(__file__).resolve().parents[1] / "demo" / "fault-injection" / "catalog"
 MODELS = {"ollama": "qwen2.5-coder:1.5b", "docker-model": os.getenv("DMR_MODEL", "ai/smollm2")}
@@ -20,9 +21,9 @@ def post(url, data):
         return json.load(response)
 
 
-def review(engine, path):
-    before, after = [(path / name / "app.py").read_text("utf8").splitlines()
-                     for name in ("broken", "healthy")]
+def review(engine, path, candidate):
+    before, after = [(tree / "app.py").read_text("utf8").splitlines()
+                     for tree in (path / "broken", candidate)]
     diff = "\n".join(difflib.unified_diff(before, after, n=2, lineterm=""))
     prompt = ("Review this Python change. Explain in one short sentence what the patch fixes "
               "and suggest a test input. Do not invent test names or files. Use plain English.\n" + diff)
@@ -46,7 +47,12 @@ def review(engine, path):
 
 
 def check(engine, path):
-    args = (path / "broken", path / "healthy", path / "contract.py")
+    with candidate_tree(path) as candidate:
+        return check_candidate(engine, path, candidate)
+
+
+def check_candidate(engine, path, candidate):
+    args = (path / "broken", candidate, path / "contract.py")
     digest = hd.semantic(*args)["approval_sha256"]
     if engine == "docker":
         result = hd.semantic(*args, digest)
@@ -56,7 +62,7 @@ def check(engine, path):
                                          "--format", "{{.Id}}"], text=True).strip()
         details = {"image": image, "baseline": result["baseline"], "candidate": result["candidate"]}
     else:
-        details = review(engine, path)
+        details = review(engine, path, candidate)
     return {"approval_sha256": digest, **details}
 
 

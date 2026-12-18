@@ -1,0 +1,24 @@
+--- a/app.py
++++ b/app.py
+@@ -17,15 +17,14 @@
+     if not isinstance(skus, list) or not skus:
+         raise ValueError("skus must be a nonempty list")
+     matched = []
++    price_index = {}
++    for row in CATALOG_ROWS:
++        price_index.setdefault(row["sku"], row["price_cents"])
+     for sku in skus:
+         if not isinstance(sku, str):
+-            raise ValueError("sku must be a string")
+-        # BUG: unindexed full scan with per-item DB query delay (~90ms per item)
+-        time.sleep(0.09)
+-        for row in CATALOG_ROWS:
+-            if row["sku"] == sku:
+-                matched.append(row["price_cents"])
+-                break
++            raise ValueError('sku must be a string')
++        if sku in price_index:
++            matched.append(price_index[sku])
+     return {"count": len(matched), "prices_cents": matched}
+ 
+ 

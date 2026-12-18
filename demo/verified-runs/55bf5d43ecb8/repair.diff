@@ -1,0 +1,11 @@
+--- a/app.py
++++ b/app.py
+@@ -14,7 +14,7 @@
+     subtotal = payload.get("subtotal_cents")
+     if type(subtotal) is not int or subtotal < 0:
+         raise ValueError("subtotal_cents must be a nonnegative integer")
+-    tax_bps = os.getenv("AEGIS_TAX_BPS", "800")  # BUG: env var is str, must be int
++    tax_bps = int(os.getenv('AEGIS_TAX_BPS', '800'))
+     tax = (subtotal * tax_bps) // 10000
+     return {"subtotal_cents": subtotal, "tax_cents": tax, "total_cents": subtotal + tax}
+ 

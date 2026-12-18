@@ -1,0 +1,22 @@
+{
+  "records": [
+    {
+      "id": "OBS",
+      "path": "observations.txt",
+      "text": "Window 1: 10 probes, 5 server errors, 5 incorrect responses, p95 24.938 ms (budget 200.0 ms).\nWindow 2: 10 probes, 5 server errors, 5 incorrect responses, p95 1.244 ms (budget 200.0 ms).",
+      "sha256": "82587c621a1993d97e01397eac08459c13550f296ecc1b12c569905f36e44b97"
+    },
+    {
+      "id": "TRACE",
+      "path": "failure-sample.jsonl",
+      "text": "{\"body\": {\"error\": \"internal error\", \"request_id\": \"db4d36cd405943d2aca6d98ef7ca98b2\"}, \"latency_ms\": 1.506, \"payload\": {\"lines\": [{\"amount\": {\"cents\": 300}}, {\"amount\": 200}]}, \"status\": 500}\n{\"body\": {\"error\": \"internal error\", \"request_id\": \"84e541b9472146cd949b837213663839\"}, \"latency_ms\": 1.193, \"payload\": {\"lines\": [{\"amount\": {\"cents\": 300}}, {\"amount\": 200}]}, \"status\": 500}\n{\"body\": {\"error\": \"internal error\", \"request_id\": \"db4d36cd405943d2aca6d98ef7ca98b2\"}, \"latency_ms\": 1.506, \"payload\": {\"lines\": [{\"amount\": {\"cents\": 300}}, {\"amount\": 200}]}, \"status\": 500}",
+      "sha256": "66da28935bff5bc7bbc34a45152d012a11c6de654164dd0480a5cbe612a3fa8e"
+    },
+    {
+      "id": "SRC",
+      "path": "process.py",
+      "text": "def process(payload):\n    lines = payload.get('lines')\n    if not isinstance(lines, list) or not lines:\n        raise ValueError('lines must be a nonempty list')\n    total = 0\n    for line in lines:\n        amt = line['amount']\n        if type(amt) is bool:\n            raise ValueError('amount cannot be bool')\n        total += amt\n    return {'sum_cents': total}",
+      "sha256": "13a9a025faa03163f8c27e9f9ba7e7cbf360ffa7f9e8902d2bb1237a49c5ab3d"
+    }
+  ]
+}

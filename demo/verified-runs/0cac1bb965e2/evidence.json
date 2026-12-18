@@ -1,0 +1,22 @@
+{
+  "records": [
+    {
+      "id": "OBS",
+      "path": "observations.txt",
+      "text": "Window 1: 10 probes, 5 server errors, 5 incorrect responses, p95 35.694 ms (budget 200.0 ms).\nWindow 2: 10 probes, 5 server errors, 5 incorrect responses, p95 7.104 ms (budget 200.0 ms).",
+      "sha256": "e911958501d31ae8c50044a7bc5c067d5245165fb5a14985c657206e38e6d6a7"
+    },
+    {
+      "id": "TRACE",
+      "path": "failure-sample.jsonl",
+      "text": "{\"body\": {\"error\": \"internal error\", \"request_id\": \"85cdf446081940f099ed805b8e29ae4b\"}, \"latency_ms\": 1.675, \"payload\": {\"orders_cents\": []}, \"status\": 500}\n{\"body\": {\"error\": \"internal error\", \"request_id\": \"b3305bcadc5c495196026e2515aa9bfb\"}, \"latency_ms\": 1.145, \"payload\": {\"orders_cents\": []}, \"status\": 500}\n{\"body\": {\"error\": \"internal error\", \"request_id\": \"85cdf446081940f099ed805b8e29ae4b\"}, \"latency_ms\": 1.675, \"payload\": {\"orders_cents\": []}, \"status\": 500}",
+      "sha256": "3352082273c8f8dede57a085dae4ba2a77a1e8f293e6c71a57bbd9cbc47173a8"
+    },
+    {
+      "id": "SRC",
+      "path": "process.py",
+      "text": "def process(payload):\n    orders = payload.get('orders_cents')\n    if not isinstance(orders, list):\n        raise ValueError('orders_cents must be a list')\n    for amt in orders:\n        if type(amt) is not int or amt < 0:\n            raise ValueError('order amounts must be nonnegative integers')\n    total = sum(orders)\n    avg = total // len(orders)\n    return {'count': len(orders), 'total_cents': total, 'avg_cents': avg}",
+      "sha256": "6eeb5787975bf586efc1da2db91eb0208a93754bf57d15f3d52946c6f82380e5"
+    }
+  ]
+}

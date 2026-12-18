@@ -1,0 +1,373 @@
+{
+  "id": "1bda5c4b31d1",
+  "scenario_id": "slow-query-regression",
+  "scenario_title": "N+1 unindexed lookup latency regression in catalog",
+  "category": "slow-query",
+  "service": "catalog",
+  "status": "RESOLVED",
+  "started_at": "2026-12-18T18:09:01.754814+00:00",
+  "postdeploy_fault_injected": false,
+  "provider": "offline",
+  "timeline": [
+    {
+      "time": "2026-12-18T18:09:01.935677+00:00",
+      "stage": "BASELINE",
+      "detail": "10 baseline requests passed on catalog"
+    },
+    {
+      "time": "2026-12-18T18:09:02.067786+00:00",
+      "stage": "FAULT_INJECTED",
+      "detail": "Injected slow-query fault: N+1 unindexed lookup latency regression in catalog"
+    },
+    {
+      "time": "2026-12-18T18:09:07.652119+00:00",
+      "stage": "DETECTED",
+      "detail": "Alert fired on catalog (errors=0/10, p95=288.453ms)"
+    },
+    {
+      "time": "2026-12-18T18:09:07.658638+00:00",
+      "stage": "DIAGNOSED",
+      "detail": "Suspected cause: Repeated catalog scans may cause per-item latency."
+    },
+    {
+      "time": "2026-12-18T18:09:07.665577+00:00",
+      "stage": "PATCH_PROPOSED",
+      "detail": "Generated candidate patch (digest bf45199f9340)"
+    },
+    {
+      "time": "2026-12-18T18:09:08.763877+00:00",
+      "stage": "VERIFIED",
+      "detail": "Contract passed (bounded_ast_interpreter); baseline failed, candidate passed"
+    },
+    {
+      "time": "2026-12-18T18:09:08.922021+00:00",
+      "stage": "REPLAY_PASSED",
+      "detail": "Replayed 20 HTTP requests on the approved candidate"
+    },
+    {
+      "time": "2026-12-18T18:09:09.180266+00:00",
+      "stage": "CANARY_STARTED",
+      "detail": "Canary routing 20% candidate / 80% reference"
+    },
+    {
+      "time": "2026-12-18T18:09:10.198047+00:00",
+      "stage": "RECOVERY_DECISION",
+      "detail": "PASS: Declare verified in local staging"
+    },
+    {
+      "time": "2026-12-18T18:09:10.202257+00:00",
+      "stage": "RESOLVED",
+      "detail": "Verified recovery on catalog in 8.45s"
+    },
+    {
+      "time": "2026-12-18T18:09:10.221380+00:00",
+      "stage": "FINISHED",
+      "detail": "Replay services stopped; sealing recovery proof"
+    }
+  ],
+  "sponsor_receipts": {
+    "github": {
+      "status": "SKIPPED_NO_REPO"
+    },
+    "olostep": {
+      "provider": "Olostep",
+      "status": "SKIPPED_CONSENT_OR_OFFLINE"
+    },
+    "keploy": {
+      "status": "SKIPPED_NOT_CONFIGURED",
+      "proposal_sha256": "bf45199f9340f5c2a99421c292450a620849193b4a005815c7812b8581f86925"
+    },
+    "slack_preview": {
+      "text": "Aegis incident `1bda5c4b31d1` (slow-query-regression): *RESOLVED* | Root cause: Repeated catalog scans may cause per-item latency. | Duration: 8.466s",
+      "unfurl_links": false,
+      "unfurl_media": false
+    },
+    "n8n": {
+      "status": "SKIPPED_CONSENT_OR_OFFLINE"
+    }
+  },
+  "keploy_required": false,
+  "recovery_plan": {
+    "alternate_gemini": false,
+    "known_repair": false,
+    "sandbox": "auto"
+  },
+  "baseline": {
+    "requests": 10,
+    "server_errors": 0,
+    "failed_assertions": 0,
+    "correct_responses": 10,
+    "error_rate": 0.0,
+    "observation_seconds": 0.06,
+    "p95_latency_ms": 1.125,
+    "latency_samples": 10,
+    "throughput_rps": 167.7
+  },
+  "alert_windows": [
+    {
+      "requests": 10,
+      "server_errors": 0,
+      "failed_assertions": 0,
+      "correct_responses": 10,
+      "error_rate": 0.0,
+      "observation_seconds": 2.782,
+      "p95_latency_ms": 279.823,
+      "latency_samples": 10,
+      "throughput_rps": 3.59
+    },
+    {
+      "requests": 10,
+      "server_errors": 0,
+      "failed_assertions": 0,
+      "correct_responses": 10,
+      "error_rate": 0.0,
+      "observation_seconds": 2.797,
+      "p95_latency_ms": 288.453,
+      "latency_samples": 10,
+      "throughput_rps": 3.57
+    }
+  ],
+  "latency_budget_ms": 100.0,
+  "failure_metrics": "# TYPE requests_total counter\nrequests_total 20\n# TYPE errors_total counter\nerrors_total 0\n",
+  "evidence": [
+    {
+      "id": "OBS",
+      "path": "observations.txt",
+      "sha256": "741d58f144f9daa2613cedd8b9361272247dd3a9e995edf653fbc24acf8f58eb"
+    },
+    {
+      "id": "TRACE",
+      "path": "failure-sample.jsonl",
+      "sha256": "223523fc981c11d1753cbd76cebb5430fd8ec4d6abbbc1f041f99d2bbc39df9e"
+    },
+    {
+      "id": "SRC",
+      "path": "process.py",
+      "sha256": "b3569f695828b78c7985356190607ef42ef1e5fd62539574f48c67bab46d2c45"
+    }
+  ],
+  "diagnosis": {
+    "suspected_cause": "Repeated catalog scans may cause per-item latency.",
+    "proposed_fix": "Create an index once per batch.",
+    "evidence_ids": [
+      "TRACE"
+    ],
+    "next_check": "Compare the captured requests with the protected contract.",
+    "mode": "request-analysis",
+    "grade": {
+      "method": "cause-rubric-v1",
+      "predicted": "repeated_scan",
+      "expected": "repeated_scan",
+      "cited": true,
+      "verdict": "matched",
+      "correct": true
+    },
+    "diagnosed_correctly": true,
+    "observations": [
+      "Window 1: 10 probes, 0 server errors, 0 incorrect responses, p95 279.823 ms (budget 100.0 ms).",
+      "Window 2: 10 probes, 0 server errors, 0 incorrect responses, p95 288.453 ms (budget 100.0 ms)."
+    ]
+  },
+  "verification_contract_sha256": "769b68618da82a9922b5975e89968b8556be9936674c3313c04777876d33c408",
+  "repair": {
+    "kind": "generic-python-v1",
+    "derivation": {
+      "rule": "batch-index",
+      "start_line": 20,
+      "end_line": 28,
+      "reason": "A delayed scan for each key repeats work. Index once per batch, retaining first matches.",
+      "origin": "broken-source-ast"
+    },
+    "approval_sha256": "bf45199f9340f5c2a99421c292450a620849193b4a005815c7812b8581f86925",
+    "candidate_sha256": "61abcbbcf90c92c510298347688b28d35b45ae3f8c04e8d5bd52989fe241c2c9",
+    "diff": "--- a/app.py\n+++ b/app.py\n@@ -17,15 +17,14 @@\n     if not isinstance(skus, list) or not skus:\n         raise ValueError(\"skus must be a nonempty list\")\n     matched = []\n+    price_index = {}\n+    for row in CATALOG_ROWS:\n+        price_index.setdefault(row[\"sku\"], row[\"price_cents\"])\n     for sku in skus:\n         if not isinstance(sku, str):\n-            raise ValueError(\"sku must be a string\")\n-        # BUG: unindexed full scan with per-item DB query delay (~90ms per item)\n-        time.sleep(0.09)\n-        for row in CATALOG_ROWS:\n-            if row[\"sku\"] == sku:\n-                matched.append(row[\"price_cents\"])\n-                break\n+            raise ValueError('sku must be a string')\n+        if sku in price_index:\n+            matched.append(price_index[sku])\n     return {\"count\": len(matched), \"prices_cents\": matched}\n \n \n",
+    "model_generated": false,
+    "patch_provider": "source-rewrite"
+  },
+  "after_tests": {
+    "passed": true,
+    "status": "CONTRACT_PASSED_REVIEW_ONLY",
+    "runner": "bounded_ast_interpreter",
+    "baseline": {
+      "exit_code": 1,
+      "contract_marker": true
+    },
+    "candidate": {
+      "exit_code": 0,
+      "contract_marker": true
+    }
+  },
+  "replay": {
+    "engine": "http-capture-v1",
+    "passed": true,
+    "requests": 20,
+    "before": {
+      "failed": 0,
+      "p95_ms": 279.78
+    },
+    "after": {
+      "failed": 0,
+      "p95_ms": 1.215
+    },
+    "trace_sha256": "587726827a5a303b297522bb2f60192ffe095c7e0d2b54e13914b9aa396ae85d",
+    "incident_id": "1bda5c4b31d1",
+    "candidate_sha256": "61abcbbcf90c92c510298347688b28d35b45ae3f8c04e8d5bd52989fe241c2c9",
+    "proposal_sha256": "bf45199f9340f5c2a99421c292450a620849193b4a005815c7812b8581f86925"
+  },
+  "canary": {
+    "candidate": {
+      "requests": 31,
+      "server_errors": 0,
+      "failed_assertions": 0,
+      "correct_responses": 31,
+      "error_rate": 0.0,
+      "observation_seconds": 1.013,
+      "p95_latency_ms": 1.907,
+      "latency_samples": 31,
+      "throughput_rps": 30.62
+    },
+    "reference": {
+      "requests": 124,
+      "server_errors": 0,
+      "failed_assertions": 0,
+      "correct_responses": 124,
+      "error_rate": 0.0,
+      "observation_seconds": 1.013,
+      "p95_latency_ms": 1.815,
+      "latency_samples": 124,
+      "throughput_rps": 122.46
+    },
+    "candidate_share": 0.2,
+    "routing": "Local sequential synthetic canary (20% candidate / 80% reference)"
+  },
+  "recovery": {
+    "requests": 31,
+    "server_errors": 0,
+    "failed_assertions": 0,
+    "correct_responses": 31,
+    "error_rate": 0.0,
+    "observation_seconds": 1.013,
+    "p95_latency_ms": 1.907,
+    "latency_samples": 31,
+    "throughput_rps": 30.62
+  },
+  "recovery_metrics": "# TYPE requests_total counter\nrequests_total 31\n# TYPE errors_total counter\nerrors_total 0\n",
+  "recovery_proof": {
+    "decision": "PASS",
+    "passed": true,
+    "gates": [
+      {
+        "name": "Protected tests",
+        "state": "PASS",
+        "observed": true,
+        "required": true
+      },
+      {
+        "name": "Request sample",
+        "state": "PASS",
+        "observed": 31,
+        "required": 30
+      },
+      {
+        "name": "Observation window",
+        "state": "PASS",
+        "observed": 1.013,
+        "required": ">= 1.0s"
+      },
+      {
+        "name": "Correct results",
+        "state": "PASS",
+        "observed": 31,
+        "required": 31
+      },
+      {
+        "name": "Server errors",
+        "state": "PASS",
+        "observed": 0,
+        "required": 0
+      },
+      {
+        "name": "p95 latency",
+        "state": "PASS",
+        "observed": 1.907,
+        "required": "<= 100.0ms"
+      }
+    ],
+    "checks": {
+      "Protected tests": true,
+      "Request sample": true,
+      "Observation window": true,
+      "Correct results": true,
+      "Server errors": true,
+      "p95 latency": true
+    },
+    "action": "Declare verified in local staging",
+    "scope": "Local synthetic canary; thresholds are demo policy, not a production SLO or statistical guarantee"
+  },
+  "reference_proof": {
+    "decision": "PASS",
+    "passed": true,
+    "gates": [
+      {
+        "name": "Protected tests",
+        "state": "PASS",
+        "observed": true,
+        "required": true
+      },
+      {
+        "name": "Request sample",
+        "state": "PASS",
+        "observed": 124,
+        "required": 30
+      },
+      {
+        "name": "Observation window",
+        "state": "PASS",
+        "observed": 1.013,
+        "required": ">= 1.0s"
+      },
+      {
+        "name": "Correct results",
+        "state": "PASS",
+        "observed": 124,
+        "required": 124
+      },
+      {
+        "name": "Server errors",
+        "state": "PASS",
+        "observed": 0,
+        "required": 0
+      },
+      {
+        "name": "p95 latency",
+        "state": "PASS",
+        "observed": 1.815,
+        "required": "<= 100.0ms"
+      }
+    ],
+    "checks": {
+      "Protected tests": true,
+      "Request sample": true,
+      "Observation window": true,
+      "Correct results": true,
+      "Server errors": true,
+      "p95 latency": true
+    },
+    "action": "Declare verified in local staging",
+    "scope": "Local synthetic canary; thresholds are demo policy, not a production SLO or statistical guarantee"
+  },
+  "elapsed_seconds": 8.466,
+  "finished_at": "2026-12-18T18:09:10.221369+00:00",
+  "proof_integrity": {
+    "valid": true,
+    "errors": [],
+    "meaning": "File integrity only. Review recovery gates separately; this is not a digital signature."
+  },
+  "proof_recomputed": {
+    "valid": true,
+    "latency_budget_ms": 100.0,
+    "decision": "PASS",
+    "status": "RESOLVED",
+    "notice": "Recomputed from recorded samples and recorded elapsed time; does not authenticate the source or rerun tests."
+  }
+}

@@ -3,7 +3,7 @@
 ## First meeting
 
 1. Everyone extracts the ZIP, runs `python -m oncall demo` and opens the generated report.
-2. Read the mode label: deterministic controlled fixture, not a live AI repair claim.
+2. Show the active mode and source of the edit. The offline benchmark uses source rewrites.
 3. Review `repair.diff`, `failure.jsonl`, before/after test output and recovery request counts.
 4. Run both failure-path commands. Confirm that a bad patch cannot deploy and a failed recovery gate rolls back.
 5. Decide one additional incident scenario, deployment environment and available model quota.

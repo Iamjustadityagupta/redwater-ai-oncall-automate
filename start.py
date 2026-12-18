@@ -83,13 +83,13 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--no-open", action="store_true", help="Print the one-use link instead of opening a browser")
     parser.add_argument("--recover", action="store_true",
-                        help="Start a checkout incident and verify the built-in repair when ready")
+                        help="Start a checkout incident and verify a source rewrite when ready")
     parser.add_argument("--gemini", action="store_true", help="Enter a Gemini key for this session only")
     parser.add_argument("--ollama-model", help="Use a locally installed model tag for this session")
     args = parser.parse_args()
     os.chdir(ROOT)
     if sys.version_info < (3, 11):
-        raise SystemExit("Use Python 3.12 or newer.")
+        raise SystemExit("Use Python 3.11 or newer (3.12 recommended).")
     python = install()
     if Path(sys.prefix).resolve() != (ROOT / ".venv").resolve():
         if os.name != "nt":

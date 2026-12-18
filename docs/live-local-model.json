@@ -1,0 +1,673 @@
+{
+  "adaptive": {
+    "status": "RESOLVED",
+    "source": "def process(payload):\n    return payload[\"units\"] // payload[\"capacity\"]\n",
+    "spec": {
+      "issue": "Compute the minimum number of boxes to hold all units. Each box holds up to capacity units. Inputs are nonnegative units and positive capacity.",
+      "contract": [
+        {
+          "payload": {
+            "units": 0,
+            "capacity": 5
+          },
+          "expected": 0
+        },
+        {
+          "payload": {
+            "units": 7,
+            "capacity": 3
+          },
+          "expected": 3
+        },
+        {
+          "payload": {
+            "units": 8,
+            "capacity": 4
+          },
+          "expected": 2
+        },
+        {
+          "payload": {
+            "units": 2,
+            "capacity": 8
+          },
+          "expected": 1
+        }
+      ],
+      "replay": [
+        {
+          "payload": {
+            "units": 11,
+            "capacity": 2
+          },
+          "expected": 6
+        },
+        {
+          "payload": {
+            "units": 99,
+            "capacity": 10
+          },
+          "expected": 10
+        },
+        {
+          "payload": {
+            "units": 42,
+            "capacity": 7
+          },
+          "expected": 6
+        }
+      ],
+      "canary": [
+        {
+          "payload": {
+            "units": 17,
+            "capacity": 8
+          },
+          "expected": 3
+        },
+        {
+          "payload": {
+            "units": 0,
+            "capacity": 19
+          },
+          "expected": 0
+        },
+        {
+          "payload": {
+            "units": 1,
+            "capacity": 1
+          },
+          "expected": 1
+        },
+        {
+          "payload": {
+            "units": 144,
+            "capacity": 12
+          },
+          "expected": 12
+        },
+        {
+          "payload": {
+            "units": 10001,
+            "capacity": 100
+          },
+          "expected": 101
+        }
+      ]
+    },
+    "samples": {
+      "contract_before": [
+        {
+          "payload": {
+            "units": 0,
+            "capacity": 5
+          },
+          "result": {
+            "status": 200,
+            "value": 0
+          },
+          "ms": 1.206
+        },
+        {
+          "payload": {
+            "units": 7,
+            "capacity": 3
+          },
+          "result": {
+            "status": 200,
+            "value": 2
+          },
+          "ms": 25.0
+        },
+        {
+          "payload": {
+            "units": 8,
+            "capacity": 4
+          },
+          "result": {
+            "status": 200,
+            "value": 2
+          },
+          "ms": 0.816
+        },
+        {
+          "payload": {
+            "units": 2,
+            "capacity": 8
+          },
+          "result": {
+            "status": 200,
+            "value": 0
+          },
+          "ms": 15.672
+        }
+      ],
+      "capture": [
+        {
+          "payload": {
+            "units": 11,
+            "capacity": 2
+          },
+          "result": {
+            "status": 200,
+            "value": 5
+          },
+          "ms": 14.745
+        },
+        {
+          "payload": {
+            "units": 99,
+            "capacity": 10
+          },
+          "result": {
+            "status": 200,
+            "value": 9
+          },
+          "ms": 16.622
+        },
+        {
+          "payload": {
+            "units": 42,
+            "capacity": 7
+          },
+          "result": {
+            "status": 200,
+            "value": 6
+          },
+          "ms": 15.07
+        }
+      ],
+      "contract_after": [
+        {
+          "payload": {
+            "units": 0,
+            "capacity": 5
+          },
+          "result": {
+            "status": 200,
+            "value": 0
+          },
+          "ms": 21.272
+        },
+        {
+          "payload": {
+            "units": 7,
+            "capacity": 3
+          },
+          "result": {
+            "status": 200,
+            "value": 3
+          },
+          "ms": 1.17
+        },
+        {
+          "payload": {
+            "units": 8,
+            "capacity": 4
+          },
+          "result": {
+            "status": 200,
+            "value": 2
+          },
+          "ms": 13.333
+        },
+        {
+          "payload": {
+            "units": 2,
+            "capacity": 8
+          },
+          "result": {
+            "status": 200,
+            "value": 1
+          },
+          "ms": 1.155
+        }
+      ],
+      "replay": [
+        {
+          "payload": {
+            "units": 11,
+            "capacity": 2
+          },
+          "result": {
+            "status": 200,
+            "value": 6
+          },
+          "ms": 12.899
+        },
+        {
+          "payload": {
+            "units": 99,
+            "capacity": 10
+          },
+          "result": {
+            "status": 200,
+            "value": 10
+          },
+          "ms": 1.629
+        },
+        {
+          "payload": {
+            "units": 42,
+            "capacity": 7
+          },
+          "result": {
+            "status": 200,
+            "value": 6
+          },
+          "ms": 14.605
+        }
+      ],
+      "canary": [
+        {
+          "payload": {
+            "units": 17,
+            "capacity": 8
+          },
+          "result": {
+            "status": 200,
+            "value": 3
+          },
+          "ms": 11.58
+        },
+        {
+          "payload": {
+            "units": 0,
+            "capacity": 19
+          },
+          "result": {
+            "status": 200,
+            "value": 0
+          },
+          "ms": 1.336
+        },
+        {
+          "payload": {
+            "units": 1,
+            "capacity": 1
+          },
+          "result": {
+            "status": 200,
+            "value": 1
+          },
+          "ms": 14.429
+        },
+        {
+          "payload": {
+            "units": 144,
+            "capacity": 12
+          },
+          "result": {
+            "status": 200,
+            "value": 12
+          },
+          "ms": 15.432
+        },
+        {
+          "payload": {
+            "units": 10001,
+            "capacity": 100
+          },
+          "result": {
+            "status": 200,
+            "value": 101
+          },
+          "ms": 0.965
+        },
+        {
+          "payload": {
+            "units": 17,
+            "capacity": 8
+          },
+          "result": {
+            "status": 200,
+            "value": 3
+          },
+          "ms": 14.595
+        },
+        {
+          "payload": {
+            "units": 0,
+            "capacity": 19
+          },
+          "result": {
+            "status": 200,
+            "value": 0
+          },
+          "ms": 15.02
+        },
+        {
+          "payload": {
+            "units": 1,
+            "capacity": 1
+          },
+          "result": {
+            "status": 200,
+            "value": 1
+          },
+          "ms": 0.531
+        },
+        {
+          "payload": {
+            "units": 144,
+            "capacity": 12
+          },
+          "result": {
+            "status": 200,
+            "value": 12
+          },
+          "ms": 0.545
+        },
+        {
+          "payload": {
+            "units": 10001,
+            "capacity": 100
+          },
+          "result": {
+            "status": 200,
+            "value": 101
+          },
+          "ms": 0.492
+        },
+        {
+          "payload": {
+            "units": 17,
+            "capacity": 8
+          },
+          "result": {
+            "status": 200,
+            "value": 3
+          },
+          "ms": 0.531
+        },
+        {
+          "payload": {
+            "units": 0,
+            "capacity": 19
+          },
+          "result": {
+            "status": 200,
+            "value": 0
+          },
+          "ms": 0.502
+        },
+        {
+          "payload": {
+            "units": 1,
+            "capacity": 1
+          },
+          "result": {
+            "status": 200,
+            "value": 1
+          },
+          "ms": 0.45
+        },
+        {
+          "payload": {
+            "units": 144,
+            "capacity": 12
+          },
+          "result": {
+            "status": 200,
+            "value": 12
+          },
+          "ms": 0.452
+        },
+        {
+          "payload": {
+            "units": 10001,
+            "capacity": 100
+          },
+          "result": {
+            "status": 200,
+            "value": 101
+          },
+          "ms": 0.454
+        },
+        {
+          "payload": {
+            "units": 17,
+            "capacity": 8
+          },
+          "result": {
+            "status": 200,
+            "value": 3
+          },
+          "ms": 11.57
+        },
+        {
+          "payload": {
+            "units": 0,
+            "capacity": 19
+          },
+          "result": {
+            "status": 200,
+            "value": 0
+          },
+          "ms": 0.533
+        },
+        {
+          "payload": {
+            "units": 1,
+            "capacity": 1
+          },
+          "result": {
+            "status": 200,
+            "value": 1
+          },
+          "ms": 14.176
+        },
+        {
+          "payload": {
+            "units": 144,
+            "capacity": 12
+          },
+          "result": {
+            "status": 200,
+            "value": 12
+          },
+          "ms": 1.653
+        },
+        {
+          "payload": {
+            "units": 10001,
+            "capacity": 100
+          },
+          "result": {
+            "status": 200,
+            "value": 101
+          },
+          "ms": 1.155
+        },
+        {
+          "payload": {
+            "units": 17,
+            "capacity": 8
+          },
+          "result": {
+            "status": 200,
+            "value": 3
+          },
+          "ms": 1.433
+        },
+        {
+          "payload": {
+            "units": 0,
+            "capacity": 19
+          },
+          "result": {
+            "status": 200,
+            "value": 0
+          },
+          "ms": 11.081
+        },
+        {
+          "payload": {
+            "units": 1,
+            "capacity": 1
+          },
+          "result": {
+            "status": 200,
+            "value": 1
+          },
+          "ms": 0.64
+        },
+        {
+          "payload": {
+            "units": 144,
+            "capacity": 12
+          },
+          "result": {
+            "status": 200,
+            "value": 12
+          },
+          "ms": 15.003
+        },
+        {
+          "payload": {
+            "units": 10001,
+            "capacity": 100
+          },
+          "result": {
+            "status": 200,
+            "value": 101
+          },
+          "ms": 15.311
+        },
+        {
+          "payload": {
+            "units": 17,
+            "capacity": 8
+          },
+          "result": {
+            "status": 200,
+            "value": 3
+          },
+          "ms": 15.785
+        },
+        {
+          "payload": {
+            "units": 0,
+            "capacity": 19
+          },
+          "result": {
+            "status": 200,
+            "value": 0
+          },
+          "ms": 0.606
+        },
+        {
+          "payload": {
+            "units": 1,
+            "capacity": 1
+          },
+          "result": {
+            "status": 200,
+            "value": 1
+          },
+          "ms": 0.53
+        },
+        {
+          "payload": {
+            "units": 144,
+            "capacity": 12
+          },
+          "result": {
+            "status": 200,
+            "value": 12
+          },
+          "ms": 0.475
+        },
+        {
+          "payload": {
+            "units": 10001,
+            "capacity": 100
+          },
+          "result": {
+            "status": 200,
+            "value": 101
+          },
+          "ms": 0.467
+        }
+      ]
+    },
+    "metrics": {
+      "contract_before": {
+        "requests": 4,
+        "failed": 2,
+        "p95_ms": 25.0,
+        "passed": false
+      },
+      "capture": {
+        "requests": 3,
+        "failed": 2,
+        "p95_ms": 16.622,
+        "passed": false
+      },
+      "contract_after": {
+        "requests": 4,
+        "failed": 0,
+        "p95_ms": 21.272,
+        "passed": true
+      },
+      "replay": {
+        "requests": 3,
+        "failed": 0,
+        "p95_ms": 14.605,
+        "passed": true
+      },
+      "canary": {
+        "requests": 30,
+        "failed": 0,
+        "p95_ms": 15.432,
+        "passed": true
+      }
+    },
+    "budget_ms": 250,
+    "timeline": [
+      "FAULT_REPRODUCED",
+      "PROPOSED",
+      "VERIFIED",
+      "REPLAY_PASSED",
+      "CANARY_STARTED",
+      "RECOVERY_DECISION",
+      "RESOLVED"
+    ],
+    "scope": "loopback shadow canary, review only",
+    "candidate": "def process(payload):\n    return payload[\"units\"] // payload[\"capacity\"] + (payload[\"units\"] % payload[\"capacity\"] != 0)\n",
+    "repair": {
+      "origin": "ollama",
+      "model": "qwen2.5-coder:7b",
+      "model_generated": true
+    },
+    "candidate_sha256": "a16e3a91597d87e007b2dc9b058a423ee852d696a8a0afcd3113e9d6e108dd23"
+  },
+  "diagnosis_example": {
+    "prediction": {
+      "suspected_cause": "The basket crashes whenever someone leaves the number of pieces unspecified.",
+      "evidence_ids": [
+        "TRACE"
+      ],
+      "judge": {
+        "model": "qwen2.5-coder:7b",
+        "report_sha256": "bbf24d627be3d071951f63a4d9d011db9fa2361882fe4b14a6b95cc02da52212",
+        "answer": {
+          "cause": "missing_quantity",
+          "stance": "affirmed"
+        }
+      }
+    },
+    "grade": {
+      "method": "local-judge-v2",
+      "cosine": 0.707107,
+      "margin": 0.707107,
+      "veto": false,
+      "predicted": "missing_quantity",
+      "expected": "missing_quantity",
+      "cited": true,
+      "verdict": "matched",
+      "correct": true
+    }
+  },
+  "scope": "Exported measurements. This copy has no local authentication key."
+}

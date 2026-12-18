@@ -6,6 +6,8 @@ on:
     paths:
       - .github/workflows/fixture-checks.yml
       - evaluation/fixture_checks.py
+      - oncall/repair_rules.py
+      - oncall/fixture_runtime.py
       - demo/fault-injection/catalog/**
 permissions:
   contents: read

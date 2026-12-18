@@ -1,0 +1,132 @@
+[
+  {
+    "package": "jsonschema",
+    "version": "4.26.0",
+    "repo": "python-jsonschema/jsonschema",
+    "module": "jsonschema/_keywords.py",
+    "field": "minContains",
+    "sha256": "afcfc3aea01f9fa40bc109e65c4820bde89253e51a20bda9da7b8f20d7a57c57",
+    "observations": [
+      {
+        "payload": {},
+        "expected": 1
+      },
+      {
+        "payload": {
+          "minContains": "explicit"
+        },
+        "expected": "explicit"
+      },
+      {
+        "payload": {
+          "minContains": false
+        },
+        "expected": false
+      }
+    ]
+  },
+  {
+    "package": "pytest",
+    "version": "9.2.0",
+    "repo": "pytest-dev/pytest",
+    "module": "_pytest/pytester_assertions.py",
+    "field": "passed",
+    "sha256": "d484f5e97acb6d4a227c5784b4e9cf4ad88766e2288340e5dc40a4a709b3a364",
+    "observations": [
+      {
+        "payload": {},
+        "expected": 0
+      },
+      {
+        "payload": {
+          "passed": "explicit"
+        },
+        "expected": "explicit"
+      },
+      {
+        "payload": {
+          "passed": false
+        },
+        "expected": false
+      }
+    ]
+  },
+  {
+    "package": "packaging",
+    "version": "26.4",
+    "repo": "pypa/packaging",
+    "module": "packaging/metadata.py",
+    "field": "charset",
+    "sha256": "4b6f9d57e9a0cdd3072feea3b2335e5998ecf03d73d0692088f6dceb9ac8e15d",
+    "observations": [
+      {
+        "payload": {},
+        "expected": "UTF-8"
+      },
+      {
+        "payload": {
+          "charset": "explicit"
+        },
+        "expected": "explicit"
+      },
+      {
+        "payload": {
+          "charset": false
+        },
+        "expected": false
+      }
+    ]
+  },
+  {
+    "package": "pygments",
+    "version": "2.21.0",
+    "repo": "pygments/pygments",
+    "module": "pygments/formatter.py",
+    "field": "style",
+    "sha256": "3d30674d6d041e47b6bf39402aebc72648f7fbf08c8fc76e231fb7c955227bea",
+    "observations": [
+      {
+        "payload": {},
+        "expected": "default"
+      },
+      {
+        "payload": {
+          "style": "explicit"
+        },
+        "expected": "explicit"
+      },
+      {
+        "payload": {
+          "style": false
+        },
+        "expected": false
+      }
+    ]
+  },
+  {
+    "package": "referencing",
+    "version": "0.37.0",
+    "repo": "python-jsonschema/referencing",
+    "module": "referencing/jsonschema.py",
+    "field": "$id",
+    "sha256": "8d767ab7ac7da13bd31cc202d2d4726858d6e6bdaa78739b62ebbb52149f2b74",
+    "observations": [
+      {
+        "payload": {},
+        "expected": ""
+      },
+      {
+        "payload": {
+          "$id": "explicit"
+        },
+        "expected": "explicit"
+      },
+      {
+        "payload": {
+          "$id": false
+        },
+        "expected": false
+      }
+    ]
+  }
+]

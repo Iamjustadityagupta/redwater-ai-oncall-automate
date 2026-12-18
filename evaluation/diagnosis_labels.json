@@ -1,0 +1,8 @@
+{
+  "null-pointer-deploy": "missing_quantity",
+  "bad-dependency-schema": "amount_shape",
+  "division-zero-crash": "empty_average",
+  "wrong-env-config": "unparsed_rate",
+  "memory-cache-leak": "cache_exhaustion",
+  "slow-query-regression": "repeated_scan"
+}

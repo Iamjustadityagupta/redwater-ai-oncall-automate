@@ -27,10 +27,10 @@ def visible(run):
         "id", "scenario_id", "scenario_title", "service", "status", "started_at",
         "finished_at", "elapsed_seconds", "provider", "baseline", "alert_windows",
         "canary", "recovery", "rollback", "recovery_proof", "reference_proof",
-        "latency_budget_ms", "repair", "after_tests", "policy_decision"
+        "replay", "latency_budget_ms", "repair", "after_tests", "policy_decision"
     ) if k in run}
     result["diagnosis"] = {k: v for k, v in run.get("diagnosis", {}).items() if k in
-                           ("suspected_cause", "mode", "next_check", "proposed_fix")}
+                           ("grade", "suspected_cause", "mode", "next_check", "proposed_fix")}
     result["timeline"] = [
         {"stage": e["stage"], "time": e["time"],
          "detail": "Review the recovery checks." if e["stage"] in ("ESCALATED", "ROLLBACK") else e["detail"]}

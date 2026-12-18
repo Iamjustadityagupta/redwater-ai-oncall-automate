@@ -218,7 +218,7 @@ export function DependencyMapSVG({ incident }: { incident: Incident | null }) {
               {hypothesis.label.slice(0, 34)}
             </text>
             <text x="380" y="143" fill="#9b9b9b" fontSize="11">
-              Requires contract &amp; canary proof
+              Contract, replay and canary
             </text>
           </g>
         )}

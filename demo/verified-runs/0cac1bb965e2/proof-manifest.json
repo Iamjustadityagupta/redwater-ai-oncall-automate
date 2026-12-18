@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "algorithm": "sha256",
+  "files": {
+    "replay-samples.json": "7884e149e41c7e882863f93ab9ca095d2bd4c8c9f8da7adc15fd19d303925eb1",
+    "replay.jsonl": "c0c72127ff4c8ac8cec8b2ccb6af45731721e75d76e3d4364df6b8ad6c78d933",
+    "incident.json": "a1ecc6c66898a1c521309b7b7da0b17a3758ef90d043b169db7111fd1d0563b5",
+    "audit.jsonl": "b420af41b362109a787900762ca254c38469153256fd9cfd62b82318921710aa",
+    "observations.txt": "e911958501d31ae8c50044a7bc5c067d5245165fb5a14985c657206e38e6d6a7",
+    "evidence.json": "aecb5828464b9570e7d8ab116d36102c40684951608e8be819a179c20335c71f",
+    "repair.diff": "8cf83348bc1e16950d3187a6d54c67e0005674af0c05d225805100236df343ec",
+    "baseline.jsonl": "58f2508355ad2abd0d09f9c0770818147e862f55144593e13d32163015c030d5",
+    "failure.jsonl": "aeb3c3e55c58c8c8fc6b1a8c0756f9f8c033378d0e6377d83e50d2e7b874343f",
+    "recovery.jsonl": "1f4091aae63dec036e31ec870b49219b659406fe39ccf5441707a9525a3f5fc0",
+    "reference.jsonl": "18f2b81e14a83e9e823f808de0ad62d9cec1b095d8c5da4afadf6fe4ed20a0f6",
+    "canary-samples.json": "f5bee0a97a0866d9316e93f7bf3a721746c9fa48363756c19e5bf1fae74f8a7d",
+    "verification-contract.py": "ef59964583e5177eb96b3fd4ecaab33bc84c9cd25d710c4b3c3900acad164af2",
+    "proposal/proposal.json": "a453a1eea2913b3080722d7316b40505e5d6dc4ed5f85e2f29bf34a98b5951da",
+    "proposal/patch.diff": "8cf83348bc1e16950d3187a6d54c67e0005674af0c05d225805100236df343ec",
+    "proposal/verification.json": "0de0a57681103e0213029930cebd77d104f422ba55bbb536ca72ab462fad6286",
+    "proposal/baseline/app.py": "e2cd0b2d1b1fc70a03a76e9375a724ad17a7f768731e90efd97b781dbb5d2922",
+    "proposal/candidate/app.py": "f130f67b184b2ca029007e2e6c9891e3648cec68a51827922cc62e5221f510b0",
+    "candidate/app.py": "f130f67b184b2ca029007e2e6c9891e3648cec68a51827922cc62e5221f510b0",
+    "broken/app.py": "e2cd0b2d1b1fc70a03a76e9375a724ad17a7f768731e90efd97b781dbb5d2922",
+    "healthy/app.py": "cbc06879cec10c9f8b5440229922bd13ad55082b949d9dd8a0c65dd6bfddf801"
+  },
+  "notice": "Integrity relative to this manifest; unsigned, not a tamper-proof or authenticity guarantee."
+}

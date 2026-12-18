@@ -2,19 +2,20 @@
   "version": 1,
   "algorithm": "sha256",
   "files": {
-    "incident.json": "f9a65cabfdc7a17075ac8ab24e42adcba643fbba0a9888275b7159fec92b431a",
-    "audit.jsonl": "f1bc0b4fafd19186e4adee2ffc00f94b0324b11b86821db20fadfa44531aaa25",
-    "evidence.json": "0f41cc60be581e9265bd32de1276c3a761f7597662385224fc575d8a5601046f",
-    "repair.diff": "8fb70b1c97feea05ac73b7256c4787d85f1ec79872c781e0cad24659514816ef",
-    "baseline.jsonl": "37c7259b5a5e6aafb5f561621db3124ff4d7330dc6f0684c74996b33fc442c4e",
-    "failure.jsonl": "c6dd18da8d12178ccd9dd87627cad1dff21d33fd3b9ec4e1ca355dd7edfd9b60",
-    "recovery.jsonl": "c7e0aa070c6ef69600b97a9840a908c2976ac4c4f83c649556306a741b774a81",
-    "reference.jsonl": "17df69b33df7a0b8c13af2c4416e6bc0d02cbfdfea1bf1b2d88f2de4ec081486",
-    "canary-samples.json": "79d9d6bf29a25517577be0edc44bea27939d7f35a6b632a1b46c739ca238ecaa",
-    "verification-contract.py": "4bd3169727a1d8bcdb206650fe37a6648a5a4278fe38d3dfc2ef0dc9a1e7e0e3",
-    "candidate/app.py": "e8849e99524f243ae014b1c083002c8623aa4ac6d35a5d7cabc2b65673d99192",
-    "broken/app.py": "557323f58d9c83c80f5bd65ffcc74baf46660064b414838e9344eeb92028e952",
-    "healthy/app.py": "e8849e99524f243ae014b1c083002c8623aa4ac6d35a5d7cabc2b65673d99192"
+    "replay.jsonl": "3e9b67ccc7158e3e81ef480ccbdcd18745bbb5c22158b9b241d64db17be31d03",
+    "incident.json": "0df54f069e780dd9a3457f729910ca611d3f62fe3e6743ca379daa5c04e21b30",
+    "audit.jsonl": "216acff0fa889d09226cd67eb3ed4bb3ed38be192cbfeb5e71e0441571655a02",
+    "evidence.json": "30bff41f7dab719bc1b0ae9cabe1ba23b4b1ef32bede4bc8e59912285218d477",
+    "repair.diff": "9e394379afa91be86780f7db6419025d89563bed8f2fc7d6cbce623ff9b709f7",
+    "baseline.jsonl": "4526dfa5dce857a3bb59e570fb99bf22a68ebaf265b6298442b90f7239d3b6a2",
+    "failure.jsonl": "68db51fa427141e58d32c224431bba27972d4bf07fa49ad8df7a9f54a9bdf946",
+    "recovery.jsonl": "68cfa756d329ff5aa4c3d37a504c84fb091838e76ab0f57aa96658350172bf6b",
+    "reference.jsonl": "5c95a345b5f6d75fcd29d956a1ccd166ca24d03010b4b8f97d6c17690264f836",
+    "canary-samples.json": "93013d374ef439e433c717930bb7f52fe6f7285d00141b801ed43db2221747cf",
+    "verification-contract.py": "c6e745fb3d64adaa69dc964b228da3b34327a882e0246e05765ab229d05b9b32",
+    "candidate/app.py": "832ddc697b060de0fd95eeea0869a5f39ef1a60d1028aba13e88c2fca01e9ed6",
+    "broken/app.py": "b15663f580e9e9a479b1bc8af75f68e36d44ddb592410632afe2a70986733d48",
+    "healthy/app.py": "832ddc697b060de0fd95eeea0869a5f39ef1a60d1028aba13e88c2fca01e9ed6"
   },
   "notice": "Integrity relative to this manifest; unsigned, not a tamper-proof or authenticity guarantee."
 }

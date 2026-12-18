@@ -1,53 +1,33 @@
-# Judge-style review of Nightwatch
+# AEGIS OMEGA · Review guide
 
-This is an internal technical review against B3, not an independent competition score or certification.
+Start with [the seven recorded runs](../DEMO.html). The checkout and rollback cases use the same edit. Both pass the contract and the HTTP replay. Only the normal run passes the canary.
 
-## Verdict
-
-A working controlled recovery prototype with a credible evidence trail. It demonstrates how a repair
-is checked and rejected, but cannot yet claim general autonomous on-call engineering.
-
-| B3 requirement | Current evidence | Assessment |
+| Review finding | Change in this build | How to inspect it |
 |---|---|---|
-| Watches running systems | Actual local HTTP traffic, repeated-error detection, exported counters | Demonstrated locally; continuous external monitoring is missing |
-| Finds root cause | Real tracebacks and recent source diff; predefined fixture diagnosis; optional Gemini adapter | Partial. Live model quality and unseen incidents remain unvalidated |
-| Proposes or ships a fix | One exact checkout patch passes an enforced file/environment policy | Demonstrated for one known regression; general AI patch proposals missing |
-| Proves the fix worked | Protected tests, 20/80 local canary, error/latency/traffic gates and rollback | Demonstrated under explicit short-window demo thresholds |
-| Handles uncertainty | INCONCLUSIVE for insufficient evidence; failed gates prevent success | Implemented; automatic observation extension is not implemented |
-| Reduces human work | One-click demo runs the workflow and writes evidence | Plausible, but human-time savings have not been measured |
-| Safe operation | No execution of imported files; bounded fixture policy; credentials outside worker | Local scope only; no production RBAC, tenant isolation or trusted deployment broker |
+| Repairs copied the answer | Six bounded syntax rules derive edits from the broken source. They preserve surrounding code and reject ambiguous matches. The healthy service supplies reference traffic and rollback. | `oncall/repair_rules.py` and `test_repair_needs_no_solution_file` |
+| Diagnosis credit was assigned | The offline classifier receives HTTP observations without the scenario identity. The grader extracts one cause, requires known evidence IDs, then compares against a separate answer key. | `oncall/diagnosis_grade.py`, `evaluation/diagnosis_labels.json` and the wrong, uncited and ambiguous answer tests |
+| A run could succeed without replay | A second process receives the full captured sequence in order. Coverage, status, typed values, p95 and candidate hashes are checked again from sealed records. | `replay-samples.json`, `oncall/replay_gate.py` and the missing, empty, modified and reordered replay tests |
+| Coverage claims were too broad | The pitch separates observed scenario outcomes, Python statement coverage, mocks and live integrations. It omits hypothetical human speedups. | [Validation report](VALIDATION.md) and [benchmark](BENCHMARK.md) |
+| Generated Python inherited host permissions | A pinned runner treats supported edits as a constrained syntax tree. Local contract, canary and Keploy launch the runner. Only reviewed repository bytes can supply native local service and contract code. Native candidate execution is confined to the Docker verifier. | `oncall/safe_runner.py`, `oncall/catalog_pins.json`, `oncall/docker_worker.py` and the runner rejection tests |
+| A draft could open too early | Both the orchestrator and GitHub adapter check recovery. A bound Keploy request log, passing canary, explicit consent, digest approval, fresh verification and a matching remote baseline precede publication. The old checkout-only publisher is preview-only. | `oncall/github_review.py`, `test_replay_logs_and_approval_cannot_be_reused_after_mutation` and the mock GitHub test |
 
-## Changes made after reviewing both team diagrams
+## New evidence
 
-- Split the repair policy, recovery gates and evidence integrity checks into separate modules.
-- Keep the investigator advisory: it cannot approve deployment.
-- Check the candidate digest after tests and preserve the protected test contract.
-- Replace a simple “requests passed” check with PASS / FAIL / INCONCLUSIVE.
-- Observe real end-to-end latency and generated traffic against candidate and reference processes.
-- Expose recovery decisions and gate values in the dashboard.
-- Add tests for wrong output, latency regression, low traffic, altered evidence and blocked policies.
-- Preserve a runnable small repository rather than manufacturing empty enterprise-service directories.
+- **Outside the catalog** — A real local Qwen 2.5 Coder 7B call corrected a rounding error in the minimum box count. The generated expression is visible in the [run export](live-local-model.json). The adaptive interpreter rejected unsupported syntax and a separate test suite blocked candidates at each of three gates.
+- **Different projects** — The optional-field rule restored five source module ASTs and passed 35 held-out expression checks. See [the source pins, licenses and limitations](../evaluation/oss/README.md).
+- **Language** — A concept vector classifier handles common paraphrases offline. A separate local judge can classify evidence-linked reports using a constrained response. The model cannot assign itself a passing result. A deterministic comparison uses the hidden incident key.
+- **Evidence and approval** — New runs use HMAC-SHA256. The review screen renders the diff and latency bars, requires a fresh plan and consumes a one-time review token before GitHub publication. Original recordings stay read-only.
+- **Live drills** — [Eight outcomes](chaos/index.html) include a failed contract and a delayed candidate that restores the reference. The workflow also writes metrics and raw samples in CI.
 
-## What to say during submission
+## One-minute review
 
-“Nightwatch demonstrates the full recovery process on a controlled service: detection, investigation,
-bounded repair, independent tests, a local canary and measured recovery. Our next milestone is evaluating
-live AI diagnosis and patch proposals against unseen incidents.”
+1. Open `DEMO.html` and expand the checkout diff. Only the optional quantity lookup changes.
+2. Select **Rollback**. Compare replay latency with canary latency. The candidate passed replay before an injected delay made the canary fail.
+3. Run `python -S evaluation/replay.py` to check all seven recordings. This checks recorded samples without starting services.
+4. Run `python -m oncall.orchestrator run null-pointer-deploy --sandbox local` to create fresh evidence. Add `--simulate-bad-patch` to exercise rejection. A deliberately blocked run returns a nonzero exit code.
 
-Do not say “repairs all codebases”, “production ready”, “tamper-proof”, or “AI-generated fix” for the
-default run. Do not describe the local subprocess as a sandbox or the local policy as human approval.
+## Boundaries
 
-## Next work, in priority order
+The catalog, expression interpreter and cross-project mutations have different scopes. The adaptive path accepts one return expression with disjoint, user-provided test partitions. The repository benchmark measures one fault family on five real source modules. It does not run five upstream test suites. The shadow probes repeat five held-out examples. The trusted catalog separately exercises a 20/80 traffic split and rollback.
 
-1. Configure Gemini locally and test diagnosis on a held-out set with misleading and insufficient evidence.
-2. Add continuous authenticated alert ingestion, persistent deduplication and service-level concurrency locks.
-3. Add model-generated patch proposals for review; test them with independently maintained regression cases.
-4. Account-test Docker isolation and a GitHub PR workflow before adding deployment credentials.
-5. Add durable orchestration and production canaries only when deployment targets and SLOs are defined.
-
-Temporal, OPA, Kubernetes, vector search and multiple specialist agents remain architecture options,
-not installed or implemented services. Their responsibilities are represented by explicit module boundaries.
-
-## Latest improvement: reviewed generated patches
-
-Implemented an optional Gemini proposal adapter for the bundled checkout service, evidence citation validation, exact-span edits, syntax checks, SHA-256 approval binding, Docker-only regression verification, and a readiness command. Four new offline control tests pass. Live Gemini and Docker execution remain unvalidated locally. The dashboard does not yet expose this new CLI workflow. This does not implement general repository repair or production deployment.
+HMAC verification trusts the local key directory. A user with signing-key access can create new records. For the release, compare the Ed25519 public-key fingerprint with a value received separately. The [operator guide](OPERATOR-GUIDE.md) contains exact commands and the [validation report](VALIDATION.md) separates local measurements, simulated dependencies and remote work.

@@ -1,0 +1,26 @@
+--- known-good/app.py
++++ bad-deploy/app.py
+@@ -1,4 +1,4 @@
+-"""Pricing service: fixed environment variable parsing."""
++"""Pricing service: defective environment variable parsing."""
+ import argparse
+ import json
+ import os
+@@ -14,7 +14,7 @@
+     subtotal = payload.get("subtotal_cents")
+     if type(subtotal) is not int or subtotal < 0:
+         raise ValueError("subtotal_cents must be a nonnegative integer")
+-    tax_bps = int(os.getenv("AEGIS_TAX_BPS", "800"))
++    tax_bps = os.getenv("AEGIS_TAX_BPS", "800")  # BUG: env var is str, must be int
+     tax = (subtotal * tax_bps) // 10000
+     return {"subtotal_cents": subtotal, "tax_cents": tax, "total_cents": subtotal + tax}
+ 
+@@ -23,7 +23,7 @@
+     parser = argparse.ArgumentParser()
+     parser.add_argument("--port", type=int, default=8080)
+     parser.add_argument("--log", type=Path, required=True)
+-    parser.add_argument("--revision", default="healthy-v1")
++    parser.add_argument("--revision", default="broken-v1")
+     parser.add_argument("--response-delay-ms", type=float, default=0)
+     args = parser.parse_args()
+     args.log.parent.mkdir(parents=True, exist_ok=True)

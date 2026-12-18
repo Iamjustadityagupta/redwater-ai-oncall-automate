@@ -1,0 +1,22 @@
+{
+  "records": [
+    {
+      "id": "OBS",
+      "path": "observations.txt",
+      "text": "Window 1: 10 probes, 0 server errors, 0 incorrect responses, p95 279.823 ms (budget 100.0 ms).\nWindow 2: 10 probes, 0 server errors, 0 incorrect responses, p95 288.453 ms (budget 100.0 ms).",
+      "sha256": "741d58f144f9daa2613cedd8b9361272247dd3a9e995edf653fbc24acf8f58eb"
+    },
+    {
+      "id": "TRACE",
+      "path": "failure-sample.jsonl",
+      "text": "{\"body\": {\"count\": 3, \"prices_cents\": [100, 200, 300]}, \"latency_ms\": 272.406, \"payload\": {\"skus\": [\"sku-1\", \"sku-2\", \"sku-3\"]}, \"status\": 200}\n{\"body\": {\"count\": 3, \"prices_cents\": [100, 200, 300]}, \"latency_ms\": 272.039, \"payload\": {\"skus\": [\"sku-1\", \"sku-2\", \"sku-3\"]}, \"status\": 200}\n{\"body\": {\"count\": 3, \"prices_cents\": [100, 200, 300]}, \"latency_ms\": 272.406, \"payload\": {\"skus\": [\"sku-1\", \"sku-2\", \"sku-3\"]}, \"status\": 200}",
+      "sha256": "223523fc981c11d1753cbd76cebb5430fd8ec4d6abbbc1f041f99d2bbc39df9e"
+    },
+    {
+      "id": "SRC",
+      "path": "process.py",
+      "text": "def process(payload):\n    skus = payload.get('skus')\n    if not isinstance(skus, list) or not skus:\n        raise ValueError('skus must be a nonempty list')\n    matched = []\n    for sku in skus:\n        if not isinstance(sku, str):\n            raise ValueError('sku must be a string')\n        time.sleep(0.09)\n        for row in CATALOG_ROWS:\n            if row['sku'] == sku:\n                matched.append(row['price_cents'])\n                break\n    return {'count': len(matched), 'prices_cents': matched}",
+      "sha256": "b3569f695828b78c7985356190607ef42ef1e5fd62539574f48c67bab46d2c45"
+    }
+  ]
+}

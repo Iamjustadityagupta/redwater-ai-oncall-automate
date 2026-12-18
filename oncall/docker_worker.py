@@ -16,6 +16,7 @@ import threading
 import time
 
 from . import hackdays
+from .repair_rules import synthesize
 from .docker_contract import RUNNER, encode, sign
 
 CATALOG = Path(__file__).resolve().parents[1] / "demo" / "fault-injection" / "catalog"
@@ -25,6 +26,10 @@ SLOTS = threading.BoundedSemaphore(2)
 def prepare(root=CATALOG):
     """Generate the failure drill at image build time, before dropping privileges."""
     for folder in root.glob("*/broken"):
+        repair = folder.parent / "synthesized"
+        repair.mkdir(exist_ok=True)
+        source = (folder / "app.py").read_text("utf8")
+        (repair / "app.py").write_bytes(synthesize(source)[0].encode())
         drill = folder.parent / "ineffective"
         drill.mkdir(exist_ok=True)
         data = (folder / "app.py").read_text("utf8") + "\n# simulated ineffective patch\n"
@@ -35,7 +40,7 @@ def inventory(root=CATALOG):
     catalog = {}
     for scenario in sorted(root.glob("*/scenario.json")):
         folder = scenario.parent
-        for candidate in ("healthy", "ineffective"):
+        for candidate in ("synthesized", "ineffective"):
             paths = (folder / "broken", folder / candidate, folder / "contract.py")
             digest = hackdays.semantic(*paths)["approval_sha256"]
             catalog[digest] = paths
@@ -45,7 +50,13 @@ def inventory(root=CATALOG):
 
 
 def run_test(contract, source):
-    test = subprocess.run([sys.executable, "-I", "-B", str(contract), str(source)],
+    if os.getenv("AEGIS_DOCKER_WORKER") == "1" and Path("/verifier").resolve() == CATALOG.parents[2]:
+        args = [sys.executable, "-I", "-S", "-B", str(contract), str(source)]
+    else:
+        # Integration tests may instantiate the protocol worker outside Docker.
+        from .safe_runner import command
+        args = command(source / "app.py", contract=contract)
+    test = subprocess.run(args,
                           env={}, cwd=source, capture_output=True, text=True, timeout=12)
     marker = {0: "AEGIS_CONTRACT_PASS", 1: "AEGIS_CONTRACT_FAIL"}.get(test.returncode)
     return {"exit_code": test.returncode, "contract_marker": marker in test.stdout.splitlines()}

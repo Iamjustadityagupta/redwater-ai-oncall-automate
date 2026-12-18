@@ -48,7 +48,7 @@ def test_model_failure_falls_back_with_proof(mode,tmp_path,monkeypatch):
     run,_=orch.run_incident("null-pointer-deploy",output=tmp_path,provider=mode,
         allow_fixture_fallback=True,consent_external=mode in orch.gateway.CLOUD,sandbox="local")
     assert run["provider"]==mode and run["fallback_reason"]
-    assert run["repair"]["patch_provider"]=="deterministic-fixture"
+    assert run["repair"]["patch_provider"]=="source-rewrite"
     assert not run["repair"]["model_generated"]
     assert run["after_tests"]["passed"] and run["status"]=="RESOLVED"
     assert run["proof_integrity"]["valid"] and run["proof_recomputed"]["decision"]=="PASS"

@@ -1,0 +1,38 @@
+name: Live loopback recovery drills
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '15 3 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  failure-injection:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Inject six regressions, an ineffective patch and a delayed canary
+        run: python -S -m evaluation.chaos
+      - name: Retain dashboard and raw synthetic traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: recovery-drills-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            runs/chaos/index.html
+            runs/chaos/metrics.json
+            runs/chaos/summary.md
+            runs/chaos/runs/*/canary-samples.json
+            runs/chaos/runs/*/replay-samples.json
+            runs/chaos/runs/*/rollback-samples.json
+          if-no-files-found: error
+          retention-days: 14

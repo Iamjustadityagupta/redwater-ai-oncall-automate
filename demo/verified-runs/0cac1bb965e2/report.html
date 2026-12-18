@@ -1,0 +1,336 @@
+<!doctype html><html lang='en'><meta charset='utf-8'><meta name='viewport' content='width=device-width'><title>Incident 0cac1bb965e2</title><style>body{font-family:system-ui,sans-serif;background:linear-gradient(135deg,#090F24,#101A38,#10243A);background-attachment:fixed;color:#FFFFFF;max-width:1100px;margin:auto;padding:40px}
+h1{font-size:36px}h2{color:#A5A0FF}a{color:#22D3EE}section{background:#17223B;border:1px solid #2D3B59;padding:24px;border-radius:12px;margin:20px 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0B1429;padding:18px;border-radius:8px}p,li{line-height:1.65}.muted{color:#A8B6D0}
+.badge{display:inline-block;background:#4F46E5;color:#FFFFFF;padding:8px 14px;border-radius:30px}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:12px;border-bottom:1px solid #2D3B59}
+summary{cursor:pointer;font-weight:600;padding:8px 0}.stats{display:flex;gap:12px;flex-wrap:wrap}.stat{background:#17223B;border:1px solid #2D3B59;padding:18px 24px;border-radius:12px}.stat strong{display:block;font-size:26px}small{color:#A8B6D0}
+@media(max-width:600px){body{padding:18px}h1{font-size:28px}}@media print{body{background:white}section,.stat{break-inside:avoid}}
+</style><h1>On-call incident report</h1><span class='badge'>RESOLVED</span><p class='muted'>Controlled local demonstration · actual HTTP requests and generated service logs</p><div class='stats'><div class='stat'><strong>Resolved</strong><small>Incident status</small></div><div class='stat'><strong>33 / 33</strong><small>Correct recovery requests</small></div><div class='stat'><strong>2.06s</strong><small>Demo duration</small></div></div><section><h2>What happened</h2><ol><li><b>Baseline.</b> 10 baseline requests passed on billing</li><li><b>Fault Injected.</b> Injected division-by-zero fault: ZeroDivisionError on empty order summary batch</li><li><b>Detected.</b> Alert fired on billing (errors=5/10, p95=7.104ms)</li><li><b>Diagnosed.</b> Suspected cause: An empty orders list causes division by zero.</li><li><b>Patch Proposed.</b> Generated candidate patch (digest 4998d7f881ed)</li><li><b>Verified.</b> Contract passed (bounded_ast_interpreter); baseline failed, candidate passed</li><li><b>Replay Passed.</b> Replayed 20 HTTP requests on the approved candidate</li><li><b>Canary Started.</b> Canary routing 20% candidate / 80% reference</li><li><b>Recovery Decision.</b> PASS: Declare verified in local staging</li><li><b>Resolved.</b> Verified recovery on billing in 2.05s</li><li><b>Finished.</b> Replay services stopped; sealing recovery proof</li></ol></section><section><h2>About this run</h2><p>Controlled demo. The test service stops when the demo finishes. The report stays available.</p></section><section><h2>Technical details</h2><p>Open a section below to inspect the evidence and test results.</p><details><summary>Scenario Id</summary><pre>&quot;division-zero-crash&quot;</pre></details><details><summary>Scenario Title</summary><pre>&quot;ZeroDivisionError on empty order summary batch&quot;</pre></details><details><summary>Category</summary><pre>&quot;division-by-zero&quot;</pre></details><details><summary>Service</summary><pre>&quot;billing&quot;</pre></details><details><summary>Started At</summary><pre>&quot;2026-12-18T18:08:55.192114+00:00&quot;</pre></details><details><summary>Postdeploy Fault Injected</summary><pre>false</pre></details><details><summary>Provider</summary><pre>&quot;offline&quot;</pre></details><details><summary>Timeline</summary><pre>[
+  {
+    &quot;time&quot;: &quot;2026-12-18T18:08:55.363870+00:00&quot;,
+    &quot;stage&quot;: &quot;BASELINE&quot;,
+    &quot;detail&quot;: &quot;10 baseline requests passed on billing&quot;
+  },
+  {
+    &quot;time&quot;: &quot;2026-12-18T18:08:55.479506+00:00&quot;,
+    &quot;stage&quot;: &quot;FAULT_INJECTED&quot;,
+    &quot;detail&quot;: &quot;Injected division-by-zero fault: ZeroDivisionError on empty order summary batch&quot;
+  },
+  {
+    &quot;time&quot;: &quot;2026-12-18T18:08:55.650052+00:00&quot;,
+    &quot;stage&quot;: &quot;DETECTED&quot;,
+    &quot;detail&quot;: &quot;Alert fired on billing (errors=5/10, p95=7.104ms)&quot;
+  },
+  {
+    &quot;time&quot;: &quot;2026-12-18T18:08:55.656935+00:00&quot;,
+    &quot;stage&quot;: &quot;DIAGNOSED&quot;,
+    &quot;detail&quot;: &quot;Suspected cause: An empty orders list causes division by zero.&quot;
+  },
+  {
+    &quot;time&quot;: &quot;2026-12-18T18:08:55.665217+00:00&quot;,
+    &quot;stage&quot;: &quot;PATCH_PROPOSED&quot;,
+    &quot;detail&quot;: &quot;Generated candidate patch (digest 4998d7f881ed)&quot;
+  },
+  {
+    &quot;time&quot;: &quot;2026-12-18T18:08:55.849831+00:00&quot;,
+    &quot;stage&quot;: &quot;VERIFIED&quot;,
+    &quot;detail&quot;: &quot;Contract passed (bounded_ast_interpreter); baseline failed, candidate passed&quot;
+  },
+  {
+    &quot;time&quot;: &quot;2026-12-18T18:08:55.982857+00:00&quot;,
+    &quot;stage&quot;: &quot;REPLAY_PASSED&quot;,
+    &quot;detail&quot;: &quot;Replayed 20 HTTP requests on the approved candidate&quot;
+  },
+  {
+    &quot;time&quot;: &quot;2026-12-18T18:08:56.214066+00:00&quot;,
+    &quot;stage&quot;: &quot;CANARY_STARTED&quot;,
+    &quot;detail&quot;: &quot;Canary routing 20% candidate / 80% reference&quot;
+  },
+  {
+    &quot;time&quot;: &quot;2026-12-18T18:08:57.233444+00:00&quot;,
+    &quot;stage&quot;: &quot;RECOVERY_DECISION&quot;,
+    &quot;detail&quot;: &quot;PASS: Declare verified in local staging&quot;
+  },
+  {
+    &quot;time&quot;: &quot;2026-12-18T18:08:57.237359+00:00&quot;,
+    &quot;stage&quot;: &quot;RESOLVED&quot;,
+    &quot;detail&quot;: &quot;Verified recovery on billing in 2.05s&quot;
+  },
+  {
+    &quot;time&quot;: &quot;2026-12-18T18:08:57.252697+00:00&quot;,
+    &quot;stage&quot;: &quot;FINISHED&quot;,
+    &quot;detail&quot;: &quot;Replay services stopped; sealing recovery proof&quot;
+  }
+]</pre></details><details><summary>Sponsor Receipts</summary><pre>{
+  &quot;github&quot;: {
+    &quot;status&quot;: &quot;SKIPPED_NO_REPO&quot;
+  },
+  &quot;olostep&quot;: {
+    &quot;provider&quot;: &quot;Olostep&quot;,
+    &quot;status&quot;: &quot;SKIPPED_CONSENT_OR_OFFLINE&quot;
+  },
+  &quot;keploy&quot;: {
+    &quot;status&quot;: &quot;SKIPPED_NOT_CONFIGURED&quot;,
+    &quot;proposal_sha256&quot;: &quot;4998d7f881ed04c6f53bdf5c4041a173d249ff3f41a2cf9ce2f750a234f7d0e0&quot;
+  },
+  &quot;slack_preview&quot;: {
+    &quot;text&quot;: &quot;Aegis incident `0cac1bb965e2` (division-zero-crash): *RESOLVED* | Root cause: An empty orders list causes division by zero. | Duration: 2.06s&quot;,
+    &quot;unfurl_links&quot;: false,
+    &quot;unfurl_media&quot;: false
+  },
+  &quot;n8n&quot;: {
+    &quot;status&quot;: &quot;SKIPPED_CONSENT_OR_OFFLINE&quot;
+  }
+}</pre></details><details><summary>Keploy Required</summary><pre>false</pre></details><details><summary>Recovery Plan</summary><pre>{
+  &quot;alternate_gemini&quot;: false,
+  &quot;known_repair&quot;: false,
+  &quot;sandbox&quot;: &quot;auto&quot;
+}</pre></details><details><summary>Baseline</summary><pre>{
+  &quot;requests&quot;: 10,
+  &quot;server_errors&quot;: 0,
+  &quot;failed_assertions&quot;: 0,
+  &quot;correct_responses&quot;: 10,
+  &quot;error_rate&quot;: 0.0,
+  &quot;observation_seconds&quot;: 0.064,
+  &quot;p95_latency_ms&quot;: 2.085,
+  &quot;latency_samples&quot;: 10,
+  &quot;throughput_rps&quot;: 157.11
+}</pre></details><details><summary>Alert Windows</summary><pre>[
+  {
+    &quot;requests&quot;: 10,
+    &quot;server_errors&quot;: 5,
+    &quot;failed_assertions&quot;: 5,
+    &quot;correct_responses&quot;: 5,
+    &quot;error_rate&quot;: 0.5,
+    &quot;observation_seconds&quot;: 0.1,
+    &quot;p95_latency_ms&quot;: 35.694,
+    &quot;latency_samples&quot;: 10,
+    &quot;throughput_rps&quot;: 100.28
+  },
+  {
+    &quot;requests&quot;: 10,
+    &quot;server_errors&quot;: 5,
+    &quot;failed_assertions&quot;: 5,
+    &quot;correct_responses&quot;: 5,
+    &quot;error_rate&quot;: 0.5,
+    &quot;observation_seconds&quot;: 0.066,
+    &quot;p95_latency_ms&quot;: 7.104,
+    &quot;latency_samples&quot;: 10,
+    &quot;throughput_rps&quot;: 150.43
+  }
+]</pre></details><details><summary>Latency Budget Ms</summary><pre>200.0</pre></details><details><summary>Failure Metrics</summary><pre>&quot;# TYPE requests_total counter\nrequests_total 20\n# TYPE errors_total counter\nerrors_total 10\n&quot;</pre></details><details><summary>Evidence</summary><pre>[
+  {
+    &quot;id&quot;: &quot;OBS&quot;,
+    &quot;path&quot;: &quot;observations.txt&quot;,
+    &quot;sha256&quot;: &quot;e911958501d31ae8c50044a7bc5c067d5245165fb5a14985c657206e38e6d6a7&quot;
+  },
+  {
+    &quot;id&quot;: &quot;TRACE&quot;,
+    &quot;path&quot;: &quot;failure-sample.jsonl&quot;,
+    &quot;sha256&quot;: &quot;3352082273c8f8dede57a085dae4ba2a77a1e8f293e6c71a57bbd9cbc47173a8&quot;
+  },
+  {
+    &quot;id&quot;: &quot;SRC&quot;,
+    &quot;path&quot;: &quot;process.py&quot;,
+    &quot;sha256&quot;: &quot;6eeb5787975bf586efc1da2db91eb0208a93754bf57d15f3d52946c6f82380e5&quot;
+  }
+]</pre></details><details><summary>Diagnosis</summary><pre>{
+  &quot;suspected_cause&quot;: &quot;An empty orders list causes division by zero.&quot;,
+  &quot;proposed_fix&quot;: &quot;Guard the average for empty batches.&quot;,
+  &quot;evidence_ids&quot;: [
+    &quot;TRACE&quot;
+  ],
+  &quot;next_check&quot;: &quot;Compare the captured requests with the protected contract.&quot;,
+  &quot;mode&quot;: &quot;request-analysis&quot;,
+  &quot;grade&quot;: {
+    &quot;method&quot;: &quot;cause-rubric-v1&quot;,
+    &quot;predicted&quot;: &quot;empty_average&quot;,
+    &quot;expected&quot;: &quot;empty_average&quot;,
+    &quot;cited&quot;: true,
+    &quot;verdict&quot;: &quot;matched&quot;,
+    &quot;correct&quot;: true
+  },
+  &quot;diagnosed_correctly&quot;: true,
+  &quot;observations&quot;: [
+    &quot;Window 1: 10 probes, 5 server errors, 5 incorrect responses, p95 35.694 ms (budget 200.0 ms).&quot;,
+    &quot;Window 2: 10 probes, 5 server errors, 5 incorrect responses, p95 7.104 ms (budget 200.0 ms).&quot;
+  ]
+}</pre></details><details><summary>Verification Contract Sha256</summary><pre>&quot;ef59964583e5177eb96b3fd4ecaab33bc84c9cd25d710c4b3c3900acad164af2&quot;</pre></details><details><summary>Repair</summary><pre>{
+  &quot;kind&quot;: &quot;generic-python-v1&quot;,
+  &quot;derivation&quot;: {
+    &quot;rule&quot;: &quot;empty-mean&quot;,
+    &quot;start_line&quot;: 20,
+    &quot;end_line&quot;: 20,
+    &quot;reason&quot;: &quot;The average divides by an unchecked collection length.&quot;,
+    &quot;origin&quot;: &quot;broken-source-ast&quot;
+  },
+  &quot;approval_sha256&quot;: &quot;4998d7f881ed04c6f53bdf5c4041a173d249ff3f41a2cf9ce2f750a234f7d0e0&quot;,
+  &quot;candidate_sha256&quot;: &quot;f130f67b184b2ca029007e2e6c9891e3648cec68a51827922cc62e5221f510b0&quot;,
+  &quot;diff&quot;: &quot;--- a/app.py\n+++ b/app.py\n@@ -17,7 +17,7 @@\n         if type(amt) is not int or amt &lt; 0:\n             raise ValueError(\&quot;order amounts must be nonnegative integers\&quot;)\n     total = sum(orders)\n-    avg = total // len(orders)  # BUG: ZeroDivisionError when orders is empty\n+    avg = total // len(orders) if orders else 0\n     return {\&quot;count\&quot;: len(orders), \&quot;total_cents\&quot;: total, \&quot;avg_cents\&quot;: avg}\n \n \n&quot;,
+  &quot;model_generated&quot;: false,
+  &quot;patch_provider&quot;: &quot;source-rewrite&quot;
+}</pre></details><details><summary>After Tests</summary><pre>{
+  &quot;passed&quot;: true,
+  &quot;status&quot;: &quot;CONTRACT_PASSED_REVIEW_ONLY&quot;,
+  &quot;runner&quot;: &quot;bounded_ast_interpreter&quot;,
+  &quot;baseline&quot;: {
+    &quot;exit_code&quot;: 1,
+    &quot;contract_marker&quot;: true
+  },
+  &quot;candidate&quot;: {
+    &quot;exit_code&quot;: 0,
+    &quot;contract_marker&quot;: true
+  }
+}</pre></details><details><summary>Replay</summary><pre>{
+  &quot;engine&quot;: &quot;http-capture-v1&quot;,
+  &quot;passed&quot;: true,
+  &quot;requests&quot;: 20,
+  &quot;before&quot;: {
+    &quot;failed&quot;: 10,
+    &quot;p95_ms&quot;: 7.099
+  },
+  &quot;after&quot;: {
+    &quot;failed&quot;: 0,
+    &quot;p95_ms&quot;: 0.924
+  },
+  &quot;trace_sha256&quot;: &quot;709ae23b9fb73a94732075fda46fe47139049486dcfde3facc2511825607bf65&quot;,
+  &quot;incident_id&quot;: &quot;0cac1bb965e2&quot;,
+  &quot;candidate_sha256&quot;: &quot;f130f67b184b2ca029007e2e6c9891e3648cec68a51827922cc62e5221f510b0&quot;,
+  &quot;proposal_sha256&quot;: &quot;4998d7f881ed04c6f53bdf5c4041a173d249ff3f41a2cf9ce2f750a234f7d0e0&quot;
+}</pre></details><details><summary>Canary</summary><pre>{
+  &quot;candidate&quot;: {
+    &quot;requests&quot;: 33,
+    &quot;server_errors&quot;: 0,
+    &quot;failed_assertions&quot;: 0,
+    &quot;correct_responses&quot;: 33,
+    &quot;error_rate&quot;: 0.0,
+    &quot;observation_seconds&quot;: 1.012,
+    &quot;p95_latency_ms&quot;: 1.75,
+    &quot;latency_samples&quot;: 33,
+    &quot;throughput_rps&quot;: 32.59
+  },
+  &quot;reference&quot;: {
+    &quot;requests&quot;: 132,
+    &quot;server_errors&quot;: 0,
+    &quot;failed_assertions&quot;: 0,
+    &quot;correct_responses&quot;: 132,
+    &quot;error_rate&quot;: 0.0,
+    &quot;observation_seconds&quot;: 1.012,
+    &quot;p95_latency_ms&quot;: 1.567,
+    &quot;latency_samples&quot;: 132,
+    &quot;throughput_rps&quot;: 130.38
+  },
+  &quot;candidate_share&quot;: 0.2,
+  &quot;routing&quot;: &quot;Local sequential synthetic canary (20% candidate / 80% reference)&quot;
+}</pre></details><details><summary>Recovery</summary><pre>{
+  &quot;requests&quot;: 33,
+  &quot;server_errors&quot;: 0,
+  &quot;failed_assertions&quot;: 0,
+  &quot;correct_responses&quot;: 33,
+  &quot;error_rate&quot;: 0.0,
+  &quot;observation_seconds&quot;: 1.012,
+  &quot;p95_latency_ms&quot;: 1.75,
+  &quot;latency_samples&quot;: 33,
+  &quot;throughput_rps&quot;: 32.59
+}</pre></details><details><summary>Recovery Metrics</summary><pre>&quot;# TYPE requests_total counter\nrequests_total 33\n# TYPE errors_total counter\nerrors_total 0\n&quot;</pre></details><details><summary>Recovery Proof</summary><pre>{
+  &quot;decision&quot;: &quot;PASS&quot;,
+  &quot;passed&quot;: true,
+  &quot;gates&quot;: [
+    {
+      &quot;name&quot;: &quot;Protected tests&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: true,
+      &quot;required&quot;: true
+    },
+    {
+      &quot;name&quot;: &quot;Request sample&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: 33,
+      &quot;required&quot;: 30
+    },
+    {
+      &quot;name&quot;: &quot;Observation window&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: 1.012,
+      &quot;required&quot;: &quot;&gt;= 1.0s&quot;
+    },
+    {
+      &quot;name&quot;: &quot;Correct results&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: 33,
+      &quot;required&quot;: 33
+    },
+    {
+      &quot;name&quot;: &quot;Server errors&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: 0,
+      &quot;required&quot;: 0
+    },
+    {
+      &quot;name&quot;: &quot;p95 latency&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: 1.75,
+      &quot;required&quot;: &quot;&lt;= 200.0ms&quot;
+    }
+  ],
+  &quot;checks&quot;: {
+    &quot;Protected tests&quot;: true,
+    &quot;Request sample&quot;: true,
+    &quot;Observation window&quot;: true,
+    &quot;Correct results&quot;: true,
+    &quot;Server errors&quot;: true,
+    &quot;p95 latency&quot;: true
+  },
+  &quot;action&quot;: &quot;Declare verified in local staging&quot;,
+  &quot;scope&quot;: &quot;Local synthetic canary; thresholds are demo policy, not a production SLO or statistical guarantee&quot;
+}</pre></details><details><summary>Reference Proof</summary><pre>{
+  &quot;decision&quot;: &quot;PASS&quot;,
+  &quot;passed&quot;: true,
+  &quot;gates&quot;: [
+    {
+      &quot;name&quot;: &quot;Protected tests&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: true,
+      &quot;required&quot;: true
+    },
+    {
+      &quot;name&quot;: &quot;Request sample&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: 132,
+      &quot;required&quot;: 30
+    },
+    {
+      &quot;name&quot;: &quot;Observation window&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: 1.012,
+      &quot;required&quot;: &quot;&gt;= 1.0s&quot;
+    },
+    {
+      &quot;name&quot;: &quot;Correct results&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: 132,
+      &quot;required&quot;: 132
+    },
+    {
+      &quot;name&quot;: &quot;Server errors&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: 0,
+      &quot;required&quot;: 0
+    },
+    {
+      &quot;name&quot;: &quot;p95 latency&quot;,
+      &quot;state&quot;: &quot;PASS&quot;,
+      &quot;observed&quot;: 1.567,
+      &quot;required&quot;: &quot;&lt;= 200.0ms&quot;
+    }
+  ],
+  &quot;checks&quot;: {
+    &quot;Protected tests&quot;: true,
+    &quot;Request sample&quot;: true,
+    &quot;Observation window&quot;: true,
+    &quot;Correct results&quot;: true,
+    &quot;Server errors&quot;: true,
+    &quot;p95 latency&quot;: true
+  },
+  &quot;action&quot;: &quot;Declare verified in local staging&quot;,
+  &quot;scope&quot;: &quot;Local synthetic canary; thresholds are demo policy, not a production SLO or statistical guarantee&quot;
+}</pre></details><details><summary>Elapsed Seconds</summary><pre>2.06</pre></details><details><summary>Finished At</summary><pre>&quot;2026-12-18T18:08:57.252689+00:00&quot;</pre></details></section></html>

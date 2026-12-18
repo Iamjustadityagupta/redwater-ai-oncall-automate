@@ -52,7 +52,7 @@ def test_both_unavailable(run):
     result,calls=run([503,503],provider="gemini-alt")
     assert len(set(calls))==len(calls)==2
     assert result["status"]=="RESOLVED" and "503" in result["fallback_reason"]
-    assert result["repair"]["patch_provider"]=="deterministic-fixture"
+    assert result["repair"]["patch_provider"]=="source-rewrite"
     assert result["proof_integrity"]["valid"] and result["proof_recomputed"]["decision"]=="PASS"
 
 

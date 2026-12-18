@@ -1,5 +1,6 @@
 "use client";
 
+import { recoveryVerified } from "../components/outcome";
 import type { Incident } from "../app/types";
 import { DiffViewer, StatusBadge } from "../components/shared";
 
@@ -18,9 +19,9 @@ export default function View({
           <h2>Remediation &amp; Repair Viewer (Original vs Fixed)</h2>
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
             <StatusBadge status={incident?.after_tests?.status || "STANDBY"} />
-            {incident?.after_tests?.passed && (
+            {recoveryVerified(incident) && (
               <button type="button" className="btn btn-primary" onClick={onOpenApprovals}>
-                Review &amp; Open Draft PR →
+                Review publication gates →
               </button>
             )}
           </div>

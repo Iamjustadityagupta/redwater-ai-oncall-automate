@@ -1,81 +1,33 @@
-# AEGIS OMEGA — Hackathon Pitch Deck
-
----
-
-## Slide 1: Title
 # AEGIS OMEGA
-### Evidence-First AI On-Call Engineer
-**Detect faults. Ground root causes. Prove fixes in isolation. Verify canary recovery.**
 
----
+[Open the interactive deck](pitch-deck.html) · [Inspect the evidence](../DEMO.html)
 
-## Slide 2: The Problem
-- **High MTTR & Alert Fatigue:** Engineers spend 15–30+ minutes correlating logs, stack traces, and recent diffs during production outages.
-- **Unsafe Autonomous AI Fixes:** Giving an LLM direct shell or merge authority risks hallucinations, broken builds, or silent regressions.
-- **No Proof of Recovery:** Most incident tools stop at "patch generated" without verifying post-deploy error rates, latency budgets, or rollback safety.
+## 1. Did the fix work?
 
----
+We tested six known service regressions locally and replayed 170 requests across those recoveries. A separate latency drill shows why a passing patch can still need rollback.
 
-## Slide 3: Our Solution — AEGIS OMEGA
-AEGIS OMEGA is a **safety-bounded AI reliability platform**:
-1. **2-Window Fault Detection:** Catches error spikes and P95 latency regressions immediately.
-2. **Evidence-Grounded AI Investigation:** Redacts secrets locally, builds a causal evidence graph, and uses multi-provider AI failover (`Gemini` / `Ollama` / `Docker Model` / `Offline`).
-3. **Independent Verification Gate:** Models have **zero shell or merge authority**. Every patch must pass independent contract tests & Keploy replay.
-4. **Canary 20%/80% + Auto-Rollback:** Promotes only after proving recovery; rolls back automatically on regression.
-5. **Exact-Digest Human Approval:** Seals a SHA-256 proof manifest before opening a GitHub Draft PR or notifying Slack/n8n.
+## 2. The checkout failure
 
----
+Ten of twenty requests failed when quantity was missing. One lookup changed to `item.get("quantity", 1)`. The protected contract still rejects explicit zero, negative, boolean and invalid quantities. All twenty original requests then returned the expected totals.
 
-## Slide 4: System Architecture
+## 3. A score for the cause
 
-```mermaid
-flowchart LR
-    A["Fault Injection (6 Seeded Incidents)"] --> B["2-Window Error & Latency Detector"]
-    B --> C["Evidence Collector + Redaction"]
-    C --> D["AI Gateway (Gemini / Ollama / Offline)"]
-    D --> E["Bounded Patch Proposal"]
-    E --> F["Independent Contract + Keploy Gate"]
-    F -- "Fail" --> X["ESCALATED (Blocked)"]
-    F -- "Pass" --> G["Exact-Digest Draft PR (GitHub)"]
-    G --> H["20% Candidate / 80% Reference Canary"]
-    H -- "Gate Fail" --> R["Auto-Rollback (ROLLED_BACK)"]
-    H -- "Gate Pass" --> S["Sealed SHA-256 Proof (RESOLVED)"]
-    S --> N["n8n Webhook -> Slack Summary"]
-```
+Offline diagnosis uses HTTP observations without a scenario ID. A separate rubric compares the cited cause with the expected label. Missing or uncertain answers earn zero. Six of six offline diagnoses matched the known catalog. These data do not measure general AI accuracy.
 
----
+## 4. A controlled repair
 
-## Slide 5: Unified Command Center (Product Experience)
-- **ChatGPT-Inspired Dark UI:** Clean, distraction-free `Incident Command Center` with real-time KPIs (`System health`, `Active incidents`, `P95 latency`, `Recovery rate`).
-- **Live Observability & Timeline:** Recorded-stage error rate curve (`Before incident` → `Failure` → `Recovered`) and 5-stage investigation timeline (`Detected`, `Investigated`, `Patch generated`, `Verified`, `Recovered`).
-- **Repair Viewer & Exact Approvals:** Unified + Original-vs-Fixed code diff, SHA-256 digest verification, and Draft PR authorization.
-- **Notifications:** Live toast & status message feed for every stage transition.
+The offline engine reads the broken handler and rewrites one matching syntax pattern. It has no reference file input. It rejects ambiguous or unsupported code. Local verification interprets an approved syntax tree with bounded operations. Native candidate Python requires Docker.
 
----
+## 5. Why a canary matters
 
-## Slide 6: Recorded Offline Fixture Benchmark (Phase 4)
+The delayed checkout drill passed its twenty replay requests. We then injected a delay. The canary measured 679.9 ms p95 against a 200 ms gate. The system restored the reference and all ten rollback probes passed.
 
-Controlled seeded replay with offline known-good repairs; not production performance or live AI-generated repair accuracy. Human baseline is assumed, not measured.
-| Metric | Measured Result |
-|---|---|
-| **Scenarios Resolved End-to-End** | **6 / 6 (100%)** |
-| **Contract Pass Rate** | **100.0%** |
-| **Mean Local MTTR** | **12.0s** *(vs. 1000s assumed human baseline — 83.3x faster)* |
-| **Rollback Safety Drill** | **PASS (`ROLLED_BACK` cleanly in 32.55s)** |
-| **Proof Integrity** | **100% SHA-256 Manifest + Recomputation Verified** |
+## 6. Approval comes last
 
----
+The plan requires verified replay and a passing canary. GitHub publication additionally requires a matching Keploy log, explicit consent, human review of the exact digest, fresh verification and a remote baseline check. The adapter creates a draft only. The tests use local HTTP and mocked external transports.
 
-## Slide 7: Ecosystem & Sponsor Integrations
-- **GitHub:** Exact-digest Draft PR creation (never auto-merges).
-- **Keploy:** Operator-consented replay verification gate.
-- **Olostep:** Opt-in public documentation lookup separated from raw evidence.
-- **n8n + Slack:** Header-auth webhook notifications with run-ID deduplication.
-- **MCP:** Read-only local stdio MCP server exposing incident summaries.
+## 7. Reproduce it
 
----
+Run `python -S evaluation/replay.py` to verify seven existing bundles, `python evaluation/run_hackathon_benchmark.py` to produce fresh results or `python start.py --recover` to launch checkout.
 
-## Slide 8: What's Next & Closing
-- Multi-language verification adapters (TypeScript/Go/Rust alongside Python).
-- Kubernetes & OpenTelemetry native ingestion connectors.
-- **AEGIS OMEGA:** *Autonomous speed, deterministic safety.*
+Review [the live local model export](live-local-model.json), [eight measured recovery drills](chaos/index.html) and [statement coverage](VALIDATION.md). Five independent source-module mutations exercise the optional-field rule. Fresh records use HMAC-SHA256 and the release inventory carries an Ed25519 signature.

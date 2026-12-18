@@ -1,0 +1,22 @@
+{
+  "records": [
+    {
+      "id": "OBS",
+      "path": "observations.txt",
+      "text": "Window 1: 10 probes, 5 server errors, 5 incorrect responses, p95 1.287 ms (budget 200.0 ms).\nWindow 2: 10 probes, 5 server errors, 5 incorrect responses, p95 0.968 ms (budget 200.0 ms).",
+      "sha256": "186da715d4cb0d76c9af00b9df05f566808a9474f72bb79695e2e79721bfba33"
+    },
+    {
+      "id": "TRACE",
+      "path": "failure-sample.jsonl",
+      "text": "{\"body\": {\"error\": \"internal error\", \"request_id\": \"40af89ed865448c1b5c795dca6a48f6a\"}, \"latency_ms\": 1.279, \"payload\": {\"items\": [{\"unit_price_cents\": 250}]}, \"status\": 500}\n{\"body\": {\"error\": \"internal error\", \"request_id\": \"211def35c28048568bd3995a4f261e84\"}, \"latency_ms\": 0.812, \"payload\": {\"items\": [{\"unit_price_cents\": 250}]}, \"status\": 500}\n{\"body\": {\"error\": \"internal error\", \"request_id\": \"40af89ed865448c1b5c795dca6a48f6a\"}, \"latency_ms\": 1.279, \"payload\": {\"items\": [{\"unit_price_cents\": 250}]}, \"status\": 500}",
+      "sha256": "f68640e58a0e42cd0887e84227672d086163309f76fbc2a21b10fe1ce7509639"
+    },
+    {
+      "id": "SRC",
+      "path": "process.py",
+      "text": "def process(payload):\n    items = payload.get('items')\n    if not isinstance(items, list) or not items:\n        raise ValueError('items must be a nonempty list')\n    total = 0\n    for item in items:\n        price = item['unit_price_cents']\n        quantity = item['quantity']\n        if type(price) is not int or price < 0:\n            raise ValueError('unit_price_cents must be a nonnegative integer')\n        if type(quantity) is not int or quantity < 1:\n            raise ValueError('quantity must be a positive integer')\n        total += price * quantity\n    return {'total_cents': total, 'currency': 'INR'}",
+      "sha256": "9d0d47b3e6fa3ce3e45a4da6f6983a595ad917f83329043afb6059edd505063d"
+    }
+  ]
+}

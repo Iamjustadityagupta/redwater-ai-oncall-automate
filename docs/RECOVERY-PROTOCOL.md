@@ -1,56 +1,30 @@
-# Recovery verification protocol
+# Recovery protocol
 
-Nightwatch follows the submitted protocol with explicit local-prototype boundaries.
+## Before a repair
 
-1. Prepare a candidate in a separate directory and record its digest.
-2. Reproduce the original failure and run the protected contract against the candidate.
-   Failed tests block deployment. The default local subprocess is not a sandbox; `--docker`
-   provides optional restricted container verification, which still needs environment testing.
-3. The trusted policy approves only the exact fixture change for local staging. This is a
-   predefined local permission, not a production human approval or general credentials broker.
-4. Start candidate and known-good reference processes. A local driver sends 20% of generated
-   traffic to the candidate and 80% to the reference. No production traffic is routed.
-5. Measure response correctness, server/connection errors, p95 end-to-end latency, request count,
-   observation duration and throughput. Save raw per-request status/latency samples.
-6. Evaluate a three-way gate independently of the investigator.
+The orchestrator checks the installed catalog against SHA-256 pins, starts a healthy reference and injects a regression into an owned loopback service. The two observation windows contain ten requests each. The cache case includes a fifty-request warmup. The capture stores the payloads, response bodies, HTTP status and elapsed latency. Only synthetic catalog traffic enters this path.
 
-| Decision | Conditions | Action |
+## Repair and diagnosis
+
+The offline diagnosis reads the capture and latency budget. Model diagnosis receives observations, a bounded sample and the parsed handler without fixture comments or a reference diff. Hosted retrieval can rank known incidents. The separate rubric assigns credit to a single matching cause with valid evidence IDs. Unsupported or missing answers earn zero. The denominator includes every benchmark incident.
+
+Offline repair uses one unambiguous source rewrite. Model patches must also fit the supported syntax and independently derived repair. A model outage can trigger an explicitly labeled source rewrite. Unsupported generated code stops for review.
+
+## Gates in order
+
+1. A protected contract must reproduce the original failure with exit 1 and the failure marker. The candidate must return exit 0 and the pass marker.
+2. A fresh candidate must handle the complete original HTTP sequence, including warmup. The replay checks its order, expected status, typed field and p95. The replay's candidate digest and proposal digest must match the approved files. Empty or partial captures block progression.
+3. If the operator also enabled Keploy, both the CLI result and a matching candidate log are mandatory. Keploy uses a private test set generated on an independent reference. A successful CLI exit without requests cannot authorize anything.
+4. A separate canary sends one in five requests to the candidate. Each side must meet the sample and observation thresholds. The reference p95 must meet the scenario budget of 100 ms for catalog lookup or 200 ms for other cases. The candidate limit is the greater of the budget and three times reference p95.
+5. The system recomputes the decision from saved evidence, including the approved source, contract receipt, diagnosis, replay trace, canary samples and audit order. The monitor additionally checks two windows against its own target after restoration.
+
+| Decision | Evidence | Outcome |
 |---|---|---|
-| PASS | Protected tests pass; at least 30 candidate requests; at least one second of observation; all results correct; no server errors; latency within limit; reference passes | Declare verified in local staging |
-| FAIL | Failed tests, observed wrong results/errors, or excessive p95 latency | Block deployment if tests fail; otherwise abort trial and restore known-good fixture |
-| INCONCLUSIVE | Too few requests, too short a window, missing/invalid latency, or unreliable reference | Do not promote; end the local trial and escalate for a longer investigation |
+| Pass | At least 30 candidate responses over at least one second, correct outputs, zero server errors and both latency gates within limits | Verified local recovery |
+| Fail | Contract or replay failure | Escalate before canary |
+| Fail | Candidate regression during the canary | Restore the known reference and check ten recovery probes |
+| Inconclusive | Insufficient observations or an unreliable reference | Stop for review |
 
-The candidate latency limit is `max(200 ms, 3 * reference p95)`. The reference must independently
-meet the 200 ms limit. These thresholds are explicit demo policy, not a generally suitable SLO.
-Observed failures take precedence over insufficient samples. No AI confidence score can override these gates.
+A GitHub plan is available only after verified recovery. Publication additionally requires a successful bound Keploy run, an exact plan digest, human consent, a fresh contract verification and matching remote source. The code opens only a draft. No branch or repository call occurs during a normal demo.
 
-## Reproduce each branch
-
-```powershell
-python -m oncall demo
-python -m oncall demo --simulate-bad-patch
-python -m oncall demo --latency-fault
-python -m oncall demo --insufficient-traffic
-python -m oncall demo --simulate-postdeploy-failure
-```
-
-Non-success scenarios return exit code 2 intentionally. The latency exercise adds a real 650 ms delay
-inside the candidate HTTP service; the low-traffic exercise sends only four candidate requests.
-The original post-deployment fault scenario deliberately fails the gate after measurements and labels
-that injection. No results are presented as real external-system incidents.
-
-Use the website's scenario selector to run the same branches. **Recovery verification** shows every
-gate, its observed value, requirement and outcome. **Test results** exposes the underlying records.
-
-## Evidence and integrity
-
-Each new run includes source snapshots, the protected contract, logs, raw canary samples, test output,
-policy decision, recovery gates, hash-linked audit events and `proof-manifest.json`.
-
-```powershell
-python -m oncall verify-proof runs/<incident-id>
-```
-
-Replace the placeholder with an actual directory. This command checks file hashes and audit consistency;
-it does not independently establish causality or authenticate the unsigned manifest. The outcome can be
-INCONCLUSIVE while file integrity is valid. These are intentionally different checks.
+The pinned local harness interprets the supported handler syntax as data. Unknown code never enters the native local Python runtime. Docker is required for native candidate testing. HMAC-SHA256 authenticates fresh manifests. The underlying key and host remain trusted. The separate adaptive interpreter uses a review-only shadow canary. See [operator controls](OPERATOR-GUIDE.md).

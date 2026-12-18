@@ -1,0 +1,22 @@
+{
+  "records": [
+    {
+      "id": "OBS",
+      "path": "observations.txt",
+      "text": "Window 1: 10 probes, 10 server errors, 10 incorrect responses, p95 1.421 ms (budget 200.0 ms).\nWindow 2: 10 probes, 10 server errors, 10 incorrect responses, p95 1.455 ms (budget 200.0 ms).",
+      "sha256": "25a590670256e941e1f1625e5894d302542476c7a4cb4f064db826d6650dc094"
+    },
+    {
+      "id": "TRACE",
+      "path": "failure-sample.jsonl",
+      "text": "{\"body\": {\"error\": \"internal error\", \"request_id\": \"552862ffa2324a4380026e09d7e7583b\"}, \"latency_ms\": 1.412, \"payload\": {\"subtotal_cents\": 10000}, \"status\": 500}\n{\"body\": {\"error\": \"internal error\", \"request_id\": \"758a24413bee43c89b02550d986e809e\"}, \"latency_ms\": 0.974, \"payload\": {\"subtotal_cents\": 2500}, \"status\": 500}\n{\"body\": {\"error\": \"internal error\", \"request_id\": \"552862ffa2324a4380026e09d7e7583b\"}, \"latency_ms\": 1.412, \"payload\": {\"subtotal_cents\": 10000}, \"status\": 500}",
+      "sha256": "16617ce3e050721777ac0e6bc460e9511d15021226a90641a16f65f2e42b1c75"
+    },
+    {
+      "id": "SRC",
+      "path": "process.py",
+      "text": "def process(payload):\n    subtotal = payload.get('subtotal_cents')\n    if type(subtotal) is not int or subtotal < 0:\n        raise ValueError('subtotal_cents must be a nonnegative integer')\n    tax_bps = os.getenv('AEGIS_TAX_BPS', '800')\n    tax = subtotal * tax_bps // 10000\n    return {'subtotal_cents': subtotal, 'tax_cents': tax, 'total_cents': subtotal + tax}",
+      "sha256": "912ef46bfd54b6e8ff872b3eb970bf45bb96f58959c4be26095573cbf73f276d"
+    }
+  ]
+}

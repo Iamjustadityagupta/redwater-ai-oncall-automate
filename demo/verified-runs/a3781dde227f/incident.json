@@ -1,0 +1,373 @@
+{
+  "id": "a3781dde227f",
+  "scenario_id": "null-pointer-deploy",
+  "scenario_title": "Missing key regression on checkout deploy",
+  "category": "null-pointer",
+  "service": "checkout",
+  "status": "RESOLVED",
+  "started_at": "2026-12-18T18:08:59.550041+00:00",
+  "postdeploy_fault_injected": false,
+  "provider": "offline",
+  "timeline": [
+    {
+      "time": "2026-12-18T18:08:59.744025+00:00",
+      "stage": "BASELINE",
+      "detail": "10 baseline requests passed on checkout"
+    },
+    {
+      "time": "2026-12-18T18:08:59.875337+00:00",
+      "stage": "FAULT_INJECTED",
+      "detail": "Injected null-pointer fault: Missing key regression on checkout deploy"
+    },
+    {
+      "time": "2026-12-18T18:08:59.998365+00:00",
+      "stage": "DETECTED",
+      "detail": "Alert fired on checkout (errors=5/10, p95=0.968ms)"
+    },
+    {
+      "time": "2026-12-18T18:09:00.003814+00:00",
+      "stage": "DIAGNOSED",
+      "detail": "Suspected cause: Missing quantity triggers a required lookup."
+    },
+    {
+      "time": "2026-12-18T18:09:00.010544+00:00",
+      "stage": "PATCH_PROPOSED",
+      "detail": "Generated candidate patch (digest 9778ed3c759f)"
+    },
+    {
+      "time": "2026-12-18T18:09:00.262834+00:00",
+      "stage": "VERIFIED",
+      "detail": "Contract passed (bounded_ast_interpreter); baseline failed, candidate passed"
+    },
+    {
+      "time": "2026-12-18T18:09:00.411631+00:00",
+      "stage": "REPLAY_PASSED",
+      "detail": "Replayed 20 HTTP requests on the approved candidate"
+    },
+    {
+      "time": "2026-12-18T18:09:00.662097+00:00",
+      "stage": "CANARY_STARTED",
+      "detail": "Canary routing 20% candidate / 80% reference"
+    },
+    {
+      "time": "2026-12-18T18:09:01.706145+00:00",
+      "stage": "RECOVERY_DECISION",
+      "detail": "PASS: Declare verified in local staging"
+    },
+    {
+      "time": "2026-12-18T18:09:01.710689+00:00",
+      "stage": "RESOLVED",
+      "detail": "Verified recovery on checkout in 2.16s"
+    },
+    {
+      "time": "2026-12-18T18:09:01.732307+00:00",
+      "stage": "FINISHED",
+      "detail": "Replay services stopped; sealing recovery proof"
+    }
+  ],
+  "sponsor_receipts": {
+    "github": {
+      "status": "SKIPPED_NO_REPO"
+    },
+    "olostep": {
+      "provider": "Olostep",
+      "status": "SKIPPED_CONSENT_OR_OFFLINE"
+    },
+    "keploy": {
+      "status": "SKIPPED_NOT_CONFIGURED",
+      "proposal_sha256": "9778ed3c759f527bad7da508083b8a0227b5d1bd7b2877df2107fddec30417ca"
+    },
+    "slack_preview": {
+      "text": "Aegis incident `a3781dde227f` (null-pointer-deploy): *RESOLVED* | Root cause: Missing quantity triggers a required lookup. | Duration: 2.182s",
+      "unfurl_links": false,
+      "unfurl_media": false
+    },
+    "n8n": {
+      "status": "SKIPPED_CONSENT_OR_OFFLINE"
+    }
+  },
+  "keploy_required": false,
+  "recovery_plan": {
+    "alternate_gemini": false,
+    "known_repair": false,
+    "sandbox": "auto"
+  },
+  "baseline": {
+    "requests": 10,
+    "server_errors": 0,
+    "failed_assertions": 0,
+    "correct_responses": 10,
+    "error_rate": 0.0,
+    "observation_seconds": 0.064,
+    "p95_latency_ms": 2.169,
+    "latency_samples": 10,
+    "throughput_rps": 156.51
+  },
+  "alert_windows": [
+    {
+      "requests": 10,
+      "server_errors": 5,
+      "failed_assertions": 5,
+      "correct_responses": 5,
+      "error_rate": 0.5,
+      "observation_seconds": 0.06,
+      "p95_latency_ms": 1.287,
+      "latency_samples": 10,
+      "throughput_rps": 167.41
+    },
+    {
+      "requests": 10,
+      "server_errors": 5,
+      "failed_assertions": 5,
+      "correct_responses": 5,
+      "error_rate": 0.5,
+      "observation_seconds": 0.059,
+      "p95_latency_ms": 0.968,
+      "latency_samples": 10,
+      "throughput_rps": 168.77
+    }
+  ],
+  "latency_budget_ms": 200.0,
+  "failure_metrics": "# TYPE requests_total counter\nrequests_total 20\n# TYPE errors_total counter\nerrors_total 10\n",
+  "evidence": [
+    {
+      "id": "OBS",
+      "path": "observations.txt",
+      "sha256": "186da715d4cb0d76c9af00b9df05f566808a9474f72bb79695e2e79721bfba33"
+    },
+    {
+      "id": "TRACE",
+      "path": "failure-sample.jsonl",
+      "sha256": "f68640e58a0e42cd0887e84227672d086163309f76fbc2a21b10fe1ce7509639"
+    },
+    {
+      "id": "SRC",
+      "path": "process.py",
+      "sha256": "9d0d47b3e6fa3ce3e45a4da6f6983a595ad917f83329043afb6059edd505063d"
+    }
+  ],
+  "diagnosis": {
+    "suspected_cause": "Missing quantity triggers a required lookup.",
+    "proposed_fix": "Default only the absent field to one.",
+    "evidence_ids": [
+      "TRACE"
+    ],
+    "next_check": "Compare the captured requests with the protected contract.",
+    "mode": "request-analysis",
+    "grade": {
+      "method": "cause-rubric-v1",
+      "predicted": "missing_quantity",
+      "expected": "missing_quantity",
+      "cited": true,
+      "verdict": "matched",
+      "correct": true
+    },
+    "diagnosed_correctly": true,
+    "observations": [
+      "Window 1: 10 probes, 5 server errors, 5 incorrect responses, p95 1.287 ms (budget 200.0 ms).",
+      "Window 2: 10 probes, 5 server errors, 5 incorrect responses, p95 0.968 ms (budget 200.0 ms)."
+    ]
+  },
+  "verification_contract_sha256": "ca03f7bad32f6ae6f287e82b12a0421c5433683b8bc22ee78054fed5d4652410",
+  "repair": {
+    "kind": "generic-python-v1",
+    "derivation": {
+      "rule": "optional-field",
+      "start_line": 20,
+      "end_line": 20,
+      "reason": "A required subscript precedes validation of an optional count.",
+      "origin": "broken-source-ast"
+    },
+    "approval_sha256": "9778ed3c759f527bad7da508083b8a0227b5d1bd7b2877df2107fddec30417ca",
+    "candidate_sha256": "fe6878048249bb4a743ebd5fd6599038c8b7e690e5f5d60814fc360c72beacd3",
+    "diff": "--- a/app.py\n+++ b/app.py\n@@ -17,7 +17,7 @@\n     total = 0\n     for item in items:\n         price = item[\"unit_price_cents\"]\n-        quantity = item[\"quantity\"]  # BUG: optional quantity should default to 1\n+        quantity = item.get(\"quantity\", 1)\n         if type(price) is not int or price < 0:\n             raise ValueError(\"unit_price_cents must be a nonnegative integer\")\n         if type(quantity) is not int or quantity < 1:\n",
+    "model_generated": false,
+    "patch_provider": "source-rewrite"
+  },
+  "after_tests": {
+    "passed": true,
+    "status": "CONTRACT_PASSED_REVIEW_ONLY",
+    "runner": "bounded_ast_interpreter",
+    "baseline": {
+      "exit_code": 1,
+      "contract_marker": true
+    },
+    "candidate": {
+      "exit_code": 0,
+      "contract_marker": true
+    }
+  },
+  "replay": {
+    "engine": "http-capture-v1",
+    "passed": true,
+    "requests": 20,
+    "before": {
+      "failed": 10,
+      "p95_ms": 1.012
+    },
+    "after": {
+      "failed": 0,
+      "p95_ms": 1.237
+    },
+    "trace_sha256": "a48b0e20602efae7f11724218fb1e54d9ec1823b3855e4a4a127d34ab4b7a90c",
+    "incident_id": "a3781dde227f",
+    "candidate_sha256": "fe6878048249bb4a743ebd5fd6599038c8b7e690e5f5d60814fc360c72beacd3",
+    "proposal_sha256": "9778ed3c759f527bad7da508083b8a0227b5d1bd7b2877df2107fddec30417ca"
+  },
+  "canary": {
+    "candidate": {
+      "requests": 34,
+      "server_errors": 0,
+      "failed_assertions": 0,
+      "correct_responses": 34,
+      "error_rate": 0.0,
+      "observation_seconds": 1.038,
+      "p95_latency_ms": 1.561,
+      "latency_samples": 34,
+      "throughput_rps": 32.76
+    },
+    "reference": {
+      "requests": 136,
+      "server_errors": 0,
+      "failed_assertions": 0,
+      "correct_responses": 136,
+      "error_rate": 0.0,
+      "observation_seconds": 1.038,
+      "p95_latency_ms": 1.171,
+      "latency_samples": 136,
+      "throughput_rps": 131.03
+    },
+    "candidate_share": 0.2,
+    "routing": "Local sequential synthetic canary (20% candidate / 80% reference)"
+  },
+  "recovery": {
+    "requests": 34,
+    "server_errors": 0,
+    "failed_assertions": 0,
+    "correct_responses": 34,
+    "error_rate": 0.0,
+    "observation_seconds": 1.038,
+    "p95_latency_ms": 1.561,
+    "latency_samples": 34,
+    "throughput_rps": 32.76
+  },
+  "recovery_metrics": "# TYPE requests_total counter\nrequests_total 34\n# TYPE errors_total counter\nerrors_total 0\n",
+  "recovery_proof": {
+    "decision": "PASS",
+    "passed": true,
+    "gates": [
+      {
+        "name": "Protected tests",
+        "state": "PASS",
+        "observed": true,
+        "required": true
+      },
+      {
+        "name": "Request sample",
+        "state": "PASS",
+        "observed": 34,
+        "required": 30
+      },
+      {
+        "name": "Observation window",
+        "state": "PASS",
+        "observed": 1.038,
+        "required": ">= 1.0s"
+      },
+      {
+        "name": "Correct results",
+        "state": "PASS",
+        "observed": 34,
+        "required": 34
+      },
+      {
+        "name": "Server errors",
+        "state": "PASS",
+        "observed": 0,
+        "required": 0
+      },
+      {
+        "name": "p95 latency",
+        "state": "PASS",
+        "observed": 1.561,
+        "required": "<= 200.0ms"
+      }
+    ],
+    "checks": {
+      "Protected tests": true,
+      "Request sample": true,
+      "Observation window": true,
+      "Correct results": true,
+      "Server errors": true,
+      "p95 latency": true
+    },
+    "action": "Declare verified in local staging",
+    "scope": "Local synthetic canary; thresholds are demo policy, not a production SLO or statistical guarantee"
+  },
+  "reference_proof": {
+    "decision": "PASS",
+    "passed": true,
+    "gates": [
+      {
+        "name": "Protected tests",
+        "state": "PASS",
+        "observed": true,
+        "required": true
+      },
+      {
+        "name": "Request sample",
+        "state": "PASS",
+        "observed": 136,
+        "required": 30
+      },
+      {
+        "name": "Observation window",
+        "state": "PASS",
+        "observed": 1.038,
+        "required": ">= 1.0s"
+      },
+      {
+        "name": "Correct results",
+        "state": "PASS",
+        "observed": 136,
+        "required": 136
+      },
+      {
+        "name": "Server errors",
+        "state": "PASS",
+        "observed": 0,
+        "required": 0
+      },
+      {
+        "name": "p95 latency",
+        "state": "PASS",
+        "observed": 1.171,
+        "required": "<= 200.0ms"
+      }
+    ],
+    "checks": {
+      "Protected tests": true,
+      "Request sample": true,
+      "Observation window": true,
+      "Correct results": true,
+      "Server errors": true,
+      "p95 latency": true
+    },
+    "action": "Declare verified in local staging",
+    "scope": "Local synthetic canary; thresholds are demo policy, not a production SLO or statistical guarantee"
+  },
+  "elapsed_seconds": 2.182,
+  "finished_at": "2026-12-18T18:09:01.732297+00:00",
+  "proof_integrity": {
+    "valid": true,
+    "errors": [],
+    "meaning": "File integrity only. Review recovery gates separately; this is not a digital signature."
+  },
+  "proof_recomputed": {
+    "valid": true,
+    "latency_budget_ms": 200.0,
+    "decision": "PASS",
+    "status": "RESOLVED",
+    "notice": "Recomputed from recorded samples and recorded elapsed time; does not authenticate the source or rerun tests."
+  }
+}

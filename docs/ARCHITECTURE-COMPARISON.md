@@ -37,8 +37,7 @@ working features from planned integrations.
 5. **UI proof view:** exposes the policy decision and recovery checks with the existing test results.
 
 These are integrated into the actual controlled workflow and covered by tests. They are not empty placeholders.
-The manifest is unsigned: it detects changes relative to the manifest, not malicious replacement of both evidence
-and manifest. It is not a compliance certification, tamper-proof audit system or causal proof of every diagnosis.
+New run inventories and their contents are authenticated by HMAC-SHA256. The operator must protect the key. Historical recordings remain unsigned and have pinned manifests. See [operator controls](OPERATOR-GUIDE.md).
 
 ## Current flow
 

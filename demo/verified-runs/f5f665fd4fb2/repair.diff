@@ -1,0 +1,13 @@
+--- a/app.py
++++ b/app.py
+@@ -16,8 +16,8 @@
+     sid = payload.get("session_id")
+     if not isinstance(sid, str) or not sid:
+         raise ValueError("session_id must be a nonempty string")
+-    if len(_CACHE) >= MAX_CACHE_ENTRIES:  # BUG: never evicts old entries before appending
+-        raise MemoryError("session cache exceeded capacity")
++    if len(_CACHE) >= MAX_CACHE_ENTRIES:
++        _CACHE.pop(0)
+     _CACHE.append({"session_id": sid, "user": payload.get("user", "anon")})
+     return {"cached": True, "cache_size": len(_CACHE)}
+ 

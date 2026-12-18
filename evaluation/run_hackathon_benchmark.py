@@ -18,20 +18,21 @@ def format_markdown(summary):
         "",
         f"- **Generated at:** {summary['generated_at']}",
         f"- **Provider / Sandbox:** `{summary['provider']}` / `{summary['sandbox']}`",
-        "- Offline diagnoses are predefined. Model diagnoses require human review.",
+        f"- Cited diagnosis matches {summary['diagnosed_correctly']}/{summary['total_incidents']}. Missing answers earn zero.",
+        f"- Successful HTTP replays {summary['replays_passed']}/{summary['total_incidents']}",
         f"- **Fix contract pass rate:** {summary['fixed_with_passing_tests']}/{summary['total_incidents']} ({summary['fix_pass_rate_pct']}%)",
         f"- **End-to-end resolved:** {summary['resolved_end_to_end']}/{summary['total_incidents']}",
         f"- Mean time across verified recoveries only — {timing}",
         f"- **Rollback safety drill:** `{summary['rollback_safety_drill']['status']}` (rolled_back_cleanly={summary['rollback_safety_drill']['rolled_back_cleanly']})",
         "",
-        "| Scenario | Category | Service | Status | Contract | Proof Valid | Time (s) | Human Baseline (s) |",
-        "|---|---|---|---|---|---|---:|---:|",
+        "| Scenario | Category | Service | Status | Contract | Proof Valid | Time (s) | Diagnosis | HTTP replay |",
+        "|---|---|---|---|---|---|---:|---|---|",
     ]
     for row in summary["runs"]:
         lines.append(
             f"| {row['scenario_id']} | {row['category']} | {row['service']} | {row['status']} | "
             f"{'PASS' if row['contract_passed'] else 'FAIL'} | {'PASS' if row['proof_valid'] else 'FAIL'} | "
-            f"{row['elapsed_seconds']} | {row['assumed_human_baseline_seconds']} |"
+            f"{row['elapsed_seconds']} | {row['grade'].get('verdict', 'missing')} | {'PASS' if row['replayed'] else 'BLOCKED'} |"
         )
     lines.append("")
     lines.append(f"> {summary['note']}")

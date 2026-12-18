@@ -25,7 +25,7 @@ const UNAVAILABLE = remote ? "Hosted API unavailable. Retrying." : "Local API un
 const INVALID = remote ? "Owner token rejected. Check your token or disconnect to return to the operator workspace." : "Session expired or token rejected. Restart the launcher after stopping the old server, or paste the current API token.";
 
 const PROVIDER_LABELS: Record<string,string> = {
-  offline: "Offline · Built-in local repair",
+  offline: "Offline · Analyze requests and rewrite source",
   auto: "Auto",
   local: "Local",
   ollama: "Ollama",
@@ -72,6 +72,7 @@ export default function Home() {
   const simulateRollback = drill === "rollback";
 
   const [repo, setRepo] = useState("");
+  const [navOpen, setNavOpen] = useState(false);
   const [allowExternal, setAllowExternal] = useState(false);
   const [replayCandidate, setReplayCandidate] = useState(false);
   const [notifyN8n, setNotifyN8n] = useState(false);
@@ -94,6 +95,7 @@ export default function Home() {
   const [providers, setProviders] = useState<Record<string, boolean> | null>(null);
   type ProofResult = { integrity?: Incident["proof_integrity"]; recomputed?: Incident["proof_recomputed"] };
   const [proofCheck, setProofCheck] = useState<(ProofResult & { incidentId: string }) | null>(null);
+  const [reviewSession, setReviewSession] = useState<{token:string; digest:string} | null>(null);
   const [actionMessage, setActionMessage] = useState("");
   const [connectionError, setConnectionError] = useState("");
   const [metadataError, setMetadataError] = useState("");
@@ -491,12 +493,14 @@ export default function Home() {
     if (!liveConnected) return;
     try {
       setActionMessage("");
-      const res = await request<{ plan: { approval_sha256: string }; incident: Incident }>(
+      setReviewSession(null);
+      const res = await request<{ plan: { approval_sha256: string }; incident: Incident; review_token: string }>(
         `incidents/${encodeURIComponent(incident.id)}/pr/plan`,
         { method: "POST", body: JSON.stringify({ repo: targetRepo }) }
       );
       if (inspectedIncident) setInspectedIncident(res.incident);
       else setState((prev) => ({ ...prev, incident: res.incident }));
+      setReviewSession({token:res.review_token, digest:res.plan.approval_sha256});
       setActionMessage(`PR plan ready (approval SHA-256: ${res.plan.approval_sha256.slice(0, 16)}...)`);
       setError("");
     } catch (e) {
@@ -504,17 +508,19 @@ export default function Home() {
     }
   }
 
-  async function publishPrForIncident(targetRepo: string, approveSha256: string, consentExternal: boolean) {
+  async function publishPrForIncident(targetRepo: string, approveSha256: string, consentExternal: boolean, confirmation: string) {
     setError("");
     if (!incident) return;
     if (!liveConnected) return;
     try {
       setActionMessage("");
+      if (!reviewSession || approveSha256 !== reviewSession.digest) throw Error("Generate a fresh review plan");
+      setReviewSession(null);
       const res = await request<{ receipt: { url?: string; status: string }; incident: Incident }>(
         `incidents/${encodeURIComponent(incident.id)}/pr`,
         {
           method: "POST",
-          body: JSON.stringify({ repo: targetRepo, approve_sha256: approveSha256, allow_external: consentExternal }),
+          body: JSON.stringify({ repo: targetRepo, approve_sha256: approveSha256, allow_external: consentExternal, confirmation, review_token: reviewSession.token }),
         }
       );
       if (inspectedIncident) setInspectedIncident(res.incident);
@@ -569,7 +575,7 @@ export default function Home() {
     if (visitor && ["monitor-controls","evidence-intake","repository-scan","diagnostics","admin-settings","approvals","benchmark"].includes(tab)) {
       return <section className="card intro">
         <h2>{activeNav.title}</h2>
-        <p>Connect as an operator to use this tool. Public runs use isolated synthetic services and the built-in repair.</p>
+        <p>Connect as an operator to use this tool. Public runs use isolated synthetic services and bounded source rewrites.</p>
         <div className="actions">
           {hosted && <button className="btn btn-primary" onClick={()=>setLauncherOpen(true)}>Operator access</button>}
           <button className="btn" onClick={()=>setTab("incident-war-room")}>Back to Command Center</button>
@@ -607,6 +613,7 @@ export default function Home() {
             repo={repo}
             onRepoChange={setRepo}
             canAct={Boolean(incident && !state.busy && liveConnected && !judge)}
+            sessionDigest={reviewSession?.digest}
             onPlanPr={planPrForIncident}
             onPublishPr={publishPrForIncident}
             onNotify={notifyForIncident}
@@ -678,7 +685,7 @@ export default function Home() {
 
   return (
     <div className="shell">
-      <aside className="sidebar">
+      <aside className={navOpen ? "sidebar nav-open" : "sidebar"}>
         <div className="brand">
           <div className="brand-mark" aria-hidden="true">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -688,15 +695,17 @@ export default function Home() {
           <div>
             <div className="brand-title">AEGIS OMEGA</div>
           </div>
+          <button type="button" className="btn mobile-nav" aria-expanded={navOpen} aria-controls="main-nav"
+            onClick={() => setNavOpen(value => !value)}>{navOpen ? "Close menu" : "Menu"}</button>
         </div>
 
-        <nav className="nav-list" aria-label="Command Center Navigation">
+        <nav id="main-nav" className="nav-list" aria-label="Command Center Navigation">
           {NAV_ITEMS.map((item) => (
             <button
               key={item.id}
               type="button"
               className={`nav-item ${tab === item.id ? "active" : ""}`} aria-current={tab===item.id?"page":undefined}
-              onClick={() => setTab(item.id)}
+              onClick={() => { setTab(item.id); setNavOpen(false); }}
             >
               <span className="nav-dot" aria-hidden="true" />
               <span>{item.label}</span>
@@ -715,7 +724,7 @@ export default function Home() {
               <strong>{benchmark?.fix_pass_rate_pct != null ? `${benchmark.fix_pass_rate_pct}%` : "—"}</strong>
             </div>
             <div className="stat-row">
-              <span>Mean MTTR</span>
+              <span>Mean recovery time</span>
               <strong>{benchmark?.mean_resolution_seconds != null ? `${benchmark.mean_resolution_seconds}s` : "—"}</strong>
             </div>
             <div className="stat-row">
@@ -850,24 +859,24 @@ export default function Home() {
               {inventory[provider] ? [inventory[provider].model,inventory[provider].state.replaceAll("_"," ")].filter(Boolean).join(" · ") : "Checking local model inventory…"}
             </small>}
             {hosted && !native("local") && (provider==="auto" || provider==="local") && <small>
-              Live TF-IDF diagnosis against six failure patterns and a bundled repair.
+              Live TF-IDF diagnosis against six failure patterns with a source rewrite.
             </small>}
             <div className="field">
               <label htmlFor="sandbox-mode">Verification sandbox</label>
               <select id="sandbox-mode" value={sandbox} onChange={e=>setSandbox(e.target.value)}>
                 <option value="auto">Auto</option>
-                <option value="local">Local fixture</option>
+                <option value="local">Local interpreter</option>
                 <option value="docker" disabled={!options?.docker.ready}>Require Docker</option>
                 <option value="docker-ci" disabled={!ciReady}>Docker CI + live local check</option>
               </select>
             </div>
             {sandbox==="auto" && options && <small>{options.docker.ready
               ? options.docker.mode==="hosted" ? "Auto runs fresh contract tests on the Docker worker." : "Auto uses the local Docker engine."
-              : "Auto uses the local fixture runner. " + options.docker.message}</small>}
+              : "Auto uses the bounded interpreter. " + options.docker.message}</small>}
             {sandbox==="docker" && <small role="status">{options?.docker.message}</small>}
             {sandbox==="docker-ci" && <small role="status">{ciReady ?
               "Matches the baseline, patch and contract to a previous Docker run, then reruns the contract locally." :
-              "This candidate has no matching Docker result. Choose Auto or Local fixture."}</small>}
+              "This candidate has no matching Docker result. Choose Auto or Local interpreter."}</small>}
 
             <details className="drill-options" onToggle={e=>{if(!e.currentTarget.open)setDrill("none")}}>
               <summary>Optional failure drills{drill!=="none" ? " · Active for this run" : ""}</summary>

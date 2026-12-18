@@ -64,12 +64,13 @@ class BackendTests(unittest.TestCase):
     def test_pr_no_consent(self):
         f=self.checkout(); p,_=pr.plan(f,'owner/repo')
         with self.assertRaises(ValueError): pr.publish(f,'owner/repo',p['approval_sha256'],request=lambda *a:self.fail())
-    def test_pr_approved_mock(self):
+    def test_legacy_approval_cannot_skip_replay_or_canary(self):
         f=self.checkout(); p,_=pr.plan(f,'owner/repo'); calls=[]
         def request(method,path,data=None):
             calls.append((method,path,data)); return {'object':{'sha':'a'*40}} if method=='GET' else {'draft':True,'number':3}
-        r=pr.publish(f,'owner/repo',p['approval_sha256'],allow_external=True,request=request,verify=lambda *a:{'passed':True,'status':'SANDBOX_PASSED'})
-        self.assertEqual(r['status'],'DRAFT_PR_CREATED'); self.assertEqual(len(calls),4); self.assertTrue(calls[-1][2]['draft']); self.assertNotIn('evidence.json',str(calls))
+        with self.assertRaisesRegex(ValueError, "canary"):
+            pr.publish(f,'owner/repo',p['approval_sha256'],allow_external=True,request=request,verify=lambda *a:{'passed':True,'status':'SANDBOX_PASSED'})
+        self.assertEqual(calls, [])
     def test_pr_verification_block(self):
         f=self.checkout(); p,_=pr.plan(f,'owner/repo')
         with self.assertRaises(ValueError): pr.publish(f,'owner/repo',p['approval_sha256'],allow_external=True,request=lambda *a:self.fail(),verify=lambda *a:{'passed':False})

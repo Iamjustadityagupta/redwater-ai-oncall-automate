@@ -71,12 +71,12 @@ def knowledge(query, consent=False, *, send=None):
         refs.append({'url':url,'title':gateway.scrub(str(item.get('title','')))[:300], 'description':gateway.scrub(str(item.get('description','')))[:1200]})
     return {'provider':'Olostep','status':'SEARCH_RETURNED','query':query,'references':refs,'trust':'Untrusted external evidence; review before use. No automatic repair.'}
 
-def command(args, timeout=20):
+def command(args, timeout=20, *, cwd=None):
     if not shutil.which(args[0]): raise ValueError(args[0]+' is not installed or not on PATH')
     try:
         # Capture into temporary files, read only bounded output; never shell=True.
         with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
-            p=subprocess.run(args, stdout=out, stderr=err, timeout=timeout, check=False)
+            p=subprocess.run(args, stdout=out, stderr=err, timeout=timeout, check=False, cwd=cwd)
             out.seek(0); raw=out.read(2_000_001)
             if len(raw)>2_000_000: raise ValueError('Command output exceeded limit')
             output=raw.decode('utf-8',errors='replace')
@@ -177,10 +177,10 @@ def full_audit(target, *, mode='ollama', max_windows=32, offset=0, send=None, ex
     complete=offset==0 and total is not None and cursor>=total and not failed
     return {'status':'ALL_ELIGIBLE_WINDOWS_REVIEWED' if complete else 'PARTIAL_OR_BUDGET_LIMIT','eligible_windows':total,'offset':offset,'next_offset':cursor,'successful_windows':done,'failed_windows':failed,'hypotheses':findings,'review_only_patches':patches,'batches':batches,'coverage':{**plan,'offset':offset,'next_offset':cursor,'attempted_windows':len(done)+len(failed),'successful_windows':len(done),'failed_windows':len(failed),'segment_complete':not failed and cursor>=min(total,offset+max_windows),'reached_end':cursor>=total} if total is not None else {},'static_report':report,'automatic_authority':False,'note':'Window review is not proof of correctness. Sensitive/unsupported/oversized windows excluded; no target execution. Offset runs are independent; do not combine after source changes.'}
 
-def keploy_replay(app_command, consent=False):
+def keploy_replay(app_command, consent=False, *, workspace=None):
     if consent is not True or not isinstance(app_command,str) or not 1<=len(app_command)<=1000:
         raise ValueError('Explicit staging execution consent and a trusted application command required')
-    code,output=command(['keploy','test','-c',app_command],timeout=180)
+    code,output=command(['keploy','test','-c',app_command],timeout=180,**({'cwd':workspace} if workspace else {}))
     from oncall.repository import gateway
     return {'status':'CLI_EXIT_ZERO' if code==0 else 'CLI_FAILED','exit_code':code,'output_tail':gateway.scrub(output[-6000:]),'note':'Operator-approved Keploy replay; inspect test counts and coverage. Not an automatic deployment gate or a Docker isolation guarantee.'}
 

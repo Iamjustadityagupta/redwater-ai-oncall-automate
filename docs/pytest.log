@@ -1,0 +1,32 @@
+Group 1
+python -m coverage run -m pytest --tb=short -q -rs -p no:cacheprovider tests\test_ollama_check.py tests\test_orchestrator_v7.py tests\test_rehearsal.py
+.....................                                                    [100%]
+21 passed in 147.23s (0:02:27)
+
+Group 2
+python -m coverage run -m pytest --tb=short -q -rs -p no:cacheprovider tests\test_fixture_runtime.py tests\test_keploy_publication_gate.py tests\test_provider_recovery.py
+.............................                                            [100%]
+29 passed in 108.38s (0:01:48)
+
+Group 3
+python -m coverage run -m pytest --tb=short -q -rs -p no:cacheprovider tests\test_system.py tests\test_v66_grounding.py tests\test_verified_recovery.py
+..s...........................                                         [100%]
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_system.py:40: OS does not permit symlinks for this account
+29 passed, 1 skipped, 2 subtests passed in 201.29s (0:03:21)
+
+Group 4
+python -m coverage run -m pytest --tb=short -q -rs -p no:cacheprovider tests\test_docker_worker.py tests\test_gemini_outage.py tests\test_p1_monitor.py
+..............                                                           [100%]
+14 passed in 114.44s (0:01:54)
+
+Group 5
+python -m coverage run -m pytest --tb=short -q -rs -p no:cacheprovider tests\chaos\test_enforcement.py tests\test_n8n_integration.py tests\test_recovery_guards.py tests\test_reliability_repairs.py tests\test_adaptive_release.py tests\test_ai_gateway.py tests\test_benchmark_modes.py tests\test_command_center.py tests\test_controls.py tests\test_dashboard.py tests\test_dashboard_operator_tools.py tests\test_device_diagnostics.py tests\test_hackdays.py tests\test_hosted.py tests\test_intake.py tests\test_live_pairing.py tests\test_omega_api.py tests\test_omega_domains.py tests\test_operator_sessions.py tests\test_p1_hardening.py tests\test_portable_replay.py tests\test_proposals.py tests\test_public_runs.py tests\test_repository_scan.py tests\test_semantic_windows.py tests\test_singularity.py tests\test_v64_reliability.py tests\test_v65_quality.py tests\test_v67_review_quality.py tests\test_v68_backend.py tests\test_v69_backend.py
+........................................................................ [ 23%]
+........................................................................ [ 47%]
+........................................................................ [ 70%]
+.......s........................................................... [ 92%]
+......................                                              [100%]
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_repository_scan.py:53: OS does not permit symlinks for this account
+304 passed, 1 skipped, 10 subtests passed in 171.62s (0:02:51)

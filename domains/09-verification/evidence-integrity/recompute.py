@@ -3,6 +3,7 @@ import json, math
 from pathlib import Path
 from oncall.proof import verify_proof
 from oncall.policy import recovery_gate
+from oncall.replay_gate import verify_pipeline
 
 def recalculate(folder):
     folder=Path(folder)
@@ -12,6 +13,7 @@ def recalculate(folder):
         incident=json.loads((folder/"incident.json").read_text(encoding="utf-8"))
         manifest=json.loads((folder/"proof-manifest.json").read_text(encoding="utf-8"))
         if "canary-samples.json" not in manifest["files"]: return {"valid":False,"reason":"No sealed canary samples"}
+        verify_pipeline(folder, incident, manifest["files"])
         data=json.loads((folder/"canary-samples.json").read_text(encoding="utf-8"))
         budget = incident.get("latency_budget_ms", 200.0)
         if type(budget) not in (float, int) or not math.isfinite(budget) or budget <= 0:
@@ -105,5 +107,5 @@ def recalculate(folder):
                         or any(incident["rollback"].get(k) != v for k,v in restored.items())):
                     raise ValueError("Rollback evidence inconsistent")
         return {"valid":True,"latency_budget_ms":budget,"decision":decision,"status":incident["status"],"notice":"Recomputed from recorded samples and recorded elapsed time; does not authenticate the source or rerun tests."}
-    except (KeyError,ValueError,TypeError,OSError,IndexError,AttributeError,OverflowError,RecursionError) as exc:
+    except (KeyError,ValueError,SyntaxError,TypeError,OSError,IndexError,AttributeError,OverflowError,RecursionError) as exc:
         return {"valid":False,"reason":str(exc)}

@@ -40,13 +40,13 @@ export default function BenchmarkPanel({benchmark:b, liveOllama, progress, busy,
       </div>
       <div className="mode-choice" role="group" aria-label="Benchmark provider">
         <button disabled={busy} aria-pressed={mode==="offline"} onClick={()=>setMode("offline")}>
-          <b>Offline</b>Known repairs for a repeatable baseline
+          <b>Offline</b>Read failed requests and derive source edits
         </button>
         {liveOllama && <button disabled={busy} aria-pressed={mode==="ollama"} onClick={()=>setMode("ollama")}>
           <b>Ollama</b>Local model diagnosis and patch generation
         </button>}
       </div>
-      <p className="muted">{mode==="ollama" ? "Only verified Ollama patches earn model credit. " : "Offline diagnoses come from the scenario definitions. "}The rollback drill always uses a known offline patch.</p>
+      <p className="muted">{mode==="ollama" ? "Only verified Ollama patches earn model credit. " : "Offline diagnoses use captured HTTP observations. "}The rollback drill always uses an offline source rewrite.</p>
       {progress && <div role="status">
         {progress.provider} · Step {progress.done+1} of {progress.total} · {progress.label}
         <progress max={progress.total} value={progress.done} style={{width:"100%",accentColor:"#18bd91"}}/>
@@ -59,8 +59,10 @@ export default function BenchmarkPanel({benchmark:b, liveOllama, progress, busy,
       </div>
       <div className="bench-kpis">
         {[
-          ["Verified recoveries",b.resolved_end_to_end+"/"+total,"Contract, recovery and proof"],
-          [b.provider==="ollama"?"Verified Ollama patches":"Contracts passed",(b.provider==="ollama"?b.ollama_verified:b.fixed_with_passing_tests)+"/"+total,b.provider==="ollama"?"Model attribution required":"Known repairs"],
+          ["Verified recoveries",b.resolved_end_to_end+"/"+total,"Contract, replay, canary and proof"],
+          [b.provider==="ollama"?"Verified Ollama patches":"Contracts passed",(b.provider==="ollama"?b.ollama_verified:b.fixed_with_passing_tests)+"/"+total,b.provider==="ollama"?"Model attribution required":"Source rewrites"],
+          ["Diagnosis matches",b.graded_incidents ? b.diagnosed_correctly+"/"+total : "—","Cited cause vs. catalog label"],
+          ["HTTP replays",b.replays_passed == null ? "—" : b.replays_passed+"/"+total,"Original request sequences"],
           ["Mean recovery time",b.mean_resolution_seconds==null?"—":b.mean_resolution_seconds+"s","Verified runs only"],
           ["Rollback drill",drill?.rolled_back_cleanly?"Passed":"Review",drill?.status+" · "+drill?.elapsed_seconds+"s"],
         ].map(([title,value,hint])=><div key={title} className="kpi-card">
@@ -68,19 +70,20 @@ export default function BenchmarkPanel({benchmark:b, liveOllama, progress, busy,
         </div>)}
       </div>
       <div className="table-wrap"><table>
-        <thead><tr>{["Scenario","Diagnosis","Patch source","Outcome","Contract","Proof","Time","Evidence"].map(h=><th key={h}>{h}</th>)}</tr></thead>
+        <thead><tr>{["Scenario","Diagnosis","Patch source","Outcome","Contract","Replay","Proof","Time","Evidence"].map(h=><th key={h}>{h}</th>)}</tr></thead>
         <tbody>{b.runs?.map(r=><tr key={r.scenario_id}>
           <td>{r.service}<br/><small className="muted">{r.scenario_id}</small></td>
-          <td>{r.diagnosis_source || "—"}</td>
+          <td>{r.grade?.verdict ?? "Ungraded"}<br/><small className="muted">{r.diagnosis_source || "—"}</small></td>
           <td>{r.patch_provider || "None"}</td>
           <td><StatusBadge status={r.status==="RESOLVED" ? (r.verified ? "Recovered" : "Unverified") : r.status}/></td>
           <td><StatusBadge status={r.contract_passed?"PASS":"FAIL"}/></td>
+          <td><StatusBadge status={r.replayed ? "PASS" : "UNVERIFIED"}/></td>
           <td><StatusBadge status={r.proof_valid?"PASS":"FAIL"}/></td>
           <td>{r.elapsed_seconds}s</td>
           <td><button className="btn" disabled={busy} onClick={()=>onInspect(r.incident_id)}>Inspect</button></td>
         </tr>)}</tbody>
       </table></div>
-      <p className="muted">Model diagnoses need human review. Proof checks file integrity and recomputation. A valid record can document a failed recovery.</p>
+      <p className="muted">A fixed rubric compares the cited cause with a separate label. Missing and ambiguous diagnoses earn zero. These six examples measure catalog behavior only. Proof checks file integrity and recomputation. A valid record can document a failed recovery.</p>
       {drill && <button className="btn" disabled={busy} onClick={()=>onInspect(drill.incident_id)}>Inspect rollback</button>}
     </section>}
   </div>;

@@ -4,3 +4,12 @@ runs
 **/node_modules
 **/.next
 .env
+
+.venv
+.pytest_cache
+.coverage
+.env.*
+*.pem
+*.key
+
+.aegis-private/

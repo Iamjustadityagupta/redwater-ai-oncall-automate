@@ -1,0 +1,12 @@
+[run]
+source =
+    oncall
+    apps/public-api
+    domains
+    packages
+    integrations
+    evaluation
+[report]
+include_namespace_packages = True
+precision = 1
+show_missing = True

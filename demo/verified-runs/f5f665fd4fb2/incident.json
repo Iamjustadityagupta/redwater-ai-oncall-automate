@@ -1,0 +1,373 @@
+{
+  "id": "f5f665fd4fb2",
+  "scenario_id": "memory-cache-leak",
+  "scenario_title": "Unbounded session cache growth causes memory limit failure",
+  "category": "memory-leak",
+  "service": "session-cache",
+  "status": "RESOLVED",
+  "started_at": "2026-12-18T18:08:57.273666+00:00",
+  "postdeploy_fault_injected": false,
+  "provider": "offline",
+  "timeline": [
+    {
+      "time": "2026-12-18T18:08:57.445388+00:00",
+      "stage": "BASELINE",
+      "detail": "10 baseline requests passed on session-cache"
+    },
+    {
+      "time": "2026-12-18T18:08:57.658361+00:00",
+      "stage": "FAULT_INJECTED",
+      "detail": "Injected memory-leak fault: Unbounded session cache growth causes memory limit failure"
+    },
+    {
+      "time": "2026-12-18T18:08:57.813511+00:00",
+      "stage": "DETECTED",
+      "detail": "Alert fired on session-cache (errors=6/10, p95=1.092ms)"
+    },
+    {
+      "time": "2026-12-18T18:08:57.818387+00:00",
+      "stage": "DIAGNOSED",
+      "detail": "Suspected cause: The session cache reaches capacity without eviction."
+    },
+    {
+      "time": "2026-12-18T18:08:57.825762+00:00",
+      "stage": "PATCH_PROPOSED",
+      "detail": "Generated candidate patch (digest 6e4b18357d98)"
+    },
+    {
+      "time": "2026-12-18T18:08:58.012009+00:00",
+      "stage": "VERIFIED",
+      "detail": "Contract passed (bounded_ast_interpreter); baseline failed, candidate passed"
+    },
+    {
+      "time": "2026-12-18T18:08:58.188146+00:00",
+      "stage": "REPLAY_PASSED",
+      "detail": "Replayed 70 HTTP requests on the approved candidate"
+    },
+    {
+      "time": "2026-12-18T18:08:58.423516+00:00",
+      "stage": "CANARY_STARTED",
+      "detail": "Canary routing 20% candidate / 80% reference"
+    },
+    {
+      "time": "2026-12-18T18:08:59.447141+00:00",
+      "stage": "RECOVERY_DECISION",
+      "detail": "PASS: Declare verified in local staging"
+    },
+    {
+      "time": "2026-12-18T18:08:59.452398+00:00",
+      "stage": "RESOLVED",
+      "detail": "Verified recovery on session-cache in 2.18s"
+    },
+    {
+      "time": "2026-12-18T18:08:59.488578+00:00",
+      "stage": "FINISHED",
+      "detail": "Replay services stopped; sealing recovery proof"
+    }
+  ],
+  "sponsor_receipts": {
+    "github": {
+      "status": "SKIPPED_NO_REPO"
+    },
+    "olostep": {
+      "provider": "Olostep",
+      "status": "SKIPPED_CONSENT_OR_OFFLINE"
+    },
+    "keploy": {
+      "status": "SKIPPED_NOT_CONFIGURED",
+      "proposal_sha256": "6e4b18357d987837b46d3d525a8787890eda0094b23058fc5e98e05348c2cbd5"
+    },
+    "slack_preview": {
+      "text": "Aegis incident `f5f665fd4fb2` (memory-cache-leak): *RESOLVED* | Root cause: The session cache reaches capacity without eviction. | Duration: 2.215s",
+      "unfurl_links": false,
+      "unfurl_media": false
+    },
+    "n8n": {
+      "status": "SKIPPED_CONSENT_OR_OFFLINE"
+    }
+  },
+  "keploy_required": false,
+  "recovery_plan": {
+    "alternate_gemini": false,
+    "known_repair": false,
+    "sandbox": "auto"
+  },
+  "baseline": {
+    "requests": 10,
+    "server_errors": 0,
+    "failed_assertions": 0,
+    "correct_responses": 10,
+    "error_rate": 0.0,
+    "observation_seconds": 0.06,
+    "p95_latency_ms": 1.232,
+    "latency_samples": 10,
+    "throughput_rps": 166.61
+  },
+  "alert_windows": [
+    {
+      "requests": 10,
+      "server_errors": 0,
+      "failed_assertions": 0,
+      "correct_responses": 10,
+      "error_rate": 0.0,
+      "observation_seconds": 0.058,
+      "p95_latency_ms": 0.897,
+      "latency_samples": 10,
+      "throughput_rps": 171.3
+    },
+    {
+      "requests": 10,
+      "server_errors": 6,
+      "failed_assertions": 6,
+      "correct_responses": 4,
+      "error_rate": 0.6,
+      "observation_seconds": 0.06,
+      "p95_latency_ms": 1.092,
+      "latency_samples": 10,
+      "throughput_rps": 167.25
+    }
+  ],
+  "latency_budget_ms": 200.0,
+  "failure_metrics": "# TYPE requests_total counter\nrequests_total 70\n# TYPE errors_total counter\nerrors_total 6\n",
+  "evidence": [
+    {
+      "id": "OBS",
+      "path": "observations.txt",
+      "sha256": "83bbf77cbc207434539226bbe8d6d9d4042a2f6b6a21abb0ef7b8de517211986"
+    },
+    {
+      "id": "TRACE",
+      "path": "failure-sample.jsonl",
+      "sha256": "86ca1e5d640c24c38b76fa690dbba255e225aa1cf388c7d068ee643ea90d5458"
+    },
+    {
+      "id": "SRC",
+      "path": "process.py",
+      "sha256": "b4addd4bfd6bfb91b4b906971531f7127e775df98fc459a7ee2d7b1e63a65885"
+    }
+  ],
+  "diagnosis": {
+    "suspected_cause": "The session cache reaches capacity without eviction.",
+    "proposed_fix": "Test insertion at capacity.",
+    "evidence_ids": [
+      "TRACE"
+    ],
+    "next_check": "Compare the captured requests with the protected contract.",
+    "mode": "request-analysis",
+    "grade": {
+      "method": "cause-rubric-v1",
+      "predicted": "cache_exhaustion",
+      "expected": "cache_exhaustion",
+      "cited": true,
+      "verdict": "matched",
+      "correct": true
+    },
+    "diagnosed_correctly": true,
+    "observations": [
+      "Window 1: 10 probes, 0 server errors, 0 incorrect responses, p95 0.897 ms (budget 200.0 ms).",
+      "Window 2: 10 probes, 6 server errors, 6 incorrect responses, p95 1.092 ms (budget 200.0 ms)."
+    ]
+  },
+  "verification_contract_sha256": "d583a7d8d106cb2bbeba25722f19776f3d48db1b859b5a8fa78b8728a17babad",
+  "repair": {
+    "kind": "generic-python-v1",
+    "derivation": {
+      "rule": "evict-oldest",
+      "start_line": 19,
+      "end_line": 20,
+      "reason": "A full cache raises before insertion and never evicts.",
+      "origin": "broken-source-ast"
+    },
+    "approval_sha256": "6e4b18357d987837b46d3d525a8787890eda0094b23058fc5e98e05348c2cbd5",
+    "candidate_sha256": "29c3a9c754ef17b059c222db7e7cd8cdba1d98594cdfad93dced5d92fc140d0a",
+    "diff": "--- a/app.py\n+++ b/app.py\n@@ -16,8 +16,8 @@\n     sid = payload.get(\"session_id\")\n     if not isinstance(sid, str) or not sid:\n         raise ValueError(\"session_id must be a nonempty string\")\n-    if len(_CACHE) >= MAX_CACHE_ENTRIES:  # BUG: never evicts old entries before appending\n-        raise MemoryError(\"session cache exceeded capacity\")\n+    if len(_CACHE) >= MAX_CACHE_ENTRIES:\n+        _CACHE.pop(0)\n     _CACHE.append({\"session_id\": sid, \"user\": payload.get(\"user\", \"anon\")})\n     return {\"cached\": True, \"cache_size\": len(_CACHE)}\n \n",
+    "model_generated": false,
+    "patch_provider": "source-rewrite"
+  },
+  "after_tests": {
+    "passed": true,
+    "status": "CONTRACT_PASSED_REVIEW_ONLY",
+    "runner": "bounded_ast_interpreter",
+    "baseline": {
+      "exit_code": 1,
+      "contract_marker": true
+    },
+    "candidate": {
+      "exit_code": 0,
+      "contract_marker": true
+    }
+  },
+  "replay": {
+    "engine": "http-capture-v1",
+    "passed": true,
+    "requests": 70,
+    "before": {
+      "failed": 6,
+      "p95_ms": 0.984
+    },
+    "after": {
+      "failed": 0,
+      "p95_ms": 0.959
+    },
+    "trace_sha256": "68802f7651a77013858977e2f053bc9571da7262a49c00a648782c44fb438ca2",
+    "incident_id": "f5f665fd4fb2",
+    "candidate_sha256": "29c3a9c754ef17b059c222db7e7cd8cdba1d98594cdfad93dced5d92fc140d0a",
+    "proposal_sha256": "6e4b18357d987837b46d3d525a8787890eda0094b23058fc5e98e05348c2cbd5"
+  },
+  "canary": {
+    "candidate": {
+      "requests": 34,
+      "server_errors": 0,
+      "failed_assertions": 0,
+      "correct_responses": 34,
+      "error_rate": 0.0,
+      "observation_seconds": 1.018,
+      "p95_latency_ms": 1.401,
+      "latency_samples": 34,
+      "throughput_rps": 33.4
+    },
+    "reference": {
+      "requests": 136,
+      "server_errors": 0,
+      "failed_assertions": 0,
+      "correct_responses": 136,
+      "error_rate": 0.0,
+      "observation_seconds": 1.018,
+      "p95_latency_ms": 1.073,
+      "latency_samples": 136,
+      "throughput_rps": 133.59
+    },
+    "candidate_share": 0.2,
+    "routing": "Local sequential synthetic canary (20% candidate / 80% reference)"
+  },
+  "recovery": {
+    "requests": 34,
+    "server_errors": 0,
+    "failed_assertions": 0,
+    "correct_responses": 34,
+    "error_rate": 0.0,
+    "observation_seconds": 1.018,
+    "p95_latency_ms": 1.401,
+    "latency_samples": 34,
+    "throughput_rps": 33.4
+  },
+  "recovery_metrics": "# TYPE requests_total counter\nrequests_total 34\n# TYPE errors_total counter\nerrors_total 0\n",
+  "recovery_proof": {
+    "decision": "PASS",
+    "passed": true,
+    "gates": [
+      {
+        "name": "Protected tests",
+        "state": "PASS",
+        "observed": true,
+        "required": true
+      },
+      {
+        "name": "Request sample",
+        "state": "PASS",
+        "observed": 34,
+        "required": 30
+      },
+      {
+        "name": "Observation window",
+        "state": "PASS",
+        "observed": 1.018,
+        "required": ">= 1.0s"
+      },
+      {
+        "name": "Correct results",
+        "state": "PASS",
+        "observed": 34,
+        "required": 34
+      },
+      {
+        "name": "Server errors",
+        "state": "PASS",
+        "observed": 0,
+        "required": 0
+      },
+      {
+        "name": "p95 latency",
+        "state": "PASS",
+        "observed": 1.401,
+        "required": "<= 200.0ms"
+      }
+    ],
+    "checks": {
+      "Protected tests": true,
+      "Request sample": true,
+      "Observation window": true,
+      "Correct results": true,
+      "Server errors": true,
+      "p95 latency": true
+    },
+    "action": "Declare verified in local staging",
+    "scope": "Local synthetic canary; thresholds are demo policy, not a production SLO or statistical guarantee"
+  },
+  "reference_proof": {
+    "decision": "PASS",
+    "passed": true,
+    "gates": [
+      {
+        "name": "Protected tests",
+        "state": "PASS",
+        "observed": true,
+        "required": true
+      },
+      {
+        "name": "Request sample",
+        "state": "PASS",
+        "observed": 136,
+        "required": 30
+      },
+      {
+        "name": "Observation window",
+        "state": "PASS",
+        "observed": 1.018,
+        "required": ">= 1.0s"
+      },
+      {
+        "name": "Correct results",
+        "state": "PASS",
+        "observed": 136,
+        "required": 136
+      },
+      {
+        "name": "Server errors",
+        "state": "PASS",
+        "observed": 0,
+        "required": 0
+      },
+      {
+        "name": "p95 latency",
+        "state": "PASS",
+        "observed": 1.073,
+        "required": "<= 200.0ms"
+      }
+    ],
+    "checks": {
+      "Protected tests": true,
+      "Request sample": true,
+      "Observation window": true,
+      "Correct results": true,
+      "Server errors": true,
+      "p95 latency": true
+    },
+    "action": "Declare verified in local staging",
+    "scope": "Local synthetic canary; thresholds are demo policy, not a production SLO or statistical guarantee"
+  },
+  "elapsed_seconds": 2.215,
+  "finished_at": "2026-12-18T18:08:59.488566+00:00",
+  "proof_integrity": {
+    "valid": true,
+    "errors": [],
+    "meaning": "File integrity only. Review recovery gates separately; this is not a digital signature."
+  },
+  "proof_recomputed": {
+    "valid": true,
+    "latency_budget_ms": 200.0,
+    "decision": "PASS",
+    "status": "RESOLVED",
+    "notice": "Recomputed from recorded samples and recorded elapsed time; does not authenticate the source or rerun tests."
+  }
+}

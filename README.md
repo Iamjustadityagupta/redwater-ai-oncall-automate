@@ -1,72 +1,92 @@
-# AEGIS OMEGA · AI on-call engineer
+# AEGIS OMEGA
 
-Investigate a checkout outage, inspect the proposed patch and verify recovery from saved HTTP measurements. This local rehearsal build uses bundled services and synthetic traffic. The default offline run uses a known repair, so you can evaluate the recovery checks without a model or API key.
+AEGIS reproduces an incident, proposes a bounded change and checks whether the running service recovers. The six included services use real loopback HTTP requests with synthetic inputs. Start with checkout, then compare the same edit under a deliberate latency regression.
 
-## Hosted command center
+**[Open the incident explorer](DEMO.html)** · [Pitch deck](docs/pitch-deck.html) · [Judges’ review guide](docs/JUDGE-REVIEW.md) · [Verification results](docs/VALIDATION.md)
 
-Open [AEGIS OMEGA](https://command-center-five-sand.vercel.app/) for a fresh operator session. No sign-in or API key is needed. Select **Run checkout recovery** or use **Run Incident** to choose one of six synthetic services. Open **Recovery Proof** to recompute the decision from measured responses.
+## Review this release
 
-Each tab has temporary history, monitoring, evidence tools and benchmarks. The incident launcher offers Offline, Auto and Local. Ollama and Docker Model Runner appear when their runtimes are enabled. Check **Settings** for model availability on the API server. The owner retains separate access to private runs, GitHub publishing and webhooks. See [hosting and deployment checks](docs/HOSTED.md).
+| Evidence | What it checks |
+|---|---|
+| [Eight fault-injection drills](docs/chaos/index.html) | Six catalog repairs, one blocked edit and one latency rollback, measured on loopback HTTP |
+| [Local Qwen run](docs/live-local-model.json) | A new box-packing calculation outside the six AST rules. Four contract cases, three replay requests and thirty shadow probes |
+| [Cross-project benchmark](evaluation/oss/README.md) | Five pinned source modules, each with an injected missing-field regression and seven held-out inputs |
+| [Operator guide](docs/OPERATOR-GUIDE.md) | Windows setup, custom repairs, semantic grading, HMAC rotation, release verification and human approval |
 
-## Run checkout recovery
+For the shortest local check, run `python -S -m evaluation.chaos` or double-click `START-DRILLS.cmd`. The snapshot in `docs/chaos/` is read-only. New measurements appear in `runs/chaos/`.
 
-1. Stop an older launcher with **Ctrl+C**. Extract this ZIP into a fresh, writable folder. Keep your old `runs/` folder if you want to retain those records.
-2. On **Windows**, double-click **START-RECOVERY.cmd**. In a terminal, the equivalent is `python start.py --recover`. On macOS or Linux use `python3 start.py --recover`.
-3. Keep the terminal open and use the new tab. The launcher starts one local checkout run. It needs no model key, running Ollama server or Docker installation. The dashboard will show **Recovered** and **PASS** after the checks succeed.
+## Start here
 
-Use Python 3.12 or later and Node.js 22 or 24 with npm on your PATH. The first launch needs internet to install dependencies and build the dashboard. Further runs reuse the installation. If the browser stays closed, use the private link printed in the terminal within two minutes. The launcher tries another pair of ports when 3000 or 8000 is busy. Press Ctrl+C in that terminal to stop both services.
+| Goal | Action |
+|---|---|
+| Inspect the evidence immediately | Extract the ZIP, then open `DEMO.html` in a browser. Select **Rollback** to inspect the failed canary. No installation or account is needed. |
+| Start the full application on Windows | Double-click `START-RECOVERY.cmd`. Use `START-LIVE.cmd` to open an empty workspace. |
+| Start the full application in a terminal | Run `python start.py --recover` from the extracted folder. On macOS or Linux use `python3 start.py --recover`. |
+| Recompute all seven recordings | Run `python -S evaluation/replay.py`. It checks the saved files and regenerates `DEMO.html`. |
+| Run six incidents plus a rollback drill | Run `python evaluation/run_hackathon_benchmark.py`. Inspect `runs/benchmark-latest.md` and each incident directory. |
 
-**To open the dashboard without starting an incident**, use **START-LIVE.cmd** or `python start.py`. Select **Run checkout recovery** for the same local run, or **Run Incident** to choose a scenario and provider. Leave **Optional failure drills** closed for a normal run.
+Use Python 3.12 and Node.js 22 or 24 with npm for the dashboard. On first launch the bootstrap creates a virtual environment, installs packages and builds the web app. That first installation needs internet access. The Python-only recording check and offline benchmark use the standard library. No AI token is needed.
 
-## What to check
+Keep the terminal open. The launcher finds a free localhost port pair. If the browser stays closed, open the private one-use URL from the terminal within two minutes. Stop the launcher with Ctrl+C. The hosted deployment referenced by earlier versions may still serve the previous source. This ZIP contains the updated local project.
 
-The checkout scenario reproduces a missing `quantity` error. The bundled fix uses `item.get("quantity", 1)` and keeps validation of explicitly supplied quantities. The protected contract must fail on the original service and pass on the repaired version. The service then handles synthetic HTTP requests alongside a healthy reference. The command center reports the measured results and the actual patch source.
+## What to try
 
-Open **Recovery Proof → Recompute & Verify Proof** to recheck stored measurements and file integrity. The unsigned SHA-256 manifest cannot authenticate the author or rule out replacement of a whole bundle. The recheck never creates missing samples. For an older stopped run, **Retry with known local repair** starts a separate incident with the same verification setting and no cloud, webhook or PR actions. Earlier runs keep their own evidence.
+1. Open **Command Center** after running checkout. Inspect the diff. One lookup changes to `item.get("quantity", 1)`, so explicitly invalid quantities still fail validation.
+2. In **Recovery Proof**, compare incorrect responses and p95 latency before and after replay. Select **Recompute & Verify Proof**. Recalculation checks stored data without starting another service.
+3. Use **Run Incident → Optional failure drills**. The bad patch fails its contract. The delayed canary passes replay first, fails the latency gate and restores the reference.
+4. In **Benchmark**, compare the source of each edit with the diagnosis grade. A successful repair can have an incorrect diagnosis. A rollback can have fully consistent evidence.
 
-## What the result establishes
+For independent command-line runs use the following commands. The final two intentionally return a nonzero exit code because the candidate is not promoted.
 
-**Live API** means the backend is available. The hosted dashboard labels saved results separately. A passing run measures one controlled service over a limited window. The local dashboard starts empty unless a recovery is requested. No production deployment, autonomous merge or production MTTR is demonstrated.
+```bash
+python -m oncall.orchestrator run null-pointer-deploy --sandbox local
+python -m oncall.orchestrator run memory-cache-leak --sandbox local
+python -m oncall.orchestrator run division-zero-crash --sandbox local --simulate-bad-patch
+python -m oncall.orchestrator run null-pointer-deploy --sandbox local --simulate-rollback
+```
 
-For an optional local model, use **Settings → Check Providers**, then choose **ollama** for a run. Check the recorded patch source before attributing a fix to AI. A listed model only confirms inventory.
+## How the gates work
 
-## Choose a provider
+- **Diagnosis** uses live observations, local evidence retrieval or an optional model. The grader compares a cited cause against a separate label after inference. The six known cases measure this specific rubric.
+- **Repair** matches one structural regression in the broken handler. The engine derives the replacement from the source, preserves unrelated code and stops on ambiguous matches. The healthy version supplies reference traffic and rollback.
+- **Execution** uses a hash-pinned local harness. Generated code enters a bounded expression interpreter as data. The full change must match an independently generated repair tree. Native execution of candidate Python requires the Docker path. New programming constructs need a reviewed rule and contract.
+- **Replay** reissues the original HTTP sequence, including the cache warmup. Empty or incomplete sequences, wrong typed results, excessive latency and candidate changes block recovery.
+- **Canary** routes one in five local requests to a fresh candidate. Both the candidate and reference must meet their gates. A failed canary triggers a restoration check. See [the protocol](docs/RECOVERY-PROTOCOL.md).
+- **Publication** is off by default. A plan follows verified recovery. Opening a draft also requires a candidate-bound Keploy log, approval of the exact target and digest, explicit network consent, a fresh contract pass and a matching remote baseline. The standalone checkout artifact adapter is preview-only. No automatic merge or production deployment is provided.
 
-**For a local rehearsal**, launch normally. Select Ollama if it is running. The default tag is `qwen2.5-coder:7b`. To use another installed local coding model, run `python start.py --ollama-model YOUR_LOCAL_TAG`. Use a tag from `ollama list`. The launcher does not download a model. In Settings, check inventory, then test generation. Docker Model Runner is a separate model service from the Docker verification sandbox.
+## Providers and optional services
 
-**For the hosted demo**, Auto runs live TF-IDF evidence matching and checks a bundled repair. The hosted worker runs without model servers. Only newly generated, verified patches receive model credit.
+**Offline** uses HTTP observations and deterministic source transforms. **Auto** can route diagnosis across configured providers. It prefers an unambiguous source rule for repair. If hosted without model servers it can use local TF-IDF retrieval. Local fallback remains identified as `source-rewrite` and earns no model patch credit. Use **Strict provider** to stop on failure for a selected provider or send `allow_fixture_fallback: false` for single-provider API runs.
 
-### When a provider is unavailable
+For Ollama, use **Settings → Check Providers** and test an installed model. The default is `qwen2.5-coder:7b`. To use another tag, launch `python start.py --ollama-model YOUR_LOCAL_TAG`. Docker Model Runner provides inference separately from contract verification. Gemini requires explicit consent and configuration. Use `python start.py --gemini` to enter a key privately for a session. Send only sanitized, public data to external providers.
 
-When a live model cannot produce a validated patch, AEGIS can verify the known local repair for a seeded service. Inspect the actual provider and patch source in Command Center.
+**Require Docker** uses the dedicated hosted worker if configured or a local Docker engine with `python:3.12-slim` available. A selected Docker failure stops the run. Historical Docker receipts are eligible only when the exact inputs match. The old healthy-tree receipts do not match the new source rewrites. Rebuild the API and verifier together when deploying. [Hosting details](docs/HOSTED.md)
 
-- **Optional failure drills** contains a strict model test, a bad patch test and a post-deployment rollback drill. The selection resets when you close the launcher or start a run. Deliberate failures, unsafe edits, failed contracts and failed recovery checks cannot produce a verified recovery.
-- For `POST /v1/incidents/run`, omitting `allow_fixture_fallback` enables the local repair when generation fails. To require a selected model, send `allow_fixture_fallback: false` or use `--strict-provider` with `python -m oncall.orchestrator run`. Auto mode has its own fallback.
+**Keploy** is optional for local recovery and mandatory for draft publication. The owner must enable it before the run. AEGIS builds a private test set on an independent reference, runs the supervised candidate on port 8080 and checks a new candidate request log. The original `keploy/` directory is historical checkout data. A successful CLI exit alone cannot authorize publication. [Integration notes](docs/HACKDAYS-INTEGRATIONS.md)
 
-**Verification sandbox.** The hosted checkout shortcut and **Require Docker** run fresh contract tests in a separate Docker service. The protected baseline must fail and the candidate must pass before the canary runs. Check the execution ID in **Recovery Proof**. A failed Docker request stops the run. Local development uses Docker Desktop with Linux containers and `docker pull python:3.12-slim`. **Local fixture** runs on the API host. **Docker CI + live local check** matches a historical contract result and repeats the tests locally.
+## Development
 
-## Compare the two benchmark modes
+Install `requirements-dev.txt` and run `npm ci` in `apps/command-center` to include the TypeScript parser test. Then run these commands from the project root.
 
-Open **Benchmark** in the sidebar. Select the mode on that page before clicking **Run Benchmark**. The incident launcher has its own provider setting. A report always names the provider used to generate it.
+```bash
+python -m coverage run -m pytest -q -rs
+python -m coverage report
+python -S evaluation/replay.py
+python -S evaluation/public_demo.py
+```
 
-| Mode | What runs | What to show |
-|---|---|---|
-| Offline | Six predefined repairs, followed by an offline rollback drill | Contract outcomes and verified recoveries |
-| Ollama | Six requests for model-assisted diagnosis and repair, followed by the same offline rollback drill | Verified Ollama patches, local repairs and the corresponding evidence |
+For the dashboard, run `npx tsc --noEmit` and `npm run build` inside `apps/command-center`. CI also defines a non-root Docker worker integration job. See [the testing record](docs/VALIDATION.md) for the checks actually completed for this package.
 
-In Ollama mode the default local model is `qwen2.5-coder:7b`. Use **Settings → Check Providers** for inventory, then **Test Ollama** for a fixed local JSON generation check. If the connection is refused, open Ollama and retry. If the model is missing, compare the model name with `ollama list`. After a successful check, start a fresh incident. Existing evidence only covers the measurements captured during that incident. The model receives the scenario issue description and bounded source for patching. A comment in the seeded checkout code also hints at the intended behavior. Treat this as guided repair. A successful repair does not measure independent discovery of unknown bugs.
+## Code map
 
-While the benchmark runs, the dashboard shows the active step. Use **Inspect** to check a run from recent history. **Export JSON** saves the latest completed summary without local folder paths. Export before starting another benchmark if you want to compare runs. Keep the original local evidence for later verification. The report alone is insufficient to recheck a run.
+| Area | Files |
+|---|---|
+| Incident lifecycle and benchmark | `oncall/orchestrator.py` |
+| Source derivation and interpretation | `oncall/repair_rules.py`, `oncall/safe_runner.py`, `oncall/catalog_pins.json` |
+| Diagnosis and answer key | `oncall/diagnosis_grade.py`, `evaluation/diagnosis_labels.json` |
+| Replay, publication and evidence | `oncall/replay_gate.py`, `oncall/keploy_cases.py`, `oncall/github_review.py`, `domains/09-verification/` |
+| FastAPI and Next.js | `apps/public-api/`, `apps/command-center/` |
+| Pinned scenarios and evidence | `demo/fault-injection/catalog/`, `demo/verified-runs/` |
+| Review regressions | `tests/test_recovery_guards.py`, `tests/test_keploy_publication_gate.py` |
 
-**Scoring.** Each recovery needs a passing contract, a resolved service, passing recovery gates, file integrity and a recomputed PASS. Timing averages include verified recoveries only. Always show the count alongside the mean. The summary distinguishes verified local repairs from model repairs. Model text is ungraded until reviewed by a person. The independent rollback drill is excluded from both the mean and model score.
-
-**Execution boundary.** Use an isolated development environment for model runs. Only candidates matching the bundled repair can proceed to host execution. Other model patches require review. Scope checks limit changes to the body of `process(payload)` and reject unsupported calls and statements. These checks do not isolate the OS. Use the included synthetic services and keep credentials and private data out of the environment.
-
-## Review the implementation
-
-- [Architecture](docs/Architecture.pdf) follows the request through detection, repair, rollout and verification.
-- [Validation](docs/VALIDATION.md) records the six scenarios, rollback drill and limits.
-- [Diagnostics](docs/DIAGNOSTICS.md) covers optional read-only crash reports and source matching.
-- Start with `oncall/orchestrator.py`, `apps/public-api/main.py` and `apps/command-center/app/page.tsx`. Older internal module names and the compatibility server remain for existing imports and tests.
-
-After setup, use the Python executable in `.venv/Scripts/` on Windows or `.venv/bin/` on Unix with `-m pytest -q` for tests or `evaluation/run_hackathon_benchmark.py` for a fresh benchmark.
+The operator trusts the local installation and its keys. HMAC-SHA256 authenticates fresh evidence using a rotatable secret. Original recordings remain pinned and read-only. The Ed25519 release signature covers the file inventory. See the [trust assumptions](docs/OPERATOR-GUIDE.md). The adaptive command handles single-expression Python functions and accepts a separately supplied test oracle. No arbitrary repository deployment is authorized.

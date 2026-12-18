@@ -36,14 +36,19 @@ def test_changed_staging_input_cannot_reuse_approval(tmp_path):
 
 
 def test_candidate_command_and_mutation(tmp_path):
-    app = tmp_path / "candidate app.py"
-    app.write_bytes(b"pass")
+    (tmp_path / "candidate").mkdir()
+    app = tmp_path / "candidate" / "candidate app.py"
+    source = orch.load_scenario("wrong-env-config")["folder"] / "broken/app.py"
+    app.write_text(orch.synthesize(source.read_text())[0])
     expected = orch._sha(app.read_bytes())
-    with patch.object(orch.hd, "keploy_replay", return_value={"exit_code": 0}) as replay:
+    from conftest import run_local_cases
+    with patch.object(orch.hd, "keploy_replay", side_effect=run_local_cases) as replay:
         result = orch._replay_candidate("candidate", app, expected)
         assert str(app) in replay.call_args.args[0]
         assert result["candidate_sha256"] == expected
-        assert orch._replay_candidate("custom", app, expected)["candidate_sha256"] is None
+        with pytest.raises(ValueError, match="supervised"):
+            orch._replay_candidate("custom", app, expected)
+        (tmp_path / "keploy-service.jsonl").unlink()
         replay.side_effect = lambda *a, **kw: app.write_bytes(b"changed")
         with pytest.raises(ValueError, match="during replay"):
             orch._replay_candidate("candidate", app, expected)
@@ -51,7 +56,7 @@ def test_candidate_command_and_mutation(tmp_path):
 
 def test_benchmark_checks_proof_and_rollback():
     rows = [dict(scenario_id=str(i), status="RESOLVED", proof_valid=True,
-                 contract_passed=True, diagnosed_correctly=True) for i in range(6)]
+                 contract_passed=True, diagnosed_correctly=True, replayed=True, verified=True, grade={"correct": True}) for i in range(6)]
     result = dict(total_incidents=6, runs=rows, rollback_safety_drill={"rolled_back_cleanly": True})
     assert orch.benchmark_passed(result)
     rows[0]["proof_valid"] = False

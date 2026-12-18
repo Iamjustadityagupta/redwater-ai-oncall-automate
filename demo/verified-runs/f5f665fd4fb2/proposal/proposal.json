@@ -1,0 +1,23 @@
+{
+  "status": "AWAITING_EXACT_DIGEST_APPROVAL",
+  "approval_sha256": "6e4b18357d987837b46d3d525a8787890eda0094b23058fc5e98e05348c2cbd5",
+  "baseline_sha256": "34629fafc8e3f808af0cc78385ae4a6cc18d8320e18a6b51f0f79d51e325202f",
+  "candidate_sha256": "150e628e5993909e1703f578ecbf1334cf11a6e44cc1eeffc40206cebdf5e6e2",
+  "adapter": "generic-python-v1",
+  "path": "app.py",
+  "contract_sha256": "d583a7d8d106cb2bbeba25722f19776f3d48db1b859b5a8fa78b8728a17babad",
+  "diff_sha256": "2200328599d8334bf9d4c3cbfd035de99ea154a8ee077faf98fd743001f3c75b",
+  "ai": {
+    "provider": "source-rewrite",
+    "mode": "offline"
+  },
+  "derivation": {
+    "rule": "evict-oldest",
+    "start_line": 19,
+    "end_line": 20,
+    "reason": "A full cache raises before insertion and never evicts.",
+    "origin": "broken-source-ast"
+  },
+  "attempts": [],
+  "automatic_authority": false
+}

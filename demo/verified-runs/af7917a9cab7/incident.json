@@ -1,0 +1,373 @@
+{
+  "id": "af7917a9cab7",
+  "scenario_id": "bad-dependency-schema",
+  "scenario_title": "Upstream SDK bump sends structured amount object",
+  "category": "dependency-bump",
+  "service": "orders",
+  "status": "RESOLVED",
+  "started_at": "2026-12-18T18:08:52.948427+00:00",
+  "postdeploy_fault_injected": false,
+  "provider": "offline",
+  "timeline": [
+    {
+      "time": "2026-12-18T18:08:53.122906+00:00",
+      "stage": "BASELINE",
+      "detail": "10 baseline requests passed on orders"
+    },
+    {
+      "time": "2026-12-18T18:08:53.232561+00:00",
+      "stage": "FAULT_INJECTED",
+      "detail": "Injected dependency-bump fault: Upstream SDK bump sends structured amount object"
+    },
+    {
+      "time": "2026-12-18T18:08:53.382714+00:00",
+      "stage": "DETECTED",
+      "detail": "Alert fired on orders (errors=5/10, p95=1.244ms)"
+    },
+    {
+      "time": "2026-12-18T18:08:53.390421+00:00",
+      "stage": "DIAGNOSED",
+      "detail": "Suspected cause: Structured amount objects reach arithmetic."
+    },
+    {
+      "time": "2026-12-18T18:08:53.403435+00:00",
+      "stage": "PATCH_PROPOSED",
+      "detail": "Generated candidate patch (digest 3ae2d8ecacf3)"
+    },
+    {
+      "time": "2026-12-18T18:08:53.741815+00:00",
+      "stage": "VERIFIED",
+      "detail": "Contract passed (bounded_ast_interpreter); baseline failed, candidate passed"
+    },
+    {
+      "time": "2026-12-18T18:08:53.888149+00:00",
+      "stage": "REPLAY_PASSED",
+      "detail": "Replayed 20 HTTP requests on the approved candidate"
+    },
+    {
+      "time": "2026-12-18T18:08:54.109265+00:00",
+      "stage": "CANARY_STARTED",
+      "detail": "Canary routing 20% candidate / 80% reference"
+    },
+    {
+      "time": "2026-12-18T18:08:55.146010+00:00",
+      "stage": "RECOVERY_DECISION",
+      "detail": "PASS: Declare verified in local staging"
+    },
+    {
+      "time": "2026-12-18T18:08:55.150798+00:00",
+      "stage": "RESOLVED",
+      "detail": "Verified recovery on orders in 2.2s"
+    },
+    {
+      "time": "2026-12-18T18:08:55.168969+00:00",
+      "stage": "FINISHED",
+      "detail": "Replay services stopped; sealing recovery proof"
+    }
+  ],
+  "sponsor_receipts": {
+    "github": {
+      "status": "SKIPPED_NO_REPO"
+    },
+    "olostep": {
+      "provider": "Olostep",
+      "status": "SKIPPED_CONSENT_OR_OFFLINE"
+    },
+    "keploy": {
+      "status": "SKIPPED_NOT_CONFIGURED",
+      "proposal_sha256": "3ae2d8ecacf3460d9cb51603beb772f4d3c6b0e7fbe7e6525aaf3168bbe38fc2"
+    },
+    "slack_preview": {
+      "text": "Aegis incident `af7917a9cab7` (bad-dependency-schema): *RESOLVED* | Root cause: Structured amount objects reach arithmetic. | Duration: 2.216s",
+      "unfurl_links": false,
+      "unfurl_media": false
+    },
+    "n8n": {
+      "status": "SKIPPED_CONSENT_OR_OFFLINE"
+    }
+  },
+  "keploy_required": false,
+  "recovery_plan": {
+    "alternate_gemini": false,
+    "known_repair": false,
+    "sandbox": "auto"
+  },
+  "baseline": {
+    "requests": 10,
+    "server_errors": 0,
+    "failed_assertions": 0,
+    "correct_responses": 10,
+    "error_rate": 0.0,
+    "observation_seconds": 0.059,
+    "p95_latency_ms": 1.047,
+    "latency_samples": 10,
+    "throughput_rps": 168.68
+  },
+  "alert_windows": [
+    {
+      "requests": 10,
+      "server_errors": 5,
+      "failed_assertions": 5,
+      "correct_responses": 5,
+      "error_rate": 0.5,
+      "observation_seconds": 0.085,
+      "p95_latency_ms": 24.938,
+      "latency_samples": 10,
+      "throughput_rps": 117.14
+    },
+    {
+      "requests": 10,
+      "server_errors": 5,
+      "failed_assertions": 5,
+      "correct_responses": 5,
+      "error_rate": 0.5,
+      "observation_seconds": 0.061,
+      "p95_latency_ms": 1.244,
+      "latency_samples": 10,
+      "throughput_rps": 164.43
+    }
+  ],
+  "latency_budget_ms": 200.0,
+  "failure_metrics": "# TYPE requests_total counter\nrequests_total 20\n# TYPE errors_total counter\nerrors_total 10\n",
+  "evidence": [
+    {
+      "id": "OBS",
+      "path": "observations.txt",
+      "sha256": "82587c621a1993d97e01397eac08459c13550f296ecc1b12c569905f36e44b97"
+    },
+    {
+      "id": "TRACE",
+      "path": "failure-sample.jsonl",
+      "sha256": "66da28935bff5bc7bbc34a45152d012a11c6de654164dd0480a5cbe612a3fa8e"
+    },
+    {
+      "id": "SRC",
+      "path": "process.py",
+      "sha256": "13a9a025faa03163f8c27e9f9ba7e7cbf360ffa7f9e8902d2bb1237a49c5ab3d"
+    }
+  ],
+  "diagnosis": {
+    "suspected_cause": "Structured amount objects reach arithmetic.",
+    "proposed_fix": "Normalize cents and reject invalid amounts.",
+    "evidence_ids": [
+      "TRACE"
+    ],
+    "next_check": "Compare the captured requests with the protected contract.",
+    "mode": "request-analysis",
+    "grade": {
+      "method": "cause-rubric-v1",
+      "predicted": "amount_shape",
+      "expected": "amount_shape",
+      "cited": true,
+      "verdict": "matched",
+      "correct": true
+    },
+    "diagnosed_correctly": true,
+    "observations": [
+      "Window 1: 10 probes, 5 server errors, 5 incorrect responses, p95 24.938 ms (budget 200.0 ms).",
+      "Window 2: 10 probes, 5 server errors, 5 incorrect responses, p95 1.244 ms (budget 200.0 ms)."
+    ]
+  },
+  "verification_contract_sha256": "ecc3c1827b289ef1e11137c074d8674f64b0647b6f5e11f90a05d1cff335522f",
+  "repair": {
+    "kind": "generic-python-v1",
+    "derivation": {
+      "rule": "normalize-money",
+      "start_line": 18,
+      "end_line": 20,
+      "reason": "An amount reaches addition without unwrapping the structured representation.",
+      "origin": "broken-source-ast"
+    },
+    "approval_sha256": "3ae2d8ecacf3460d9cb51603beb772f4d3c6b0e7fbe7e6525aaf3168bbe38fc2",
+    "candidate_sha256": "bd26e2ab6f2dd1cd910afb978e751a2737ff41fc35f0622d7bcebf28e9425404",
+    "diff": "--- a/app.py\n+++ b/app.py\n@@ -15,9 +15,11 @@\n         raise ValueError(\"lines must be a nonempty list\")\n     total = 0\n     for line in lines:\n-        amt = line[\"amount\"]  # BUG: upstream dependency sends {\"cents\": int} or int\n-        if type(amt) is bool:\n-            raise ValueError(\"amount cannot be bool\")\n+        amt = line[\"amount\"]\n+        if isinstance(amt, dict):\n+            amt = amt.get(\"cents\")\n+        if type(amt) is not int or amt < 0:\n+            raise ValueError(\"Invalid amount in cents\")\n         total += amt\n     return {\"sum_cents\": total}\n \n",
+    "model_generated": false,
+    "patch_provider": "source-rewrite"
+  },
+  "after_tests": {
+    "passed": true,
+    "status": "CONTRACT_PASSED_REVIEW_ONLY",
+    "runner": "bounded_ast_interpreter",
+    "baseline": {
+      "exit_code": 1,
+      "contract_marker": true
+    },
+    "candidate": {
+      "exit_code": 0,
+      "contract_marker": true
+    }
+  },
+  "replay": {
+    "engine": "http-capture-v1",
+    "passed": true,
+    "requests": 20,
+    "before": {
+      "failed": 10,
+      "p95_ms": 1.506
+    },
+    "after": {
+      "failed": 0,
+      "p95_ms": 1.846
+    },
+    "trace_sha256": "711f256681597680add1e8fbe585f2178b3cd171da0889feaaebb9d7dcf35703",
+    "incident_id": "af7917a9cab7",
+    "candidate_sha256": "bd26e2ab6f2dd1cd910afb978e751a2737ff41fc35f0622d7bcebf28e9425404",
+    "proposal_sha256": "3ae2d8ecacf3460d9cb51603beb772f4d3c6b0e7fbe7e6525aaf3168bbe38fc2"
+  },
+  "canary": {
+    "candidate": {
+      "requests": 30,
+      "server_errors": 0,
+      "failed_assertions": 0,
+      "correct_responses": 30,
+      "error_rate": 0.0,
+      "observation_seconds": 1.031,
+      "p95_latency_ms": 5.479,
+      "latency_samples": 30,
+      "throughput_rps": 29.09
+    },
+    "reference": {
+      "requests": 120,
+      "server_errors": 0,
+      "failed_assertions": 0,
+      "correct_responses": 120,
+      "error_rate": 0.0,
+      "observation_seconds": 1.031,
+      "p95_latency_ms": 2.118,
+      "latency_samples": 120,
+      "throughput_rps": 116.36
+    },
+    "candidate_share": 0.2,
+    "routing": "Local sequential synthetic canary (20% candidate / 80% reference)"
+  },
+  "recovery": {
+    "requests": 30,
+    "server_errors": 0,
+    "failed_assertions": 0,
+    "correct_responses": 30,
+    "error_rate": 0.0,
+    "observation_seconds": 1.031,
+    "p95_latency_ms": 5.479,
+    "latency_samples": 30,
+    "throughput_rps": 29.09
+  },
+  "recovery_metrics": "# TYPE requests_total counter\nrequests_total 30\n# TYPE errors_total counter\nerrors_total 0\n",
+  "recovery_proof": {
+    "decision": "PASS",
+    "passed": true,
+    "gates": [
+      {
+        "name": "Protected tests",
+        "state": "PASS",
+        "observed": true,
+        "required": true
+      },
+      {
+        "name": "Request sample",
+        "state": "PASS",
+        "observed": 30,
+        "required": 30
+      },
+      {
+        "name": "Observation window",
+        "state": "PASS",
+        "observed": 1.031,
+        "required": ">= 1.0s"
+      },
+      {
+        "name": "Correct results",
+        "state": "PASS",
+        "observed": 30,
+        "required": 30
+      },
+      {
+        "name": "Server errors",
+        "state": "PASS",
+        "observed": 0,
+        "required": 0
+      },
+      {
+        "name": "p95 latency",
+        "state": "PASS",
+        "observed": 5.479,
+        "required": "<= 200.0ms"
+      }
+    ],
+    "checks": {
+      "Protected tests": true,
+      "Request sample": true,
+      "Observation window": true,
+      "Correct results": true,
+      "Server errors": true,
+      "p95 latency": true
+    },
+    "action": "Declare verified in local staging",
+    "scope": "Local synthetic canary; thresholds are demo policy, not a production SLO or statistical guarantee"
+  },
+  "reference_proof": {
+    "decision": "PASS",
+    "passed": true,
+    "gates": [
+      {
+        "name": "Protected tests",
+        "state": "PASS",
+        "observed": true,
+        "required": true
+      },
+      {
+        "name": "Request sample",
+        "state": "PASS",
+        "observed": 120,
+        "required": 30
+      },
+      {
+        "name": "Observation window",
+        "state": "PASS",
+        "observed": 1.031,
+        "required": ">= 1.0s"
+      },
+      {
+        "name": "Correct results",
+        "state": "PASS",
+        "observed": 120,
+        "required": 120
+      },
+      {
+        "name": "Server errors",
+        "state": "PASS",
+        "observed": 0,
+        "required": 0
+      },
+      {
+        "name": "p95 latency",
+        "state": "PASS",
+        "observed": 2.118,
+        "required": "<= 200.0ms"
+      }
+    ],
+    "checks": {
+      "Protected tests": true,
+      "Request sample": true,
+      "Observation window": true,
+      "Correct results": true,
+      "Server errors": true,
+      "p95 latency": true
+    },
+    "action": "Declare verified in local staging",
+    "scope": "Local synthetic canary; thresholds are demo policy, not a production SLO or statistical guarantee"
+  },
+  "elapsed_seconds": 2.216,
+  "finished_at": "2026-12-18T18:08:55.168932+00:00",
+  "proof_integrity": {
+    "valid": true,
+    "errors": [],
+    "meaning": "File integrity only. Review recovery gates separately; this is not a digital signature."
+  },
+  "proof_recomputed": {
+    "valid": true,
+    "latency_budget_ms": 200.0,
+    "decision": "PASS",
+    "status": "RESOLVED",
+    "notice": "Recomputed from recorded samples and recorded elapsed time; does not authenticate the source or rerun tests."
+  }
+}

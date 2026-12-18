@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AEGIS · Fault injection</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f6;color:#102731;font:15px/1.45 system-ui,sans-serif}
+main{max-width:1240px;margin:auto;padding:42px 4%}header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header b{background:#153640;color:white;padding:6px 12px;border-radius:5px;letter-spacing:2px;font-size:12px}
+h1{font-size:clamp(34px,4vw,54px);line-height:1.1;letter-spacing:-.045em;margin:30px 0 8px}p,small{color:#506670}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:1px;background:#35505b;margin:32px 0;border-radius:12px;overflow:hidden}
+.stats div{padding:22px;background:#10323d;color:#cbedeb}.stats b{display:block;font-size:36px;color:white;letter-spacing:-.04em}
+h2{font-size:22px;letter-spacing:-.03em;margin:30px 0 12px}.wrap{overflow:auto;border-radius:10px;border:1px solid #dbe2e5}
+table{width:100%;border-collapse:collapse;white-space:nowrap;background:white;font-size:14px}
+td,th{text-align:left;border-bottom:1px solid #e1e8eb;padding:15px}th{font-size:12px;color:#38505a;background:#e7edef}
+small{display:block;margin-top:4px;font-size:12px;font-weight:400}.ok,.bad{font-weight:bold;color:#086855}.bad{color:#af370d}
+.bar{height:5px;margin-top:10px;background:#e3edee;border-radius:5px;overflow:hidden}i{display:block;height:100%;background:#0f9c82;min-width:0}i.slow{background:#dc672d}
+footer{margin-top:26px;border-top:1px solid #bccdd1;padding-top:16px;color:#506670}a{color:#165667}
+</style><main><header><b>AEGIS Ω</b> <span>Recovery engineering / Fault injection</span></header>
+<h1>Did the recovery gates hold?</h1><p>2026-12-18 19:17:18 UTC · local workspace · Local HTTP with synthetic requests</p>
+<div class="stats"><div><b>8 / 8</b>Expected outcomes</div><div><b>190</b>Replayed requests</div>
+<div><b>10</b>Restoration checks passed</div><div><b>5 / 5</b>Module ASTs restored</div></div>
+<h2>Incident results</h2><p>A correct rollback or an early contract block counts as a passing drill. Orange marks latency above budget.</p>
+<div class="wrap"><table><thead><tr><th>Injected fault</th><th>Outcome</th><th>HTTP replay</th><th>Canary p95 / budget</th><th>Check</th></tr></thead>
+<tbody><tr><td><strong>Bad dependency schema</strong><small>f2190b9709b7</small></td>
+        <td>RESOLVED<small>Expected RESOLVED</small></td>
+        <td>20 requests · 10 → 0 incorrect<small>Diagnosis · matched</small></td>
+        <td>28.6 / 200 ms<div class="bar"><i class="" style="width:14.31%"></i></div></td>
+        <td class="ok">PASS<small>HMAC verified</small></td></tr><tr><td><strong>Division zero crash</strong><small>db01d34c1898</small></td>
+        <td>RESOLVED<small>Expected RESOLVED</small></td>
+        <td>20 requests · 10 → 0 incorrect<small>Diagnosis · matched</small></td>
+        <td>27.9 / 200 ms<div class="bar"><i class="" style="width:13.95%"></i></div></td>
+        <td class="ok">PASS<small>HMAC verified</small></td></tr><tr><td><strong>Memory cache leak</strong><small>8720d010af4f</small></td>
+        <td>RESOLVED<small>Expected RESOLVED</small></td>
+        <td>70 requests · 6 → 0 incorrect<small>Diagnosis · matched</small></td>
+        <td>28.2 / 200 ms<div class="bar"><i class="" style="width:14.11%"></i></div></td>
+        <td class="ok">PASS<small>HMAC verified</small></td></tr><tr><td><strong>Null pointer deploy</strong><small>244e979348b9</small></td>
+        <td>RESOLVED<small>Expected RESOLVED</small></td>
+        <td>20 requests · 10 → 0 incorrect<small>Diagnosis · matched</small></td>
+        <td>28.7 / 200 ms<div class="bar"><i class="" style="width:14.37%"></i></div></td>
+        <td class="ok">PASS<small>HMAC verified</small></td></tr><tr><td><strong>Slow query regression</strong><small>bc475a9fec8f</small></td>
+        <td>RESOLVED<small>Expected RESOLVED</small></td>
+        <td>20 requests · 0 → 0 incorrect<small>Diagnosis · matched</small></td>
+        <td>26.7 / 100 ms<div class="bar"><i class="" style="width:26.70%"></i></div></td>
+        <td class="ok">PASS<small>HMAC verified</small></td></tr><tr><td><strong>Wrong env config</strong><small>bd35fe10e94f</small></td>
+        <td>RESOLVED<small>Expected RESOLVED</small></td>
+        <td>20 requests · 20 → 0 incorrect<small>Diagnosis · matched</small></td>
+        <td>27.2 / 200 ms<div class="bar"><i class="" style="width:13.58%"></i></div></td>
+        <td class="ok">PASS<small>HMAC verified</small></td></tr><tr><td><strong>Division zero crash</strong><small>a60bade9310a</small></td>
+        <td>ESCALATED<small>Expected ESCALATED</small></td>
+        <td>No replay<small>Diagnosis · matched</small></td>
+        <td>Stopped before canary<div class="bar"><i class="" style="width:0.00%"></i></div></td>
+        <td class="ok">PASS<small>HMAC verified</small></td></tr><tr><td><strong>Null pointer deploy</strong><small>2f030cbb7c97</small></td>
+        <td>ROLLED_BACK<small>Expected ROLLED_BACK</small></td>
+        <td>20 requests · 10 → 0 incorrect<small>Diagnosis · matched</small></td>
+        <td>678.6 / 200 ms<div class="bar"><i class="slow" style="width:100.00%"></i></div></td>
+        <td class="ok">PASS<small>HMAC verified</small></td></tr></tbody></table></div>
+<h2>Optional field mutations</h2><p>One expression per source module. Seven held-out inputs per expression and a whole-module AST comparison.</p>
+<div class="wrap"><table><thead><tr><th>Project</th><th>Version</th><th>Injected fault</th><th>Derived repair</th><th>Check</th></tr></thead>
+<tbody><tr><td>python-jsonschema/jsonschema</td><td>4.26.0</td><td><code>schema[&#x27;minContains&#x27;]</code></td><td><code>schema.get(&#x27;minContains&#x27;, 1)</code></td><td class='ok'>PASS</td></tr><tr><td>pytest-dev/pytest</td><td>9.2.0</td><td><code>outcomes[&#x27;passed&#x27;]</code></td><td><code>outcomes.get(&#x27;passed&#x27;, 0)</code></td><td class='ok'>PASS</td></tr><tr><td>pypa/packaging</td><td>26.4</td><td><code>parameters[&#x27;charset&#x27;]</code></td><td><code>parameters.get(&#x27;charset&#x27;, &#x27;UTF-8&#x27;)</code></td><td class='ok'>PASS</td></tr><tr><td>pygments/pygments</td><td>2.21.0</td><td><code>options[&#x27;style&#x27;]</code></td><td><code>options.get(&#x27;style&#x27;, &#x27;default&#x27;)</code></td><td class='ok'>PASS</td></tr><tr><td>python-jsonschema/referencing</td><td>0.37.0</td><td><code>contents[&#x27;$id&#x27;]</code></td><td><code>contents.get(&#x27;$id&#x27;, &#x27;&#x27;)</code></td><td class='ok'>PASS</td></tr></tbody></table></div><footer>Snapshot generated by <code>python -m evaluation.chaos</code>. HMAC verification ran on the originating host.
+The figures exclude statement coverage, upstream suites and external service availability. <a href="metrics.json">Raw metrics</a></footer></main></html>

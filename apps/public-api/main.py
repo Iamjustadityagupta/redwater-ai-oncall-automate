@@ -8,6 +8,8 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from oncall.workflow import execute
+from oncall.review_session import ReviewSessions
+REVIEWS = ReviewSessions()
 from .pairing import browser
 from oncall import orchestrator, fixture_runtime, docker_contract
 from oncall.monitor import DemoMonitor, MonitorConflict, recompute_target_recovery
@@ -63,7 +65,7 @@ class IncidentRun(BaseModel):
     scenario_id: Literal["null-pointer-deploy","wrong-env-config","slow-query-regression","division-zero-crash","bad-dependency-schema","memory-cache-leak"]="null-pointer-deploy"
     provider: Literal["offline","auto","local","gemini","gemini-alt","ollama","docker-model"]="offline"
     sandbox: Literal["auto","docker","local","docker-ci"]="auto"
-    # Older clients omit this field. Only the six bundled incidents have a known repair.
+    # Older clients omit this field. Source rewrite rules cover the six seeded regressions.
     allow_fixture_fallback: bool=True
     allow_gemini_switch: bool=False
     consent_external: bool=False
@@ -84,6 +86,8 @@ class PRPublishRequest(BaseModel):
     model_config=ConfigDict(extra="forbid")
     repo: str
     approve_sha256: str
+    review_token: str = ""
+    confirmation: str = ""
     allow_external: bool=False
     target_path: str | None=None
 
@@ -228,7 +232,7 @@ def validate_options(body):
     if body.sandbox == "docker-ci":
         checked = fixture_runtime.coverage().get("docker", {}).get("scenarios", [])
         if body.simulate_bad_patch or body.scenario_id not in checked:
-            raise HTTPException(409, "Docker CI covers only unchanged bundled repairs. Select Auto or Local fixture.")
+            raise HTTPException(409, "No matching Docker CI digest. Select Auto or the local interpreter.")
     if body.provider != "offline" and not body.allow_fixture_fallback:
         if not gateway.readiness()[body.provider] or (HOSTED and body.provider == "local" and not any(
                 gateway.readiness()[key] for key in fixture_runtime.ENGINES)):
@@ -419,7 +423,7 @@ def plan_pr(incident_id:str,body:PRPlanRequest):
     with LOCK:
         if isinstance(STATE.get("incident"),dict) and STATE["incident"].get("id")==incident_id:
             STATE["incident"]=incident
-    return {"plan":plan,"incident":incident}
+    return {"plan":plan,"incident":incident,"review_token":REVIEWS.issue(incident_id, plan)}
 
 @app.post("/v1/incidents/{incident_id}/pr",dependencies=[Depends(auth)])
 def publish_pr(incident_id:str,body:PRPublishRequest):
@@ -427,6 +431,7 @@ def publish_pr(incident_id:str,body:PRPublishRequest):
     if not body.allow_external:
         raise HTTPException(400,"External Draft PR publication requires allow_external consent")
     try:
+        REVIEWS.consume(incident_id,body.repo,body.approve_sha256,body.review_token,body.confirmation)
         receipt,incident=orchestrator.publish_incident_pr(
             incident_id,body.repo,body.approve_sha256,allow_external=True,runs_dir=RUNS,target_path=body.target_path
         )

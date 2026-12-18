@@ -37,4 +37,15 @@ credentials.json
 secrets.json
 tmp*/
 .vercel/
-/DEMO.html
+!/DEMO.html
+!docs/pytest.log
+!demo/verified-runs/**/evidence.json
+!demo/incident-replay-data/example-run/evidence.json
+
+.coverage
+.coverage.*
+!/.coveragerc
+
+.aegis-private/
+
+/docker-receipts.json

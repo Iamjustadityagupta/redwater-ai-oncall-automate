@@ -1,0 +1,373 @@
+{
+  "id": "55bf5d43ecb8",
+  "scenario_id": "wrong-env-config",
+  "scenario_title": "Unparsed env var string in pricing tax calculation",
+  "category": "wrong-env-var",
+  "service": "pricing",
+  "status": "RESOLVED",
+  "started_at": "2026-12-18T18:09:10.242779+00:00",
+  "postdeploy_fault_injected": false,
+  "provider": "offline",
+  "timeline": [
+    {
+      "time": "2026-12-18T18:09:10.430480+00:00",
+      "stage": "BASELINE",
+      "detail": "10 baseline requests passed on pricing"
+    },
+    {
+      "time": "2026-12-18T18:09:10.561861+00:00",
+      "stage": "FAULT_INJECTED",
+      "detail": "Injected wrong-env-var fault: Unparsed env var string in pricing tax calculation"
+    },
+    {
+      "time": "2026-12-18T18:09:10.687452+00:00",
+      "stage": "DETECTED",
+      "detail": "Alert fired on pricing (errors=10/10, p95=1.455ms)"
+    },
+    {
+      "time": "2026-12-18T18:09:10.692625+00:00",
+      "stage": "DIAGNOSED",
+      "detail": "Suspected cause: The tax rate may still be a string during multiplication."
+    },
+    {
+      "time": "2026-12-18T18:09:10.699173+00:00",
+      "stage": "PATCH_PROPOSED",
+      "detail": "Generated candidate patch (digest 38354ebddaf9)"
+    },
+    {
+      "time": "2026-12-18T18:09:10.905909+00:00",
+      "stage": "VERIFIED",
+      "detail": "Contract passed (bounded_ast_interpreter); baseline failed, candidate passed"
+    },
+    {
+      "time": "2026-12-18T18:09:11.060664+00:00",
+      "stage": "REPLAY_PASSED",
+      "detail": "Replayed 20 HTTP requests on the approved candidate"
+    },
+    {
+      "time": "2026-12-18T18:09:11.332788+00:00",
+      "stage": "CANARY_STARTED",
+      "detail": "Canary routing 20% candidate / 80% reference"
+    },
+    {
+      "time": "2026-12-18T18:09:12.355857+00:00",
+      "stage": "RECOVERY_DECISION",
+      "detail": "PASS: Declare verified in local staging"
+    },
+    {
+      "time": "2026-12-18T18:09:12.361750+00:00",
+      "stage": "RESOLVED",
+      "detail": "Verified recovery on pricing in 2.12s"
+    },
+    {
+      "time": "2026-12-18T18:09:12.381070+00:00",
+      "stage": "FINISHED",
+      "detail": "Replay services stopped; sealing recovery proof"
+    }
+  ],
+  "sponsor_receipts": {
+    "github": {
+      "status": "SKIPPED_NO_REPO"
+    },
+    "olostep": {
+      "provider": "Olostep",
+      "status": "SKIPPED_CONSENT_OR_OFFLINE"
+    },
+    "keploy": {
+      "status": "SKIPPED_NOT_CONFIGURED",
+      "proposal_sha256": "38354ebddaf9596fbde9923ba1a6e4a3040bec0709949b8fbad01cbc3efc1120"
+    },
+    "slack_preview": {
+      "text": "Aegis incident `55bf5d43ecb8` (wrong-env-config): *RESOLVED* | Root cause: The tax rate may still be a string during multiplication. | Duration: 2.138s",
+      "unfurl_links": false,
+      "unfurl_media": false
+    },
+    "n8n": {
+      "status": "SKIPPED_CONSENT_OR_OFFLINE"
+    }
+  },
+  "keploy_required": false,
+  "recovery_plan": {
+    "alternate_gemini": false,
+    "known_repair": false,
+    "sandbox": "auto"
+  },
+  "baseline": {
+    "requests": 10,
+    "server_errors": 0,
+    "failed_assertions": 0,
+    "correct_responses": 10,
+    "error_rate": 0.0,
+    "observation_seconds": 0.059,
+    "p95_latency_ms": 0.89,
+    "latency_samples": 10,
+    "throughput_rps": 168.83
+  },
+  "alert_windows": [
+    {
+      "requests": 10,
+      "server_errors": 10,
+      "failed_assertions": 10,
+      "correct_responses": 0,
+      "error_rate": 1.0,
+      "observation_seconds": 0.061,
+      "p95_latency_ms": 1.421,
+      "latency_samples": 10,
+      "throughput_rps": 163.51
+    },
+    {
+      "requests": 10,
+      "server_errors": 10,
+      "failed_assertions": 10,
+      "correct_responses": 0,
+      "error_rate": 1.0,
+      "observation_seconds": 0.06,
+      "p95_latency_ms": 1.455,
+      "latency_samples": 10,
+      "throughput_rps": 166.06
+    }
+  ],
+  "latency_budget_ms": 200.0,
+  "failure_metrics": "# TYPE requests_total counter\nrequests_total 20\n# TYPE errors_total counter\nerrors_total 20\n",
+  "evidence": [
+    {
+      "id": "OBS",
+      "path": "observations.txt",
+      "sha256": "25a590670256e941e1f1625e5894d302542476c7a4cb4f064db826d6650dc094"
+    },
+    {
+      "id": "TRACE",
+      "path": "failure-sample.jsonl",
+      "sha256": "16617ce3e050721777ac0e6bc460e9511d15021226a90641a16f65f2e42b1c75"
+    },
+    {
+      "id": "SRC",
+      "path": "process.py",
+      "sha256": "912ef46bfd54b6e8ff872b3eb970bf45bb96f58959c4be26095573cbf73f276d"
+    }
+  ],
+  "diagnosis": {
+    "suspected_cause": "The tax rate may still be a string during multiplication.",
+    "proposed_fix": "Check integer parsing of the rate.",
+    "evidence_ids": [
+      "TRACE"
+    ],
+    "next_check": "Compare the captured requests with the protected contract.",
+    "mode": "request-analysis",
+    "grade": {
+      "method": "cause-rubric-v1",
+      "predicted": "unparsed_rate",
+      "expected": "unparsed_rate",
+      "cited": true,
+      "verdict": "matched",
+      "correct": true
+    },
+    "diagnosed_correctly": true,
+    "observations": [
+      "Window 1: 10 probes, 10 server errors, 10 incorrect responses, p95 1.421 ms (budget 200.0 ms).",
+      "Window 2: 10 probes, 10 server errors, 10 incorrect responses, p95 1.455 ms (budget 200.0 ms)."
+    ]
+  },
+  "verification_contract_sha256": "93b020f2a15fad20a06a27476632449afac152684341fd88ec2c34303831adf9",
+  "repair": {
+    "kind": "generic-python-v1",
+    "derivation": {
+      "rule": "parse-rate",
+      "start_line": 17,
+      "end_line": 17,
+      "reason": "A configuration string reaches arithmetic without conversion.",
+      "origin": "broken-source-ast"
+    },
+    "approval_sha256": "38354ebddaf9596fbde9923ba1a6e4a3040bec0709949b8fbad01cbc3efc1120",
+    "candidate_sha256": "b8a89cb3cf87b839063d797c275215240157d8d16e346876e343a2aa04b7636d",
+    "diff": "--- a/app.py\n+++ b/app.py\n@@ -14,7 +14,7 @@\n     subtotal = payload.get(\"subtotal_cents\")\n     if type(subtotal) is not int or subtotal < 0:\n         raise ValueError(\"subtotal_cents must be a nonnegative integer\")\n-    tax_bps = os.getenv(\"AEGIS_TAX_BPS\", \"800\")  # BUG: env var is str, must be int\n+    tax_bps = int(os.getenv('AEGIS_TAX_BPS', '800'))\n     tax = (subtotal * tax_bps) // 10000\n     return {\"subtotal_cents\": subtotal, \"tax_cents\": tax, \"total_cents\": subtotal + tax}\n \n",
+    "model_generated": false,
+    "patch_provider": "source-rewrite"
+  },
+  "after_tests": {
+    "passed": true,
+    "status": "CONTRACT_PASSED_REVIEW_ONLY",
+    "runner": "bounded_ast_interpreter",
+    "baseline": {
+      "exit_code": 1,
+      "contract_marker": true
+    },
+    "candidate": {
+      "exit_code": 0,
+      "contract_marker": true
+    }
+  },
+  "replay": {
+    "engine": "http-capture-v1",
+    "passed": true,
+    "requests": 20,
+    "before": {
+      "failed": 20,
+      "p95_ms": 1.397
+    },
+    "after": {
+      "failed": 0,
+      "p95_ms": 0.955
+    },
+    "trace_sha256": "327df61db8052856aac45320616734fb9fc02a5c09242ae6089e83b8192a7d07",
+    "incident_id": "55bf5d43ecb8",
+    "candidate_sha256": "b8a89cb3cf87b839063d797c275215240157d8d16e346876e343a2aa04b7636d",
+    "proposal_sha256": "38354ebddaf9596fbde9923ba1a6e4a3040bec0709949b8fbad01cbc3efc1120"
+  },
+  "canary": {
+    "candidate": {
+      "requests": 31,
+      "server_errors": 0,
+      "failed_assertions": 0,
+      "correct_responses": 31,
+      "error_rate": 0.0,
+      "observation_seconds": 1.012,
+      "p95_latency_ms": 2.296,
+      "latency_samples": 31,
+      "throughput_rps": 30.64
+    },
+    "reference": {
+      "requests": 124,
+      "server_errors": 0,
+      "failed_assertions": 0,
+      "correct_responses": 124,
+      "error_rate": 0.0,
+      "observation_seconds": 1.012,
+      "p95_latency_ms": 1.502,
+      "latency_samples": 124,
+      "throughput_rps": 122.56
+    },
+    "candidate_share": 0.2,
+    "routing": "Local sequential synthetic canary (20% candidate / 80% reference)"
+  },
+  "recovery": {
+    "requests": 31,
+    "server_errors": 0,
+    "failed_assertions": 0,
+    "correct_responses": 31,
+    "error_rate": 0.0,
+    "observation_seconds": 1.012,
+    "p95_latency_ms": 2.296,
+    "latency_samples": 31,
+    "throughput_rps": 30.64
+  },
+  "recovery_metrics": "# TYPE requests_total counter\nrequests_total 31\n# TYPE errors_total counter\nerrors_total 0\n",
+  "recovery_proof": {
+    "decision": "PASS",
+    "passed": true,
+    "gates": [
+      {
+        "name": "Protected tests",
+        "state": "PASS",
+        "observed": true,
+        "required": true
+      },
+      {
+        "name": "Request sample",
+        "state": "PASS",
+        "observed": 31,
+        "required": 30
+      },
+      {
+        "name": "Observation window",
+        "state": "PASS",
+        "observed": 1.012,
+        "required": ">= 1.0s"
+      },
+      {
+        "name": "Correct results",
+        "state": "PASS",
+        "observed": 31,
+        "required": 31
+      },
+      {
+        "name": "Server errors",
+        "state": "PASS",
+        "observed": 0,
+        "required": 0
+      },
+      {
+        "name": "p95 latency",
+        "state": "PASS",
+        "observed": 2.296,
+        "required": "<= 200.0ms"
+      }
+    ],
+    "checks": {
+      "Protected tests": true,
+      "Request sample": true,
+      "Observation window": true,
+      "Correct results": true,
+      "Server errors": true,
+      "p95 latency": true
+    },
+    "action": "Declare verified in local staging",
+    "scope": "Local synthetic canary; thresholds are demo policy, not a production SLO or statistical guarantee"
+  },
+  "reference_proof": {
+    "decision": "PASS",
+    "passed": true,
+    "gates": [
+      {
+        "name": "Protected tests",
+        "state": "PASS",
+        "observed": true,
+        "required": true
+      },
+      {
+        "name": "Request sample",
+        "state": "PASS",
+        "observed": 124,
+        "required": 30
+      },
+      {
+        "name": "Observation window",
+        "state": "PASS",
+        "observed": 1.012,
+        "required": ">= 1.0s"
+      },
+      {
+        "name": "Correct results",
+        "state": "PASS",
+        "observed": 124,
+        "required": 124
+      },
+      {
+        "name": "Server errors",
+        "state": "PASS",
+        "observed": 0,
+        "required": 0
+      },
+      {
+        "name": "p95 latency",
+        "state": "PASS",
+        "observed": 1.502,
+        "required": "<= 200.0ms"
+      }
+    ],
+    "checks": {
+      "Protected tests": true,
+      "Request sample": true,
+      "Observation window": true,
+      "Correct results": true,
+      "Server errors": true,
+      "p95 latency": true
+    },
+    "action": "Declare verified in local staging",
+    "scope": "Local synthetic canary; thresholds are demo policy, not a production SLO or statistical guarantee"
+  },
+  "elapsed_seconds": 2.138,
+  "finished_at": "2026-12-18T18:09:12.381062+00:00",
+  "proof_integrity": {
+    "valid": true,
+    "errors": [],
+    "meaning": "File integrity only. Review recovery gates separately; this is not a digital signature."
+  },
+  "proof_recomputed": {
+    "valid": true,
+    "latency_budget_ms": 200.0,
+    "decision": "PASS",
+    "status": "RESOLVED",
+    "notice": "Recomputed from recorded samples and recorded elapsed time; does not authenticate the source or rerun tests."
+  }
+}

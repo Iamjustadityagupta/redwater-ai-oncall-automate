@@ -74,7 +74,7 @@ def test_operator_runs_are_isolated(client):
     a, b = open_workspace(client), open_workspace(client)
     assert a != b
     response = client.post(prefix + "/incidents/run", headers=a, json={
-        "provider":"auto","scenario_id":"wrong-env-config","sandbox":"docker-ci"})
+        "provider":"auto","scenario_id":"wrong-env-config","sandbox":"local"})
     assert response.status_code == 202, response.text
     assert client.post(prefix + "/incidents/run", headers=a, json={}).status_code == 409
     deadline = time.monotonic() + 75
@@ -87,9 +87,9 @@ def test_operator_runs_are_isolated(client):
     row = state["incident"]
     assert row["status"] == "RESOLVED", row.get("error")
     assert row["provider"] == "auto" and row["fallback_reason"]
-    assert row["repair"]["patch_provider"] == "deterministic-fixture"
+    assert row["repair"]["patch_provider"] == "source-rewrite"
     assert not row["repair"]["model_generated"]
-    assert row["docker_receipt"]["approval_sha256"] == row["repair"]["approval_sha256"]
+    assert "docker_receipt" not in row and row["replay"]["passed"]
     assert "model_reviews" not in row
     assert client.get(prefix + "/history", headers=a).json()[0]["id"] == row["id"]
     assert client.get(prefix + "/history", headers=b).json() == []

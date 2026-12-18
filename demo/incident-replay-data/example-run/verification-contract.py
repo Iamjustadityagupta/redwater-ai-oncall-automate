@@ -8,6 +8,10 @@ def verify(path):
     spec = importlib.util.spec_from_file_location("candidate", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    return check_module(module)
+
+
+def check_module(module):
     cases = [
         ({"items": [{"unit_price_cents": 250}]}, 250),
         ({"items": [{"unit_price_cents": 250, "quantity": 3}]}, 750),

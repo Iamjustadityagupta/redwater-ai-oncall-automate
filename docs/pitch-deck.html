@@ -1,197 +1,114 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AEGIS OMEGA — Pitch Deck</title>
-  <style>
-    :root {
-      --bg: #0f0f0f;
-      --surface: #1b1b1b;
-      --border: #2c2c2c;
-      --text: #ececec;
-      --muted: #9b9b9b;
-      --emerald: #34d399;
-      --red: #f87171;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
-      display: flex;
-      flex-direction: column;
-      min-height: 100vh;
-    }
-    .deck {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 32px;
-    }
-    .slide {
-      display: none;
-      width: 100%;
-      max-width: 960px;
-      min-height: 520px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 44px 52px;
-      flex-direction: column;
-      justify-content: center;
-      gap: 20px;
-    }
-    .slide.active { display: flex; }
-    .eyebrow {
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--emerald);
-    }
-    h1 { margin: 0; font-size: 44px; letter-spacing: -0.02em; }
-    h2 { margin: 0; font-size: 32px; letter-spacing: -0.015em; }
-    p, li { font-size: 18px; line-height: 1.6; color: #d4d4d4; }
-    ul { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
-    .box {
-      background: #141414;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px 20px;
-    }
-    .big-num { font-size: 36px; font-weight: 700; color: var(--emerald); }
-    .controls {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 16px;
-      padding: 16px;
-      border-top: 1px solid var(--border);
-      background: #141414;
-    }
-    button {
-      background: #242424;
-      color: var(--text);
-      border: 1px solid #3a3a3a;
-      border-radius: 8px;
-      padding: 8px 16px;
-      font-size: 14px;
-      cursor: pointer;
-    }
-    button:hover { background: #2f2f2f; }
-    .counter { color: var(--muted); font-size: 13px; }
-  </style>
-</head>
-<body>
-  <main class="deck">
-    <section class="slide active">
-      <span class="eyebrow">Hackathon Pitch Deck</span>
-      <h1>AEGIS OMEGA</h1>
-      <p style="font-size: 22px; color: var(--emerald);">Evidence-First AI On-Call Engineer</p>
-      <p>Detect production faults, ground root causes in verified evidence, generate bounded patches, and prove canary recovery before any human approval or Draft PR.</p>
-    </section>
-
-    <section class="slide">
-      <span class="eyebrow">01 · The Problem</span>
-      <h2>On-Call Engineering Is Slow &amp; Risky</h2>
-      <ul>
-        <li><strong>High MTTR:</strong> Engineers spend 15–30+ minutes correlating logs, stack traces, and recent deploys.</li>
-        <li><strong>Unsafe AI Automation:</strong> Giving LLMs direct shell or merge access risks hallucinated patches and outages.</li>
-        <li><strong>Missing Recovery Proof:</strong> Most tools stop at generating a diff—without proving error rate or latency recovery.</li>
-      </ul>
-    </section>
-
-    <section class="slide">
-      <span class="eyebrow">02 · The Solution</span>
-      <h2>Autonomous Speed, Deterministic Safety</h2>
-      <div class="grid-2">
-        <div class="box">
-          <strong style="color: var(--emerald);">Zero Shell / Merge Authority</strong>
-          <p style="font-size: 15px;">Models only propose bounded diffs. Independent contract tests + Keploy replay gate every fix.</p>
-        </div>
-        <div class="box">
-          <strong style="color: var(--emerald);">20% / 80% Canary + Auto-Rollback</strong>
-          <p style="font-size: 15px;">Traffic-split verification proves recovery or rolls back automatically on regression.</p>
-        </div>
-        <div class="box">
-          <strong style="color: var(--emerald);">Exact SHA-256 Digest Approval</strong>
-          <p style="font-size: 15px;">Humans approve an exact cryptographic digest before opening a GitHub Draft PR.</p>
-        </div>
-        <div class="box">
-          <strong style="color: var(--emerald);">Multi-Provider AI Failover</strong>
-          <p style="font-size: 15px;">Works with Gemini, Ollama, Docker Model Runner, or deterministic Offline mode.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="slide">
-      <span class="eyebrow">03 · Architecture</span>
-      <h2>End-to-End Verification Pipeline</h2>
-      <div class="box" style="font-family: ui-monospace, monospace; font-size: 14px; line-height: 1.9;">
-        Fault Injection (6 Seeded Incidents)<br />
-        &nbsp;&nbsp;→ 2-Window Error &amp; Latency Detector<br />
-        &nbsp;&nbsp;→ Evidence Collector + Secret Redaction<br />
-        &nbsp;&nbsp;→ AI Gateway (Gemini / Ollama / Offline)<br />
-        &nbsp;&nbsp;→ Independent Contract + Keploy Gate (Blocks bad patches)<br />
-        &nbsp;&nbsp;→ 20%/80% Canary Gate (Auto-rollback on regression)<br />
-        &nbsp;&nbsp;→ Sealed SHA-256 Proof + GitHub Draft PR + Slack/n8n
-      </div>
-    </section>
-
-    <section class="slide">
-      <span class="eyebrow">04 · Measured Results</span>
-      <h2>Phase 4 Offline Fixture Benchmark</h2>
-      <p>Controlled seeded local replay; not production performance or measured AI-generated repair accuracy.</p>
-      <div class="grid-3">
-        <div class="box">
-          <div class="big-num">6 / 6</div>
-          <p style="font-size: 15px;">Seeded incidents resolved end-to-end (100% contract pass rate).</p>
-        </div>
-        <div class="box">
-          <div class="big-num">12.0s</div>
-          <p style="font-size: 15px;">Recorded local replay MTTR. The 1000s human comparison is assumed, not measured.</p>
-        </div>
-        <div class="box">
-          <div class="big-num">100%</div>
-          <p style="font-size: 15px;">Clean rollback in the recorded injected-regression drill; not a general reliability rate.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="slide">
-      <span class="eyebrow">05 · Thank You</span>
-      <h2>AEGIS OMEGA</h2>
-      <p>Ready for live demo in the unified Command Center (`apps/command-center`).</p>
-    </section>
-  </main>
-
-  <footer class="controls">
-    <button type="button" onclick="move(-1)">← Previous</button>
-    <span class="counter" id="counter">1 / 6</span>
-    <button type="button" onclick="move(1)">Next →</button>
-  </footer>
-
-  <script>
-    let idx = 0;
-    const slides = Array.from(document.querySelectorAll('.slide'));
-    const counter = document.getElementById('counter');
-    function render() {
-      slides.forEach((s, i) => s.classList.toggle('active', i === idx));
-      counter.textContent = `${idx + 1} / ${slides.length}`;
-    }
-    function move(delta) {
-      idx = Math.max(0, Math.min(slides.length - 1, idx + delta));
-      render();
-    }
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight' || e.key === ' ') move(1);
-      if (e.key === 'ArrowLeft') move(-1);
-    });
-  </script>
-</body>
-</html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AEGIS OMEGA · Recovery review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#eef5fa;background:#0a1219;font:clamp(16px,1.43vw,23px)/1.5 system-ui,sans-serif}
+main{margin:auto;max-width:1360px;padding:3vh 5vw;display:flex;flex-direction:column;min-height:100svh}
+nav,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+nav,footer{font-size:.78em;color:#afc4d4;padding:16px 0}nav{border-bottom:1px solid #273745}footer{border-top:1px solid #273745}
+.brand{font-size:1.1em;letter-spacing:.12em;font-weight:750;color:#f1f7ff}.brand span,.ok,a,.tag,strong{color:#6aecc2}
+a{text-underline-offset:4px}section{flex:1;display:flex;justify-content:center;flex-direction:column;gap:clamp(14px,2.7vh,34px);padding:4vh 0}section[hidden]{display:none}
+h1,h2,h3,p,pre{margin:0}h1,h2{font-size:clamp(38px,5.4vw,83px);line-height:1.04;letter-spacing:-.046em;max-width:19ch}
+h2{font-size:clamp(32px,4vw,63px);max-width:26ch}h3{font-size:1.18em}p{color:#bdcfde;max-width:70ch}
+small{color:#9eb6c7;font-size:.77em;line-height:1.62}.tag{font:600 .76em ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px}
+.box,pre{padding:clamp(18px,2vw,32px);border:1px solid #294052;background:#101e2a;border-radius:16px}.box{display:flex;flex-direction:column;gap:10px}.box p{font-size:.89em}
+.number{font-size:clamp(34px,3.7vw,58px);letter-spacing:-.04em;line-height:1.12;color:#73efd0;font-weight:650}
+.hot{color:#ffbc89}pre{font:clamp(14px,1.6vw,22px)/1.8 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+button,.open{background:#173041;color:#eaf8ff;padding:11px 19px;font:inherit;border:1px solid #3a5368;border-radius:24px;cursor:pointer}
+button:disabled{opacity:.4}#next,.open{background:#72e7c3;color:#071a17;font-weight:700;text-decoration:none}
+.progress{width:100%;height:4px;background:#203442}.progress i{display:block;height:100%;background:#6aecc2}
+:focus-visible{outline:3px solid #efbd86;outline-offset:4px}
+@media(min-width:900px) and (max-height:800px){nav,footer{padding:8px 0}section{padding:22px 0;gap:16px}main{padding:2vh 5vw}}
+@media(max-width:650px){.grid{grid-template-columns:1fr}.box{gap:5px}nav{padding:8px 0}footer{gap:9px}footer small{display:none}main{padding:12px 18px}section{padding:24px 0}}
+@page{size:landscape;margin:0}@media print{*{print-color-adjust:exact}main{display:block;padding:0}nav,footer,.progress{display:none}section,section[hidden]{display:flex;break-after:page;height:100vh;padding:6%;background:#0a1219;gap:20px}section:last-of-type{break-after:auto}body{font-size:16px}}
+</style></head><body><main>
+<nav><div class="brand">AEGIS <span>OMEGA</span></div><a href="../DEMO.html">Explore recorded evidence ↗</a></nav>
+<div class="progress"><i id="bar"></i></div>
+<section>
+<div class="tag">01 / Incident recovery</div>
+<h1>How do you know a fix worked?</h1>
+<p>AEGIS replays the requests that failed, compares a candidate with a healthy service and restores the reference if the candidate regresses.</p>
+<div class="grid">
+<div class="box"><div class="number">6 / 6</div><p>Seeded services recovered locally</p></div>
+<div class="box"><div class="number">170</div><p>Requests replayed across those recoveries</p></div>
+<div class="box"><div class="number hot">1 rollback</div><p>Separate injected latency drill</p></div>
+</div>
+<small>These figures come from the packaged offline recordings. No live model calls or production traffic were involved.</small></section>
+<section hidden>
+<div class="tag">02 / One failed checkout</div>
+<h2>A missing quantity breaks half the requests.</h2>
+<p>Ten of twenty checkout requests failed. The handler treated the optional quantity as a required field. The repair keeps validation in place for explicit values.</p>
+<pre><span class="hot">− quantity = item["quantity"]</span>
+<span class="ok">+ quantity = item.get("quantity", 1)</span></pre>
+<p>After the protected contract passed, the same twenty requests produced <strong>zero incorrect responses</strong> on a fresh candidate.</p></section>
+<section hidden>
+<div class="tag">03 / Diagnosis and repair</div>
+<h2>Score the diagnosis separately.</h2>
+<div class="grid">
+<div class="box"><h3>Observe</h3><p>Offline analysis receives captured requests, response status and latency. It has no scenario ID or answer key.</p></div>
+<div class="box"><h3>Grade</h3><p>One cited cause must match a separate scenario label. Ambiguous, wrong and uncited answers earn zero.</p></div>
+<div class="box"><h3>Repair</h3><p>One supported syntax pattern must match the broken source. The engine rewrites that span and preserves the surrounding service.</p></div>
+</div>
+<p><strong>Six of six</strong> offline diagnoses matched this known catalog. This small rubric cannot measure general model accuracy.</p>
+</section>
+<section hidden>
+<div class="tag">04 / Execution boundary</div>
+<h2>Keep generated Python out of the host runtime.</h2>
+<div class="grid">
+<div class="box"><h3>Local path</h3><p>A pinned HTTP harness and protected contract run as trusted Python. A limited interpreter handles approved edits as data. Unsupported changes stop for review.</p></div>
+<div class="box"><h3>Docker path</h3><p>The native verifier runs the original and candidate separately. The hosted worker accepts catalog digests. A requested Docker failure stops the run.</p></div></div>
+<small>The local demo trusts the installed repository. Docker was unavailable during this verification. Container checks are included in CI.</small></section>
+<section hidden>
+<div class="tag">05 / The rollback experiment</div>
+<h2>The same edit passes replay, then fails the canary.</h2>
+<div class="grid">
+<div class="box"><span class="tag">Replay</span><div class="number">20 / 20</div><p>Correct checkout responses on the candidate</p></div>
+<div class="box"><span class="tag">Canary</span><div class="number hot">679.9 ms</div><p>Candidate p95 after delay injection, above the 200 ms gate</p></div>
+<div class="box"><span class="tag">Restoration</span><div class="number">10 / 10</div><p>Correct probes after restoring the reference</p></div>
+</div>
+<p>The canary directed 20% of synthetic requests to the candidate and 80% to the reference. Rollback blocked publication.</p></section>
+<section hidden>
+<div class="tag">06 / Publication rules</div>
+<h2>What has to happen before a draft PR?</h2>
+<div class="grid"><div class="box"><h3>01 &nbsp; Verified recovery</h3><p>Reproduce the fault, pass the candidate contract, replay the failing window and pass both canary gates. Recompute from saved evidence.</p></div>
+<div class="box"><h3>02 &nbsp; Approval for one change</h3><p>Bind Keploy traffic to the candidate. Check the diff and replay, then confirm the digest in a ten-minute, one-use session. Require explicit network consent, repeat the contract and compare the remote source before any branch write.</p></div></div>
+<small>GitHub requests were mocked. A local HTTP transport exercised the generated replay cases. Live Keploy, external providers and remote publishing remain unverified.</small></section>
+<section hidden>
+<div class="tag">07 / Beyond the catalog</div>
+<h2>Can a new defect be repaired?</h2>
+<div class="grid">
+<div class="box"><h3>Local inference</h3><p>Qwen 2.5 Coder 7B corrected an undercount of boxes for a partial load. Two contract cases failed before the change. All four passed afterward.</p></div>
+<div class="box"><h3>Separate checks</h3><p>All three recorded requests passed replay. Five unseen inputs repeated across 30 shadow probes produced the expected results.</p></div>
+<div class="box"><h3>Five source modules</h3><p>The optional-field rule restored five upstream module ASTs. All 35 held-out expression checks passed.</p></div>
+</div><small>One model repair and one mutation family. <a href="live-local-model.json">Local model export</a> · <a href="chaos/index.html">Eight drills and five modules</a></small>
+</section><section hidden>
+<div class="tag">08 / Reproduce the evidence</div>
+<h2>Inspect the proof yourself.</h2>
+<pre>python -S evaluation/replay.py
+python -S -m evaluation.chaos
+python start.py --recover</pre>
+<p>The first command checks the seven recorded runs. The second starts fresh services. The third opens the dashboard and runs checkout.</p>
+<small>397 passed · 2 OS skips · 75.0% Python statement coverage. Fresh runs use HMAC-SHA256. An Ed25519 signature covers the release inventory. <a href="VALIDATION.md">See the measurement scope</a>.</small>
+<div class="line"><a class="open" href="../DEMO.html">Open the incident explorer ↗</a></div>
+</section>
+<footer><div id="count" role="status"></div><small>Use ← and → or select a control</small><div class="line"><button id="prev">Back</button><button id="next">Next →</button></div></footer>
+</main>
+<script>
+const slides=[...document.querySelectorAll('section')], byId=id=>document.getElementById(id);
+let index=0;
+function draw(i){
+ index=Math.min(slides.length-1,Math.max(0,i));
+ slides.forEach((s,n)=>s.hidden=n!==index);
+ byId('count').textContent=(index+1)+' / '+slides.length;
+ byId('bar').style.width=100*(index+1)/slides.length+'%';
+ byId('prev').disabled=!index;
+ byId('next').textContent=index===slides.length-1?'Restart':'Next →';
+ window.scrollTo(0,0);
+}
+byId('prev').onclick=()=>draw(index-1); byId('next').onclick=()=>draw((index+1)%slides.length);
+document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')draw(index-1);if(e.key==='ArrowRight')draw(index+1)});
+draw(0);
+</script></body></html>

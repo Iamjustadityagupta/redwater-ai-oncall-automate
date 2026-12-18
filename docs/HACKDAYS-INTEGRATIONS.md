@@ -23,7 +23,14 @@ python -m oncall.hackdays semantic $b $c $t --approve-sha256 $r.approval_sha256
 ```
 
 ## 5. Keploy
-Install from https://keploy.io/docs/server/installation/ for supported platform, record trusted staging API tests using Keploy's documented workflow. Execute from the recorded test suite directory using `keploy test -c "YOUR TRUSTED STAGING COMMAND"` or `python -m oncall.hackdays keploy --app-command "YOUR TRUSTED STAGING COMMAND" --allow-staging-execution`. The wrapper invokes Keploy, not arbitrary candidate code automatically. Keploy may launch the specified application; only use trusted commands in disposable staging. CLI exit zero is not proof of all semantics; review replay results. It is not automatically a deployment gate.
+
+The incident runner always performs its own HTTP replay. To add Keploy for publication, install the CLI and enable the candidate option in the private Settings panel or use the following command.
+
+```bash
+python -m oncall.orchestrator run null-pointer-deploy --sandbox local --keploy-command candidate
+```
+
+A disposable suite uses the checked-in v1beta1 HTTP recording format and a fresh reference service. The candidate uses the pinned runner on port 8080, which must be available. The original recordings under `keploy/` describe the legacy demo. AEGIS checks the log, unique request IDs, revision, status and count against the scenario. A missing CLI or incomplete replay blocks the requested run. Exercise live Keploy in your staging environment before relying on the integration. The separate operator diagnostic CLI cannot authorize GitHub publication.
 
 ## 6. Bitsbee Ops
 Claim two months in Homingo, use the vendor's remote MCP URL https://api.homingo.co.in/ops/mcp in a supported host (e.g. VS Code). The included `integrations/hackdays/vscode-mcp.example.json` describes both the remote server and local Aegis read-only MCP server. Merge into `.vscode/mcp.json` only if desired, do not overwrite other entries. For local server install optional MCP SDK in a compatible Python environment (`python -m pip install mcp`; use Python 3.12 if your 3.15 environment cannot install it). Use the host's browser sign-in to authorize Bitsbee, prefer read-only, disable automatic tool execution. Aegis exposes only `incident_summary` (ID and status). An MCP-capable host is required to coordinate tools; no direct unattended remote control or approval bridge is claimed. No paid model required by Aegis; host's own licensing applies. See https://ops.homingo.co.in/connect .

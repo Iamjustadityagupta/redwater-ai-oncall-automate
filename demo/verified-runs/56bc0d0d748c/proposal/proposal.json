@@ -1,0 +1,23 @@
+{
+  "status": "AWAITING_EXACT_DIGEST_APPROVAL",
+  "approval_sha256": "9778ed3c759f527bad7da508083b8a0227b5d1bd7b2877df2107fddec30417ca",
+  "baseline_sha256": "94f361f0fdebad74287d5cbf8db13b2890addc1174c08a1eebcecb980a7b6ad7",
+  "candidate_sha256": "98ad4b92b220a109a756451e0fbc2a769a05968d90f2c110e1323b956950e158",
+  "adapter": "generic-python-v1",
+  "path": "app.py",
+  "contract_sha256": "ca03f7bad32f6ae6f287e82b12a0421c5433683b8bc22ee78054fed5d4652410",
+  "diff_sha256": "b1be879359f83bddd1e9ec3dbdf0daef968bacabc081ddbc2aa0f6f7af090bf3",
+  "ai": {
+    "provider": "source-rewrite",
+    "mode": "offline"
+  },
+  "derivation": {
+    "rule": "optional-field",
+    "start_line": 20,
+    "end_line": 20,
+    "reason": "A required subscript precedes validation of an optional count.",
+    "origin": "broken-source-ast"
+  },
+  "attempts": [],
+  "automatic_authority": false
+}

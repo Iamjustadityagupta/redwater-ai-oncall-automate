@@ -15,6 +15,7 @@ import uuid
 from datetime import datetime, timezone
 
 from oncall.evidence import collect
+from oncall import safe_runner
 from oncall.providers import gemini_diagnose
 from oncall.report import render
 from oncall.runner import ROOT, child_env, verify
@@ -61,7 +62,7 @@ class Service:
             sock.bind(("127.0.0.1", 0))
             self.port = sock.getsockname()[1]
         self.process = subprocess.Popen(
-            [sys.executable, "-I", "-B", str(path), "--port", str(self.port),
+            [*safe_runner.command(path), "--port", str(self.port),
              "--log", str(log), "--revision", revision,
              "--response-delay-ms", str(response_delay_ms)], env=child_env(),
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -184,7 +185,7 @@ def execute(output, docker=False, ai=False, bad_patch=False, postdeploy_fault=Fa
         healthy_source = broken_source.replace(OLD, NEW)
         for name, source in (("healthy", healthy_source), ("broken", broken_source)):
             (folder / name).mkdir()
-            (folder / name / "app.py").write_text(source, encoding="utf-8")
+            (folder / name / "app.py").write_bytes(source.encode())
         active = Service(folder / "healthy" / "app.py", folder / "baseline.jsonl", "known-good")
         incident["baseline"] = measure(active.port)
         if incident["baseline"]["correct_responses"] != 10:
@@ -194,6 +195,9 @@ def execute(output, docker=False, ai=False, bad_patch=False, postdeploy_fault=Fa
         active = Service(folder / "broken" / "app.py", folder / "failure.jsonl", "bad-deploy")
         event("FAULT_INJECTED", "Deployed bundled missing-quantity regression")
         incident["alert_windows"] = [measure(active.port), measure(active.port)]
+        failure_status, _ = request(active.port, "/checkout", REPLAY)
+        if failure_status != 500:
+            raise RuntimeError("Missing failing checkout request")
         if not alert_windows(incident["alert_windows"]):
             raise RuntimeError("Failure did not meet the two-window demo alert threshold")
         incident["failure_metrics"] = request(active.port, "/metrics")[1]
@@ -224,7 +228,7 @@ def execute(output, docker=False, ai=False, bad_patch=False, postdeploy_fault=Fa
         candidate = folder / "candidate"
         candidate.mkdir()
         repaired = broken_source if bad_patch else patch_fixture(broken_source, OLD, NEW)
-        (candidate / "app.py").write_text(repaired, encoding="utf-8")
+        (candidate / "app.py").write_bytes(repaired.encode())
         (folder / "repair.diff").write_text("".join(difflib.unified_diff(
             broken_source.splitlines(True), repaired.splitlines(True), fromfile="a/app.py", tofile="b/app.py")), encoding="utf-8")
         incident["repair"] = {"kind": "predefined one-line fixture patch", "sha256": hashlib.sha256(repaired.encode()).hexdigest(),
@@ -244,6 +248,15 @@ def execute(output, docker=False, ai=False, bad_patch=False, postdeploy_fault=Fa
                 raise RuntimeError(incident["policy_decision"]["reason"])
             event("POLICY_ALLOWED", "Approved exact fixture change for local staging; candidate digest checked")
             assert_enabled()
+            active.stop()
+            active = Service(candidate / "app.py", folder / "replay.jsonl", "replay")
+            code, actual = request(active.port, "/checkout", REPLAY)
+            incident["replay"] = {"input": REPLAY, "baseline_status": failure_status,
+                                  "status": code, "response": actual, "candidate_sha256": incident["repair"]["sha256"]}
+            if code != 200 or actual != {"total_cents": 250, "currency": "INR"}:
+                raise RuntimeError("Legacy checkout replay failed")
+            incident["replay"]["passed"] = True
+            event("REPLAY_PASSED", "Replayed the failing checkout on the candidate")
             active.stop()
             try:
                 active = Service(candidate / "app.py", folder / "recovery.jsonl", "patched-staging",

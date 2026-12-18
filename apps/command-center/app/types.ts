@@ -38,7 +38,24 @@ export type VerificationOptions = {
   checks: Record<string,{scenarios:string[]; model?:string; run:string}>;
 };
 
+export type Grade = {
+  predicted?: string | null;
+  expected?: string;
+  correct?: boolean;
+  verdict?: string;
+  cited?: boolean;
+};
+
 export type Incident = {
+  latency_budget_ms?: number;
+  replay?: {
+    engine?: string;
+    passed?: boolean;
+    requests?: number;
+    trace_sha256?: string;
+    before?: {failed: number; p95_ms: number};
+    after?: {failed: number; p95_ms: number};
+  };
   docker_receipt?: {image:string; run:string; approval_sha256:string};
   id: string;
   scenario_id?: string;
@@ -70,6 +87,7 @@ export type Incident = {
   };
   evidence?: Array<{ id?: string; path?: string; sha256?: string; bytes?: number }>;
   diagnosis?: {
+    grade?: Grade;
     ai_error?: string;
     ai_reason?: string;
     suspected_cause?: string;
@@ -93,6 +111,7 @@ export type Incident = {
     risk?: unknown;
   };
   repair?: {
+    derivation?: {rule: string; start_line: number; end_line: number; reason: string} | null;
     kind?: string;
     approval_sha256?: string;
     candidate_sha256?: string;
@@ -117,11 +136,11 @@ export type Incident = {
   };
   recovery_proof?: RecoveryProof;
   reference_proof?: RecoveryProof;
-  proof_integrity?: { valid?: boolean; errors?: string[]; meaning?: string };
+  proof_integrity?: { authenticated?: boolean; key_id?: string; valid?: boolean; errors?: string[]; meaning?: string };
   proof_recomputed?: { valid?: boolean; decision?: string; status?: string; reason?: string };
   sponsor_receipts?: {
     olostep?: { provider?: string; status?: string; query?: string; references?: Array<{ title?: string; url?: string; description?: string }> };
-    keploy?: { status?: string; exit_code?: number; reason?: string };
+    keploy?: { http_requests?: number; scope?: string; candidate_sha256?: string; proposal_sha256?: string; status?: string; exit_code?: number; reason?: string };
     github?: { status?: string; repo?: string; branch?: string; url?: string; number?: number; approval_sha256?: string; target_path?: string };
     slack_preview?: { text?: string };
     n8n?: { status?: string; reason?: string };
@@ -147,13 +166,13 @@ export type BenchmarkSummary = {
   total_incidents?: number;
   diagnosed_correctly?: number | null;
   diagnosis_accuracy_pct?: number | null;
+  replays_passed?: number;
+  graded_incidents?: number;
   fixed_with_passing_tests?: number;
   fix_pass_rate_pct?: number;
   ollama_verified?: number;
   resolved_end_to_end?: number;
   mean_resolution_seconds?: number | null;
-  assumed_human_baseline_mean_seconds?: number;
-  speedup_vs_assumed_human_baseline?: number | null;
   rollback_safety_drill?: {
     scenario_id: string;
     incident_id: string;
@@ -170,11 +189,12 @@ export type BenchmarkSummary = {
     diagnosed_correctly: boolean | null;
     patch_provider?: string;
     diagnosis_source?: string;
+    replayed?: boolean;
+    grade?: Grade;
     verified?: boolean;
     contract_passed: boolean;
     proof_valid: boolean;
     elapsed_seconds: number;
-    assumed_human_baseline_seconds: number;
   }>;
   note?: string;
 };

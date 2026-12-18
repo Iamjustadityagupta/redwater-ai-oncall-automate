@@ -23,6 +23,8 @@ def test_gate_requires_contract_and_keploy():
     receipt.update(scope="generated-candidate", candidate_sha256="b" * 64)
     assert not orch._keploy_publication_allowed(incident, "digest")
     receipt["candidate_sha256"] = "a" * 64
+    assert not orch._keploy_publication_allowed(incident, "digest")
+    receipt.update(http_requests=20, log_sha256="a"*64, suite_sha256="b"*64)
     assert orch._keploy_publication_allowed(incident, "digest")
     incident["after_tests"]["passed"] = False
     assert not orch._keploy_publication_allowed(incident, "digest")

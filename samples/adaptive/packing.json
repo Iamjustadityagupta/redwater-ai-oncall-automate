@@ -1,0 +1,21 @@
+{
+  "issue": "Compute the minimum number of boxes to hold all units. Each box holds up to capacity units. Inputs are nonnegative units and positive capacity.",
+  "contract": [
+    {"payload":{"units":0,"capacity":5},"expected":0},
+    {"payload":{"units":7,"capacity":3},"expected":3},
+    {"payload":{"units":8,"capacity":4},"expected":2},
+    {"payload":{"units":2,"capacity":8},"expected":1}
+  ],
+  "replay": [
+    {"payload":{"units":11,"capacity":2},"expected":6},
+    {"payload":{"units":99,"capacity":10},"expected":10},
+    {"payload":{"units":42,"capacity":7},"expected":6}
+  ],
+  "canary": [
+    {"payload":{"units":17,"capacity":8},"expected":3},
+    {"payload":{"units":0,"capacity":19},"expected":0},
+    {"payload":{"units":1,"capacity":1},"expected":1},
+    {"payload":{"units":144,"capacity":12},"expected":12},
+    {"payload":{"units":10001,"capacity":100},"expected":101}
+  ]
+}

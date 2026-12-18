@@ -1,0 +1,17 @@
+--- a/app.py
++++ b/app.py
+@@ -15,9 +15,11 @@
+         raise ValueError("lines must be a nonempty list")
+     total = 0
+     for line in lines:
+-        amt = line["amount"]  # BUG: upstream dependency sends {"cents": int} or int
+-        if type(amt) is bool:
+-            raise ValueError("amount cannot be bool")
++        amt = line["amount"]
++        if isinstance(amt, dict):
++            amt = amt.get("cents")
++        if type(amt) is not int or amt < 0:
++            raise ValueError("Invalid amount in cents")
+         total += amt
+     return {"sum_cents": total}
+ 

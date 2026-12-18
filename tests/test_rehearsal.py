@@ -14,9 +14,10 @@ def test_emergency_stop_before_side_effects(monkeypatch, tmp_path):
 
 
 def test_candidate_boundary():
-    o.check_local_candidate(b"trusted\r\n", "trusted\n", "", False)
+    source = (o.CATALOG_DIR / "null-pointer-deploy/broken/app.py").read_text()
+    o.check_local_candidate(o.synthesize(source)[0].replace("\n", "\r\n").encode(), source)
     with pytest.raises(PermissionError):
-        o.check_local_candidate(b"other", "trusted", "", False)
+        o.check_local_candidate(b"other", source)
 
 
 def test_incompatible_drills(tmp_path):
@@ -49,9 +50,9 @@ def test_invalid_manifest_shape(tmp_path):
 
 
 def test_only_approved_model_body_is_accepted():
-    original = "def process(payload):\n    return payload['quantity']\n"
-    fixed = "def process(payload):\n    return payload.get('quantity', 1)\n"
-    o.check_local_candidate((fixed+'# comment').encode(), fixed, original, False)
+    original = (o.CATALOG_DIR / "null-pointer-deploy/broken/app.py").read_text()
+    fixed = o.synthesize(original)[0]
+    o.check_local_candidate((fixed+'# comment').encode(), original)
     for changed in (fixed.replace('1)', '2)'), fixed+'extra = 0', original):
         with pytest.raises(PermissionError):
-            o.check_local_candidate(changed.encode(), fixed, original, False)
+            o.check_local_candidate(changed.encode(), original)
