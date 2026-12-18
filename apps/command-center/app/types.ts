@@ -35,7 +35,7 @@ export type RecoveryProof = {
 export type VerificationOptions = {
   hosted: boolean;
   docker: {ready:boolean; message:string; mode?:"hosted"};
-  checks: Record<string,{scenarios:string[]; model?:string; run:string}>;
+  checks: Record<string,{scenarios:string[]; model?:string; run:string; commit?:string}>;
 };
 
 export type Grade = {
@@ -56,7 +56,7 @@ export type Incident = {
     before?: {failed: number; p95_ms: number};
     after?: {failed: number; p95_ms: number};
   };
-  docker_receipt?: {image:string; run:string; approval_sha256:string};
+  docker_receipt?: {image:string; run:string; commit:string; execution_id:string; approval_sha256:string};
   id: string;
   scenario_id?: string;
   recovery_plan?: {known_repair:boolean; alternate_gemini:boolean; sandbox:string};

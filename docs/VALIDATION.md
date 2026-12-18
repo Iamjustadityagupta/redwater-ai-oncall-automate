@@ -2,6 +2,10 @@
 
 The Windows run covered the upgraded source. The [seven original recordings](../DEMO.html) remain available separately. Their original timings and results refer only to the earlier build.
 
+## Docker CI follow-up
+
+[GitHub Actions job 155433912600](https://github.com/Iamjustadityagupta/redwater-ai-oncall-automate/actions/runs/50381146338/job/155433912600) built the non-root Docker verifier and checked all six generated repairs. Every baseline failed the protected contract and every candidate passed. The checked-in results contain the actual job execution IDs, image digest, source commit, run ID and proposal digests. The API repeats the local contract before issuing replay traffic. The earlier Windows measurements below predate this follow-up.
+
 ## Measured locally
 
 | Check | Result | Evidence |

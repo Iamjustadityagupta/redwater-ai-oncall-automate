@@ -874,9 +874,14 @@ export default function Home() {
               ? options.docker.mode==="hosted" ? "Auto runs fresh contract tests on the Docker worker." : "Auto uses the local Docker engine."
               : "Auto uses the bounded interpreter. " + options.docker.message}</small>}
             {sandbox==="docker" && <small role="status">{options?.docker.message}</small>}
-            {sandbox==="docker-ci" && <small role="status">{ciReady ?
-              "Matches the baseline, patch and contract to a previous Docker run, then reruns the contract locally." :
-              "This candidate has no matching Docker result. Choose Auto or Local interpreter."}</small>}
+            {sandbox==="docker-ci" && ciReady && options?.checks.docker && <small role="status">
+              Docker CI run <a href={"https://github.com/Iamjustadityagupta/redwater-ai-oncall-automate/actions/runs/" + options.checks.docker.run} target="_blank" rel="noreferrer">
+                #{options.checks.docker.run}</a> matched this repair. The API will rerun the contract, HTTP replay and canary.
+            </small>}
+            {options && !ciReady && <small role="status">
+              {simulateBadPatch ? "Docker CI covers the approved repair only. Use Require Docker or Local interpreter for a bad patch."
+                : "Docker CI is unavailable for this revision. No matching baseline, repair and contract were verified."}
+            </small>}
 
             <details className="drill-options" onToggle={e=>{if(!e.currentTarget.open)setDrill("none")}}>
               <summary>Optional failure drills{drill!=="none" ? " · Active for this run" : ""}</summary>

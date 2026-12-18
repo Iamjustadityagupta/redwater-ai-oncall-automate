@@ -191,6 +191,16 @@ def verify_pipeline(folder, incident, files):
             or canonical(receipt["baseline"]) != canonical({"exit_code": 1, "contract_marker": True})
             or canonical(receipt["candidate"]) != canonical({"exit_code": 0, "contract_marker": True})):
         raise ValueError("Missing failing-before and passing-after contract markers")
+    # A CI-backed run also requires independent fail-before and pass-after live checks.
+    ci_requested = incident.get("recovery_plan", {}).get("sandbox") == "docker-ci"
+    if ci_requested or "docker_receipt" in incident or "DOCKER_RECEIPT" in stages:
+        from oncall import fixture_runtime
+        expected = fixture_runtime.receipt("docker", name, actual["approval_sha256"])
+        sequence = ("PATCH_PROPOSED", "DOCKER_RECEIPT", "VERIFIED", "REPLAY_PASSED")
+        if (not ci_requested or expected is None or canonical(incident.get("docker_receipt")) != canonical(expected)
+                or receipt["runner"] != safe_runner.RUNNER
+                or tuple(event for event in stages if event in sequence) != sequence):
+            raise ValueError("Missing, stale or inconsistent Docker CI verification")
     if incident["keploy_required"] is not False or keploy_valid(incident, actual["approval_sha256"]):
         from oncall.keploy_cases import summarize
         if (not keploy_valid(incident, actual["approval_sha256"])

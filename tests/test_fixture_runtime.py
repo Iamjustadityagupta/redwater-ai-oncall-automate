@@ -12,6 +12,8 @@ from fastapi.testclient import TestClient
 def test_bound_reports_and_matching(scenario):
     path = runtime.CATALOG / scenario
     digest = hackdays.semantic(path / "broken", path / "healthy", path / "contract.py")["approval_sha256"]
+    assert runtime.receipt("docker", scenario, digest) is None  # reference bytes never authorize generated edits
+    digest = runtime.expected_digest(scenario)
     assert set(runtime.archive()) == {"docker"}
     for engine in runtime.archive():
         report = runtime.receipt(engine, scenario, digest)
@@ -44,7 +46,7 @@ def test_operator_metadata_and_disabled_cloud(monkeypatch):
         assert set(boot["providers"]) == {"auto", "offline", "local", "ollama", "docker-model"}
         assert len(boot["scenarios"]) == 6
         assert boot["options"]["docker"]["ready"] is False
-        assert not boot["options"]["checks"].get("docker")  # historical digest is stale
+        assert set(boot["options"]["checks"]["docker"]["scenarios"]) == set(runtime.ADVICE)
         c.headers["authorization"] = "Bearer " + boot["session"]
         for name in ("gemini", "gemini-alt"):
             assert c.post(base + "/incidents/run", json={"provider":name,"consent_external":True}).status_code == 400
@@ -60,14 +62,9 @@ def test_operator_metadata_and_disabled_cloud(monkeypatch):
 def test_fresh_contract_plus_docker_receipt(tmp_path, monkeypatch):
     monkeypatch.setenv("OLLAMA_ENABLED", "false")
     monkeypatch.setenv("DOCKER_MODEL_RUNNER_ENABLED", "false")
-    # Only a matching CI receipt is eligible. Use a controlled CI stub here.
-    path = runtime.CATALOG / "null-pointer-deploy"
-    with runtime.candidate_tree(path) as candidate:
-        digest = hackdays.semantic(path / "broken", candidate, path / "contract.py")["approval_sha256"]
-    assert runtime.receipt("docker", path.name, digest) is None
-    old = runtime.archive()["docker"]["results"][path.name]
-    monkeypatch.setattr(runtime, "archive", lambda: {"docker": {"commit": "stub", "run": "test",
-        "results": {path.name: {**old, "approval_sha256": digest}}}})
+    # Exercise the actual published Docker run, without linking to a previous healthy tree.
+    digest = runtime.expected_digest("null-pointer-deploy")
+    assert runtime.receipt("docker", "null-pointer-deploy", digest)
     run, directory = orchestrator.run_incident("null-pointer-deploy", output=tmp_path,
         hosted=True, provider="auto", sandbox="docker-ci")
     assert run["docker_receipt"]["approval_sha256"] == run["repair"]["approval_sha256"]
@@ -79,3 +76,27 @@ def test_fresh_contract_plus_docker_receipt(tmp_path, monkeypatch):
     assert not run["repair"]["model_generated"]
     assert run["status"] == "RESOLVED" and run["proof_recomputed"]["decision"] == "PASS"
     assert json.loads((directory / "incident.json").read_text(encoding="utf8"))["docker_receipt"] == run["docker_receipt"]
+
+    from oncall.proof import seal
+    record = json.loads((directory / "incident.json").read_bytes())
+    record["docker_receipt"]["run"] = "1234"
+    (directory / "incident.json").write_bytes(json.dumps(record).encode())
+    seal(directory)
+    assert not orchestrator.recalculate(directory)["valid"]
+
+
+@pytest.mark.parametrize("field,invalid", [
+    ("image","python:latest"), ("execution_id",""), ("approval_sha256","f"*64),
+    ("candidate",{"contract_marker":True,"exit_code":False}),
+    ("baseline",{"contract_marker":False,"exit_code":1}),
+])
+def test_ci_receipts_fail_closed(field, invalid):
+    name = "wrong-env-config"
+    record = runtime.archive()["docker"]["results"][name]
+    assert not runtime.valid_result({**record,field:invalid}, runtime.expected_digest(name))
+
+
+def test_ineligible_drill_never_starts(tmp_path):
+    with pytest.raises(ValueError,match="Docker CI"):
+        orchestrator.run_incident("null-pointer-deploy",tmp_path,sandbox="docker-ci",simulate_bad_patch=True)
+    assert not list(tmp_path.iterdir())

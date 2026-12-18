@@ -40,6 +40,9 @@ jobs:
           name: python-statement-coverage
           path: coverage.json
       - run: python evaluation/run_hackathon_benchmark.py
+      - name: Recover each seeded incident using Docker CI receipts and live checks
+        run: python -S -m oncall.orchestrator benchmark --sandbox docker-ci --output runs/docker-ci
+
   dashboard:
     runs-on: ubuntu-latest
     defaults:

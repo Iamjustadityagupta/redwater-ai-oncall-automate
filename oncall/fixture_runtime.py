@@ -88,27 +88,45 @@ def archive():
         return {}
 
 
+def valid_result(item, digest):
+    from .docker_contract import encode, PASS, FAIL
+    return (isinstance(item, dict)
+            and set(item) == {"image", "execution_id", "approval_sha256", "baseline", "candidate"}
+            and isinstance(digest, str) and bool(re.fullmatch("[a-f0-9]{64}", digest))
+            and item["approval_sha256"] == digest
+            and isinstance(item["image"], str) and bool(re.fullmatch("sha256:[a-f0-9]{64}", item["image"]))
+            and isinstance(item["execution_id"], str) and bool(re.fullmatch("[a-f0-9]{32}", item["execution_id"]))
+            and encode(item["baseline"]) == encode(FAIL) and encode(item["candidate"]) == encode(PASS))
+
+
 def receipt(engine, name, digest):
-    pack = archive().get(engine, {})
-    item = pack.get("results", {}).get(name, {})
-    if not digest or item.get("approval_sha256") != digest:
+    data = archive()
+    pack = data.get(engine) if isinstance(data, dict) else None
+    if (engine != "docker" or name not in ADVICE or not isinstance(pack, dict)
+            or not isinstance(pack.get("run"), str) or not re.fullmatch("[1-9][0-9]{0,19}", pack["run"])
+            or not isinstance(pack.get("commit"), str) or not re.fullmatch("[a-f0-9]{40}", pack["commit"])
+            or not isinstance(pack.get("results"), dict)):
         return None
-    if (engine != "docker" or item.get("baseline") != {"contract_marker": True, "exit_code": 1}
-            or item.get("candidate") != {"contract_marker": True, "exit_code": 0}
-            or not re.fullmatch(r"sha256:[a-f0-9]{64}", item.get("image", ""))):
+    item = pack["results"].get(name)
+    if not valid_result(item, digest):
         return None
     return {**item, "engine": engine, "run": pack["run"], "commit": pack["commit"]}
+
+
+def expected_digest(name):
+    if name not in ADVICE:
+        raise ValueError("Unknown scenario")
+    folder = CATALOG / name
+    with candidate_tree(folder) as candidate:
+        return hackdays.semantic(folder / "broken", candidate, folder / "contract.py")["approval_sha256"]
 
 
 @lru_cache(maxsize=1)
 def coverage():
     summary = {}
     for name in ADVICE:
-        folder = CATALOG / name
-        with candidate_tree(folder) as candidate:
-            digest = hackdays.semantic(folder / "broken", candidate, folder / "contract.py")["approval_sha256"]
-        item = receipt("docker", name, digest)
+        item = receipt("docker", name, expected_digest(name))
         if item:
-            entry = summary.setdefault("docker", {"scenarios": [], "run": item["run"]})
+            entry = summary.setdefault("docker", {"scenarios": [], "run": item["run"], "commit": item["commit"]})
             entry["scenarios"].append(name)
     return summary

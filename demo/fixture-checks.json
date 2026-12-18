@@ -1,78 +1,84 @@
 {
   "docker": {
-    "commit": "9b636d0dc1e4dd49cc710d0527953a2ea9c04977",
-    "run": "49799298743",
+    "commit": "1d55195fa0a462a3af7c12ff921eb42ab9d0e67d",
+    "run": "50381146338",
     "results": {
       "bad-dependency-schema": {
-        "approval_sha256": "0dc202ba9b3281389787cb028c615a6833a6fa06abce0bacb8b295007ffdbd3d",
-        "image": "sha256:d497f3e5689c500c07dd6c13dee73cd21ed4da604e09ecd99059843c09ab8cd6",
+        "approval_sha256": "3ae2d8ecacf3460d9cb51603beb772f4d3c6b0e7fbe7e6525aaf3168bbe38fc2",
+        "image": "sha256:92129c4330a690a9a8f3afc5ee5a3c93758e9d59b90b8b0bbf954c2424f80bce",
+        "execution_id": "da6835c5f394e9226e60f9ef1470b1b8",
         "baseline": {
-          "exit_code": 1,
-          "contract_marker": true
+          "contract_marker": true,
+          "exit_code": 1
         },
         "candidate": {
-          "exit_code": 0,
-          "contract_marker": true
+          "contract_marker": true,
+          "exit_code": 0
         }
       },
       "division-zero-crash": {
-        "approval_sha256": "7c3569870b93b835d7c711049822c4722f064c90629d099a7683d9018da294de",
-        "image": "sha256:d497f3e5689c500c07dd6c13dee73cd21ed4da604e09ecd99059843c09ab8cd6",
+        "approval_sha256": "4998d7f881ed04c6f53bdf5c4041a173d249ff3f41a2cf9ce2f750a234f7d0e0",
+        "image": "sha256:92129c4330a690a9a8f3afc5ee5a3c93758e9d59b90b8b0bbf954c2424f80bce",
+        "execution_id": "870760323b02fea66e513a31a192d29c",
         "baseline": {
-          "exit_code": 1,
-          "contract_marker": true
+          "contract_marker": true,
+          "exit_code": 1
         },
         "candidate": {
-          "exit_code": 0,
-          "contract_marker": true
+          "contract_marker": true,
+          "exit_code": 0
         }
       },
       "memory-cache-leak": {
-        "approval_sha256": "41dd25ba53b4f0be71ef92a99ab9a83597c101d2b678517e3ad214c5c399a2e7",
-        "image": "sha256:d497f3e5689c500c07dd6c13dee73cd21ed4da604e09ecd99059843c09ab8cd6",
+        "approval_sha256": "6e4b18357d987837b46d3d525a8787890eda0094b23058fc5e98e05348c2cbd5",
+        "image": "sha256:92129c4330a690a9a8f3afc5ee5a3c93758e9d59b90b8b0bbf954c2424f80bce",
+        "execution_id": "2b3d95c1837b40ba281c233951f10b0b",
         "baseline": {
-          "exit_code": 1,
-          "contract_marker": true
+          "contract_marker": true,
+          "exit_code": 1
         },
         "candidate": {
-          "exit_code": 0,
-          "contract_marker": true
+          "contract_marker": true,
+          "exit_code": 0
         }
       },
       "null-pointer-deploy": {
-        "approval_sha256": "fd5db0f959eaab680428eadcc2c62506615e8bb3b5222c1081e77e358d98a4ad",
-        "image": "sha256:d497f3e5689c500c07dd6c13dee73cd21ed4da604e09ecd99059843c09ab8cd6",
+        "approval_sha256": "9778ed3c759f527bad7da508083b8a0227b5d1bd7b2877df2107fddec30417ca",
+        "image": "sha256:92129c4330a690a9a8f3afc5ee5a3c93758e9d59b90b8b0bbf954c2424f80bce",
+        "execution_id": "f2ee9cab22e38025ee8ee2c2defab68f",
         "baseline": {
-          "exit_code": 1,
-          "contract_marker": true
+          "contract_marker": true,
+          "exit_code": 1
         },
         "candidate": {
-          "exit_code": 0,
-          "contract_marker": true
+          "contract_marker": true,
+          "exit_code": 0
         }
       },
       "slow-query-regression": {
-        "approval_sha256": "a5eb3c7e28e717078f1e31c9b3a10631a55e8748e9b429c21c24a5b20e6f87f5",
-        "image": "sha256:d497f3e5689c500c07dd6c13dee73cd21ed4da604e09ecd99059843c09ab8cd6",
+        "approval_sha256": "bf45199f9340f5c2a99421c292450a620849193b4a005815c7812b8581f86925",
+        "image": "sha256:92129c4330a690a9a8f3afc5ee5a3c93758e9d59b90b8b0bbf954c2424f80bce",
+        "execution_id": "e6dd0d5884bbfe775ee8f52dbb704dd3",
         "baseline": {
-          "exit_code": 1,
-          "contract_marker": true
+          "contract_marker": true,
+          "exit_code": 1
         },
         "candidate": {
-          "exit_code": 0,
-          "contract_marker": true
+          "contract_marker": true,
+          "exit_code": 0
         }
       },
       "wrong-env-config": {
-        "approval_sha256": "e8d5334c72c72ea6d410e2b5bbac6ebbd57700627faa34b257dee1f62cd1b900",
-        "image": "sha256:d497f3e5689c500c07dd6c13dee73cd21ed4da604e09ecd99059843c09ab8cd6",
+        "approval_sha256": "38354ebddaf9596fbde9923ba1a6e4a3040bec0709949b8fbad01cbc3efc1120",
+        "image": "sha256:92129c4330a690a9a8f3afc5ee5a3c93758e9d59b90b8b0bbf954c2424f80bce",
+        "execution_id": "278d8a667d07d8ca6a88dce15f9138ac",
         "baseline": {
-          "exit_code": 1,
-          "contract_marker": true
+          "contract_marker": true,
+          "exit_code": 1
         },
         "candidate": {
-          "exit_code": 0,
-          "contract_marker": true
+          "contract_marker": true,
+          "exit_code": 0
         }
       }
     }

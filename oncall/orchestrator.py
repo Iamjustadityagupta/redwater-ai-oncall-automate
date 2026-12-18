@@ -549,6 +549,9 @@ def run_incident(
     assert_enabled()
     if sandbox not in ("auto", "local", "docker", "docker-ci"):
         raise ValueError("Invalid verification sandbox")
+    if sandbox == "docker-ci":
+        if simulate_bad_patch or scenario_id not in fixture_runtime.coverage().get("docker", {}).get("scenarios", []):
+            raise ValueError("Docker CI has no matching receipt for this candidate")
     if simulate_bad_patch and simulate_rollback:
         raise ValueError("Choose only one fault drill")
     if provider not in gateway.MODES:
@@ -758,7 +761,7 @@ def run_incident(
         try:
             manifest = generate("patch", lambda mode: _prepare_proposal(
                 {**scenario, "issue": "Fix the observed regression. " + observations["text"] + "\n" + summary[:470]},
-                proposal_dir, provider="offline" if local_diagnosis else mode, consent_external=consent_external,
+                proposal_dir, provider="offline" if local_diagnosis or (sandbox == "docker-ci" and allow_fixture_fallback) else mode, consent_external=consent_external,
                 simulate_bad_patch=simulate_bad_patch, ai_send=ai_send,
             ))
         except gateway.AIError as exc:
@@ -802,7 +805,7 @@ def run_incident(
             if not receipt:
                 raise ValueError("No matching Docker result. Choose local verification for this candidate.")
             incident["docker_receipt"] = receipt
-            event("DOCKER_RECEIPT", f"Matched Docker CI run {receipt['run']}. Rechecking on this worker.")
+            event("DOCKER_RECEIPT", f"Matched Docker CI run {receipt['run']} at {receipt['commit'][:10]}. Rechecking on this worker.")
         if sandbox in ("docker", "auto") and docker_contract.configured():
             event("DOCKER_VERIFYING", "Running the baseline and repair in the Docker verification service.")
         verification = _verify_proposal(proposal_dir, sc_dir / "contract.py", manifest["approval_sha256"],
@@ -1231,7 +1234,7 @@ def main():
     run_p.add_argument("scenario")
     run_p.add_argument("--output", default=str(ROOT / "runs"))
     run_p.add_argument("--provider", choices=gateway.MODES, default="offline")
-    run_p.add_argument("--sandbox", choices=["auto", "docker", "local"], default="auto")
+    run_p.add_argument("--sandbox", choices=["auto", "docker", "local", "docker-ci"], default="auto")
     run_p.add_argument("--simulate-bad-patch", action="store_true")
     run_p.add_argument("--simulate-rollback", action="store_true")
     run_p.add_argument("--strict-provider", action="store_true",
@@ -1245,7 +1248,7 @@ def main():
     bm = sub.add_parser("benchmark", help="Run all 6 scenarios + rollback drill")
     bm.add_argument("--output", default=str(ROOT / "runs"))
     bm.add_argument("--provider", choices=gateway.MODES, default="offline")
-    bm.add_argument("--sandbox", choices=["auto", "docker", "local"], default="auto")
+    bm.add_argument("--sandbox", choices=["auto", "docker", "local", "docker-ci"], default="auto")
     bm.add_argument("--allow-external", action="store_true")
 
     args = parser.parse_args()

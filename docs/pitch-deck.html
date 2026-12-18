@@ -60,7 +60,7 @@ button:disabled{opacity:.4}#next,.open{background:#72e7c3;color:#071a17;font-wei
 <div class="grid">
 <div class="box"><h3>Local path</h3><p>A pinned HTTP harness and protected contract run as trusted Python. A limited interpreter handles approved edits as data. Unsupported changes stop for review.</p></div>
 <div class="box"><h3>Docker path</h3><p>The native verifier runs the original and candidate separately. The hosted worker accepts catalog digests. A requested Docker failure stops the run.</p></div></div>
-<small>The local demo trusts the installed repository. Docker was unavailable during this verification. Container checks are included in CI.</small></section>
+<small>The local demo trusts the installed repository. GitHub Actions verified all six generated repairs in the Docker worker. The API repeats the contract and runs live replay and canary checks.</small></section>
 <section hidden>
 <div class="tag">05 / The rollback experiment</div>
 <h2>The same edit passes replay, then fails the canary.</h2>

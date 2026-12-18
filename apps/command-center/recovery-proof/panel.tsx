@@ -46,6 +46,8 @@ export default function View({
         </div>}
         {incident?.docker_receipt && <details><summary>Matched Docker CI result · baseline failed, repair passed</summary>
           <p>Live checks ran on this API worker. The stored container check used exactly the same baseline, candidate and contract.</p>
+          <p><a target="_blank" rel="noreferrer" href={"https://github.com/Iamjustadityagupta/redwater-ai-oncall-automate/actions/runs/" + incident.docker_receipt.run}>
+            View Docker CI run #{incident.docker_receipt.run}</a> · Commit <code>{incident.docker_receipt.commit?.slice(0, 10)}</code></p>
           <pre className="raw">{JSON.stringify(incident.docker_receipt,null,2)}</pre>
         </details>}
         {notRun && <p>Repair stopped before the recovery gate. Start a fresh local run from Command Center to collect canary results.</p>}

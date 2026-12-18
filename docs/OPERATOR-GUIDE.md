@@ -13,6 +13,12 @@ Start-Process .\runs\chaos\index.html
 
 These commands require only Python. They rerun the recording checks, mutate five source modules and start fresh loopback services. The last command opens the newly measured dashboard. For the packaged snapshot, open [the eight drills](chaos/index.html). Logs and raw samples stay under `runs`. The full application also requires Node.js and npm. Use `python start.py --recover` for automatic dependency setup and local pairing.
 
+## Recover using Docker CI
+
+Choose **Run Incident** and select **Docker CI + live local check**. Select a normal recovery, then inspect **Recovery Proof**. The linked CI run covers all six seeded scenarios. A bad-patch drill has different source bytes and cannot use a passing Docker receipt. Use **Require Docker** for a fresh container job.
+
+The equivalent PowerShell command is `python -S -m oncall.orchestrator run null-pointer-deploy --sandbox docker-ci`. Replace run and its scenario with benchmark for the full set including rollback.
+
 ## Repair new inputs with Ollama
 
 The existing catalog keeps its strict source pins. For a new pure Python handler, use the adaptive command. Only the operator's local Ollama service receives the issue, broken expression and up to four contract examples. Replay inputs, canary cases, answer labels and reference code stay out of the prompt. With Ollama installed and running, pull the model once if needed.
